@@ -583,6 +583,11 @@ main.muted .ctrl .i-off { display: block; }
 .sh-go { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
 .sh-pick { margin: 0; font-size: 11.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); }
 .sh-begin { position: static; }
+/* The length, the visitor's own: − and + either side of the minutes, like the ones beside the timer. */
+.sh-len { display: flex; align-items: center; gap: 14px; }
+.sh-len button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-soft); font-size: 18px; line-height: 1; transition: border-color 0.3s, color 0.3s; }
+.sh-len button:hover, .sh-len button:focus-visible { border-color: var(--ink-faint); color: var(--ink); }
+.sh-min { min-width: 8.5em; text-align: center; font: italic 400 19px var(--serif); color: var(--ink); }
 .climb-band { font: italic 400 17px var(--serif); letter-spacing: 0.04em; fill: color-mix(in srgb, var(--ink) 75%, transparent); }
 /* Names stay readable even for stars not open yet: brightness, not faintness, shows progress. */
 .climb-name { font: italic 400 19px var(--serif); fill: color-mix(in srgb, var(--ink) 78%, transparent); }

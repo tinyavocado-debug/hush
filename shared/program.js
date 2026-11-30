@@ -1,9 +1,10 @@
 /* The program: the twelve breaths as a row of stars, climbing from beginner to expert.
-   Shown at the top of every room's setup screen; picking a star sets the breath and the dial.
+   Shown at the top of every room's setup screen; picking a star sets the breath. The length is
+   the visitor's own choice (the dial, or − and + in the sheet); the answers never change it.
    After a session from the program, the complete screen asks "How was that?":
      Easy: the star lights now and the next one opens (an expert star needs two sessions first).
-     About right: five minutes longer next time.
-     Hard: next time is eased (shorter holds, a shorter long breath, five minutes less).
+     About right: counted.
+     Hard: next time is eased (shorter holds, a shorter long breath).
    Every session fills a dot whatever the answer, and three dots light a star, so there is
    always progress. A star lit while eased opens the next one eased.
    The state is kept in this browser and shared by every room. */
@@ -11,30 +12,30 @@
   'use strict';
   const Spa = window.Spa;
 
-  // Easiest first. Lengths are in the dial's five-minute steps.
+  // Easiest first.
   const LADDER = [
-    { id: 'balance', lvl: 0, min: 5 },
-    { id: 'alertness', lvl: 0, min: 5 },
-    { id: 'recovery', lvl: 0, min: 5 },
-    { id: 'body', lvl: 0, min: 5 },
-    { id: 'movement', lvl: 1, min: 10 },
-    { id: 'senses', lvl: 1, min: 10 },
-    { id: 'concentration', lvl: 1, min: 10 },
-    { id: 'stillness', lvl: 1, min: 10 },
-    { id: 'control', lvl: 2, min: 15 },
-    { id: 'discipline', lvl: 2, min: 15 },
-    { id: 'activating', lvl: 2, min: 5 },
-    { id: 'advanced', lvl: 2, min: 10 },
+    { id: 'balance', lvl: 0 },
+    { id: 'alertness', lvl: 0 },
+    { id: 'recovery', lvl: 0 },
+    { id: 'body', lvl: 0 },
+    { id: 'movement', lvl: 1 },
+    { id: 'senses', lvl: 1 },
+    { id: 'concentration', lvl: 1 },
+    { id: 'stillness', lvl: 1 },
+    { id: 'control', lvl: 2 },
+    { id: 'discipline', lvl: 2 },
+    { id: 'activating', lvl: 2 },
+    { id: 'advanced', lvl: 2 },
   ];
   const LEVELS = ['Beginner', 'Intermediate', 'Expert'];
-  const NEED = 3, EXPERT_MIN = 2, STEP = 5, MAX_EXTRA = 10, N = LADDER.length;
+  const NEED = 3, EXPERT_MIN = 2, N = LADDER.length;
 
   const store = Spa.store('program');
-  const fresh = () => ({ done: Array(N).fill(0), lit: Array(N).fill(false), min: LADDER.map((L) => L.min), eased: Array(N).fill(false), sel: 0 });
+  const fresh = () => ({ done: Array(N).fill(0), lit: Array(N).fill(false), eased: Array(N).fill(false), sel: 0 });
   let s = (() => {
     const x = store.get('state', null), f = fresh();
     if (!x) return f;
-    for (const k of ['done', 'lit', 'min', 'eased']) if (Array.isArray(x[k]) && x[k].length === N) f[k] = x[k];
+    for (const k of ['done', 'lit', 'eased']) if (Array.isArray(x[k]) && x[k].length === N) f[k] = x[k];
     if (Number.isInteger(x.sel) && x.sel >= 0 && x.sel < N) f.sel = x.sel;
     return f;
   })();
@@ -49,7 +50,7 @@
 
   function star(i = s.sel) {
     const L = LADDER[i], T = Spa.technique(L.id);
-    return { i, id: L.id, T, lvl: L.lvl, level: LEVELS[L.lvl], min: s.min[i], eased: s.eased[i], done: s.done[i], lit: s.lit[i], open: isOpen(i),
+    return { i, id: L.id, T, lvl: L.lvl, level: LEVELS[L.lvl], eased: s.eased[i], done: s.done[i], lit: s.lit[i], open: isOpen(i),
       counts: s.eased[i] ? easeT(T.t) : null };
   }
 
@@ -59,27 +60,25 @@
   function answer(i, f) {
     const L = LADDER[i], w = word(i), wasLit = s.lit[i], lines = [];
     s.done[i]++;
-    const longer = () => { const m = Math.min(L.min + MAX_EXTRA, s.min[i] + STEP); const did = m > s.min[i]; s.min[i] = m; return did; };
     let light = false;
     if (f === 'hard') {
-      // Say only what changes: the counts (if easing changes them) and the length (if above the floor).
-      const T = Spa.technique(L.id).t, e = easeT(T), m = Math.max(STEP, s.min[i] - STEP);
+      // Say only what changes in the counts (if easing changes them).
+      const T = Spa.technique(L.id).t, e = easeT(T);
       const changes = [];
       if (!s.eased[i] && (e[1] < T[1] || e[3] < T[3])) changes.push('shorter holds');
       if (!s.eased[i] && e[0] < T[0]) changes.push('a shorter breath in');
       if (!s.eased[i] && e[2] < T[2]) changes.push('a shorter breath out');
-      if (m < s.min[i]) changes.push('five minutes less');
-      s.min[i] = m; s.eased[i] = true;
+      s.eased[i] = true;
       lines.push(changes.length ? `Counted. Next time: ${changes.length > 1 ? `${changes.slice(0, -1).join(', ')} and ${changes.at(-1)}` : changes[0]}.` : 'Counted. This is already the easiest version, so it stays as it is.');
     } else if (f === 'easy' && s.eased[i]) {
-      s.eased[i] = false; s.min[i] = Math.max(s.min[i], L.min);
+      s.eased[i] = false;
       lines.push(`Back to the full ${w}.`);
     } else if (f === 'easy') {
-      if (wasLit) lines.push(longer() ? 'Five minutes longer next time.' : 'Counted.');
+      if (wasLit) lines.push('Counted.');
       else if (L.lvl === 2 && s.done[i] < EXPERT_MIN) lines.push('Counted. Expert stars take two sessions, so one more.');
       else light = true;
     } else {
-      lines.push(longer() ? 'Counted. Five minutes longer next time.' : 'Counted.');
+      lines.push('Counted.');
     }
     if (!wasLit && (light || s.done[i] >= NEED)) {
       s.lit[i] = true;
@@ -87,7 +86,7 @@
       if (nx < 0) lines.push('Every star is lit.');
       else {
         s.sel = nx;
-        if (s.eased[i] && !s.done[nx]) { s.eased[nx] = true; s.min[nx] = Math.max(STEP, LADDER[nx].min - STEP); lines.push(`${w} is lit. ${word(nx)} opens, eased to start.`); }
+        if (s.eased[i] && !s.done[nx]) { s.eased[nx] = true; lines.push(`${w} is lit. ${word(nx)} opens, eased to start.`); }
         else lines.push(`${w} is lit. ${word(nx)} opens.`);
       }
     }
@@ -272,7 +271,7 @@
     return h;
   }
 
-  function mount(host, onPick) {
+  function mount(host, onPick, opt = {}) {
     const fromUrl = new URLSearchParams(location.search).get('look');
     let look = LOOKS[fromUrl] ? fromUrl : LOOKS[looks.get('look')] ? looks.get('look') : 'hairline';
     let active = false, shown = s.sel, closeT = 0;
@@ -326,7 +325,9 @@
           <span class="hl-row"><svg class="hl" viewBox="0 0 150 16" aria-hidden="true"></svg>${chev('M4.5 2.5 8 6l-3.5 3.5')}</span></button>`;
         sheet.innerHTML = `<div class="sh-in"><p class="sh-k">The program</p>
           <svg class="prog-sky" viewBox="0 0 ${CW} ${CH}" role="radiogroup" aria-label="Program"></svg>
-          <div class="sh-go"><p class="sh-pick"></p><button type="button" class="begin sh-begin"></button>
+          <div class="sh-go"><p class="sh-pick"></p>
+            <div class="sh-len"><button type="button" data-len="minus" aria-label="Five minutes less">&minus;</button><span class="sh-min" aria-live="polite"></span><button type="button" data-len="plus" aria-label="Five minutes more">+</button></div>
+            <button type="button" class="begin sh-begin"></button>
             <div class="sounds sh-sounds" role="radiogroup" aria-label="Ambience"></div></div>
           <button type="button" class="sh-x" aria-label="Close">&times;</button></div>`;
       } else {
@@ -335,6 +336,13 @@
         sheet.innerHTML = `<div class="sh-in"><svg class="prog-sky" viewBox="-20 -20 ${RC * 2 + 40} ${RC * 2 + 40}" role="radiogroup" aria-label="Program"></svg>
           <p class="sh-hint"></p><button type="button" class="sh-x" aria-label="Close">&times;</button></div>`;
       }
+    }
+
+    function showMin() {
+      const out = sheet.querySelector('.sh-min');
+      if (!out) return;
+      const m = opt.minutes?.();
+      out.textContent = m == null ? 'length unknown' : `${m} minutes`;
     }
 
     const isOpenNow = () => box.classList.contains('open');
@@ -378,6 +386,13 @@
       // The sounds under Begin pass the tap on to the room's own sound buttons.
       const sm = e.target.closest('[data-mirror]');
       if (sm) { document.querySelector(`.sounds:not(.sh-sounds) [data-sound="${sm.dataset.mirror}"]`)?.click(); syncSounds(); return; }
+      // The length passes the tap on to the room's own − and + beside the timer.
+      const ln = e.target.closest('[data-len]');
+      if (ln) {
+        const b = document.getElementById(ln.dataset.len);
+        if (!b) { sheet.querySelector('.sh-min').textContent = `${ln.dataset.len} is missing on this page`; return; }
+        b.click(); showMin(); return;
+      }
       if (e.target.closest('.sh-begin')) {
         const go = document.getElementById('begin');
         if (!go) { e.target.textContent = 'Begin is missing on this page'; return; }
@@ -429,7 +444,8 @@
         box.querySelector('.hl').innerHTML = h;
         sheet.querySelector('.prog-sky').innerHTML = climbSky(active, trailKind);
         syncSounds();
-        sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level} · ${S.min} minutes${S.eased ? ' · eased' : ''}`;
+        sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}${S.eased ? ' · eased' : ''}`;
+        showMin();
         sheet.querySelector('.sh-begin').textContent = document.getElementById('begin')?.textContent || 'Begin';
       } else {
         const step = 360 / N;
