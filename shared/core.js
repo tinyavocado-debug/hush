@@ -886,15 +886,14 @@
     }
 
     // The program's stars at the top of the setup screen. Picking one chooses the Program
-    // mode, its breath and its length.
+    // mode and its breath. The length stays the visitor's own (the dial, or − and + in the sheet).
     const prog = PROG?.mount($('.setup'), (i) => {
       if (!PROG.select(i)) return;
       mode = 'program';
       prefs.set('mode', mode);
       setBreath(...modePattern());
-      setMinutes(PROG.star().min);
       audio.ensure(); audio.tick(1.3);
-    });
+    }, { minutes: () => st.minutes });
     modeBox.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => chooseMode(b.dataset.mode)));
 
     modeBox.querySelector('.mode-pick').addEventListener('click', openMenu);
@@ -1017,7 +1016,6 @@
       if (st.phase === 'session') st.bChange = Math.floor(Math.max(0, st.bLocal) / st.bPat.cycle); // switch once this breath ends
     }
     arrange(false);
-    if (mode === 'program') st.minutes = snap(PROG.star().min);
     renderBreath();
 
     // The session's breath clock. It runs on the pattern it began with until a new one is
@@ -1096,7 +1094,7 @@
       ask.querySelector('.prog-said').textContent = said;
       ask.classList.add('answered');
       audio.tick(1.3);
-      if (mode === 'program') { setBreath(...modePattern()); setMinutes(PROG.star().min); }
+      if (mode === 'program') setBreath(...modePattern());
     }));
 
     function begin() {
