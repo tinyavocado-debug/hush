@@ -1,6 +1,5 @@
 /* The program: the twelve breaths as a row of stars, climbing from beginner to expert.
-   Shown at the top of every room's setup screen; picking a star sets the breath, and Short / Steady / Long
-   in the sheet stretch or shrink its counts. The length is
+   Shown at the top of every room's setup screen; picking a star sets the breath. The length is
    the visitor's own choice (the dial, or − and + in the sheet); the answers never change it.
    After a session from the program, the complete screen asks "How was that?":
      Easy: the star lights now and the next one opens (an expert star needs two sessions first).
@@ -327,8 +326,6 @@
         sheet.innerHTML = `<div class="sh-in"><p class="sh-k">The program</p>
           <svg class="prog-sky" viewBox="0 0 ${CW} ${CH}" role="radiogroup" aria-label="Program"></svg>
           <div class="sh-go"><p class="sh-pick"></p>
-            <div class="sh-pace" role="radiogroup" aria-label="Breath length">${['short', 'steady', 'long'].map((k) => `<button type="button" role="radio" data-bpace="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
-            <p class="sh-counts" aria-live="polite"></p>
             <div class="sh-len"><button type="button" data-len="minus" aria-label="Five minutes less">&minus;</button><span class="sh-min" aria-live="polite"></span><button type="button" data-len="plus" aria-label="Five minutes more">+</button></div>
             <button type="button" class="begin sh-begin"></button>
             <div class="sounds sh-sounds" role="radiogroup" aria-label="Ambience"></div></div>
@@ -389,12 +386,6 @@
       // The sounds under Begin pass the tap on to the room's own sound buttons.
       const sm = e.target.closest('[data-mirror]');
       if (sm) { document.querySelector(`.sounds:not(.sh-sounds) [data-sound="${sm.dataset.mirror}"]`)?.click(); syncSounds(); return; }
-      // The breath length: Short / Steady / Long stretch the star's counts.
-      const bp = e.target.closest('[data-bpace]');
-      if (bp) {
-        if (!opt.setPace) { sheet.querySelector('.sh-counts').textContent = 'Breath length is not wired up on this page'; return; }
-        opt.setPace(bp.dataset.bpace); onPick(s.sel); render(active); return; // choosing a breath length chooses the program
-      }
       // The length passes the tap on to the room's own − and + beside the timer.
       const ln = e.target.closest('[data-len]');
       if (ln) {
@@ -455,9 +446,6 @@
         syncSounds();
         sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}${S.eased ? ' · eased' : ''}`;
         showMin();
-        const bk = opt.pace?.();
-        sheet.querySelectorAll('[data-bpace]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bpace === bk)));
-        sheet.querySelector('.sh-counts').textContent = active ? Spa.patternCounts(Spa.pattern) : '';
         sheet.querySelector('.sh-begin').textContent = document.getElementById('begin')?.textContent || 'Begin';
       } else {
         const step = 360 / N;

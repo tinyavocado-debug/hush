@@ -800,14 +800,7 @@
     let lastHold = !!prefs.get('hold', false);
     const saved = prefs.get('mode');
     let mode = MODES[saved] ? saved : (saved === 'program' || saved === 'breath') && PROG ? 'program' : 'steady';
-    // The program's breath length, the visitor's own (added 2026-12-01): Short / Steady / Long
-    // stretch or shrink the star's counts, keeping their ratio. Steady is the star's own counts.
-    const PROG_PACE = { short: 0.75, steady: 1, long: 1.25 };
-    let progPace = PROG_PACE[prefs.get('progPace')] ? prefs.get('progPace') : 'steady';
-    const progPattern = () => {
-      const S = PROG.star(), k = PROG_PACE[progPace];
-      return [S.id, false, (S.counts || S.T.t).map((x) => +(x * k).toFixed(2))];
-    };
+    const progPattern = () => { const S = PROG.star(); return [S.id, false, S.counts]; };
     const modePattern = (m = mode) => (m === 'sleep' ? ['long', false] : m === 'program' ? progPattern() : [lastPace, lastHold]);
     Spa.setPattern(...modePattern());
 
@@ -900,16 +893,7 @@
       prefs.set('mode', mode);
       setBreath(...modePattern());
       audio.ensure(); audio.tick(1.3);
-    }, {
-      minutes: () => st.minutes,
-      pace: () => progPace,
-      setPace: (k) => {
-        if (!PROG_PACE[k]) return;
-        progPace = k; prefs.set('progPace', k);
-        if (mode === 'program') setBreath(...modePattern());
-        audio.ensure(); audio.tick(1.2);
-      },
-    });
+    }, { minutes: () => st.minutes });
     modeBox.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => chooseMode(b.dataset.mode)));
 
     modeBox.querySelector('.mode-pick').addEventListener('click', openMenu);
@@ -1025,7 +1009,7 @@
       menu.querySelector('.bmenu-note').textContent = T ? T.note : '';
     }
     function setBreath(id, hold, counts) {
-      Spa.setPattern(id, hold, counts);
+      Spa.setPattern(id, hold, counts); // counts: a program star's eased version
       const P = Spa.pattern;
       if (mode === 'steady') { lastPace = P.pace; lastHold = P.hold; prefs.set('pace', lastPace); prefs.set('hold', lastHold); }
       renderBreath();
@@ -1202,7 +1186,7 @@
     const room = cfg.short.toLowerCase();
     const track = (name) => window.hushTrack?.(name);
     const soundName = () => (document.querySelector(`[data-sound="${st.sound}"]`)?.textContent.trim() || st.sound).toLowerCase();
-    const breathName = () => (mode === 'sleep' ? 'sleep' : Spa.pattern.id + (Spa.pattern.hold ? '+hold' : '') + (mode === 'program' && progPace !== 'steady' ? `+${progPace}` : ''));
+    const breathName = () => (mode === 'sleep' ? 'sleep' : Spa.pattern.id + (Spa.pattern.hold ? '+hold' : ''));
 
     $('#begin').addEventListener('click', begin);
     $('#again').addEventListener('click', () => { audio.ensure(); st.sound = 'silence'; renderChoices(); setPhase('setup'); });
