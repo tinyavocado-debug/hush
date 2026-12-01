@@ -583,6 +583,11 @@ main.muted .ctrl .i-off { display: block; }
 .sh-go { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
 .sh-pick { margin: 0; font-size: 11.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); }
 .sh-begin { position: static; }
+/* The breath length, the visitor's own: Short / Steady / Long stretch the star's counts. */
+.sh-pace { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; }
+.sh-pace button { padding: 6px 14px; border-radius: 99px; font-size: 13px; color: var(--ink-soft); transition: background 0.3s, color 0.3s; }
+.sh-pace button[aria-checked="true"] { background: color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink); }
+.sh-counts { margin: -4px 0 0; font-size: 12px; color: var(--ink-faint); }
 /* The length, the visitor's own: − and + either side of the minutes, like the ones beside the timer. */
 .sh-len { display: flex; align-items: center; gap: 14px; }
 .sh-len button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-soft); font-size: 18px; line-height: 1; transition: border-color 0.3s, color 0.3s; }
