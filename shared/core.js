@@ -1008,8 +1008,8 @@
       menu.querySelector('.bmenu-counts').textContent = Spa.patternCounts(P);
       menu.querySelector('.bmenu-note').textContent = T ? T.note : '';
     }
-    function setBreath(id, hold) {
-      Spa.setPattern(id, hold);
+    function setBreath(id, hold, counts) {
+      Spa.setPattern(id, hold, counts); // counts: a program star's eased version
       const P = Spa.pattern;
       if (mode === 'steady') { lastPace = P.pace; lastHold = P.hold; prefs.set('pace', lastPace); prefs.set('hold', lastHold); }
       renderBreath();
