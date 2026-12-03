@@ -1,0 +1,644 @@
+<meta charset="utf-8">
+<title>Hush · what do you need</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* One phone-sized stage, three ways to choose. Midnight ground, cream ink, each choice brings its own colour. */
+  :root {
+    --night: #05060c; --ink: #eadfcb; --soft: rgba(234,223,203,.74); --faint: rgba(234,223,203,.45); --line: rgba(234,223,203,.16);
+    --glass: rgba(10,12,22,.58);
+    --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Jost', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 300 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  button:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; border-radius: 99px; }
+  .stage { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; overflow: hidden; background: var(--night); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .view { position: absolute; inset: 0; display: none; } .view.on { display: block; }
+
+  .switch { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 0; right: 0; z-index: 9; display: flex; gap: 6px; justify-content: center; }
+  .switch button { padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; font-size: 12.5px; color: var(--soft); background: rgba(5,6,12,.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .switch button.on { background: rgba(234,223,203,.14); color: var(--ink); border-color: rgba(234,223,203,.35); }
+
+  .hint { position: absolute; top: calc(52px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; z-index: 5; margin: 0; text-align: center;
+    font: italic 300 21px/1.25 var(--serif); color: var(--soft); text-wrap: balance; transition: opacity .6s; pointer-events: none; }
+  .hint.off { opacity: 0; }
+  .sound { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--faint); padding: 6px 10px; }
+
+  /* Weather's label under the window */
+  .wpanel { position: absolute; z-index: 6; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; transition: opacity .6s, transform .6s; }
+  .wpanel.off { opacity: 0; transform: translateY(14px); pointer-events: none; }
+  .wrow { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+  .arr { height: 44px; font: 300 30px/1 var(--serif); color: var(--soft); }
+  .ww { font: 300 46px/1 var(--serif); }
+  .wto { margin-top: 4px; font-size: 13px; color: var(--faint); letter-spacing: .04em; }
+  .wto b { font-weight: 400; color: var(--c, var(--ink)); }
+  .dots { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(234,223,203,.22); transition: background .4s; }
+  .dots i.on { background: var(--ink); }
+  .whint { margin: 12px 0 0; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--faint); }
+
+  /* The card each way ends on */
+  .card { position: absolute; z-index: 8; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 16px 18px 16px; border-radius: 24px; text-align: center;
+    background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(234,223,203,.1);
+    box-shadow: 0 30px 90px -30px rgb(var(--rgb) / .45);
+    opacity: 0; transform: translateY(18px); pointer-events: none; transition: opacity .6s, transform .6s; }
+  .card.on { opacity: 1; transform: none; pointer-events: auto; }
+  .card .k { font-size: 10.5px; letter-spacing: .3em; text-transform: uppercase; color: var(--faint); }
+  .card .w { margin-top: 2px; font: 300 40px/1.05 var(--serif); color: rgb(var(--rgb)); }
+  .card .about { margin: 6px auto 0; max-width: 34ch; color: var(--soft); font: italic 300 17px/1.3 var(--serif); text-wrap: balance; }
+  .steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 0 2px; }
+  .steps li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgb(var(--rgb) / .8); margin-bottom: 5px; }
+  .steps li:first-child::before { background: rgb(var(--rgb)); }
+  .steps li + li::after { content: ''; position: absolute; top: 3.5px; right: calc(50% + 8px); width: calc(100% - 16px); height: 1px; background: var(--line); }
+  .steps b { font-weight: 400; font-size: 13.5px; }
+  .steps span { font-size: 10.5px; color: var(--faint); line-height: 1.25; }
+  .card .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+  .card .row button { padding: 10px 22px; border-radius: 99px; font-size: 14px; }
+  .ghost { border: 1px solid var(--line); color: var(--soft); }
+  .begin { background: rgb(var(--rgb) / .16); border: 1px solid rgb(var(--rgb) / .55); color: var(--ink); }
+
+  .toast { position: absolute; z-index: 10; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 14px; max-width: 80%; text-align: center;
+    background: rgba(10,12,22,.85); border: 1px solid var(--line); font-size: 13.5px; color: var(--soft); opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .card, .wpanel, .hint { transition: none; } }
+</style>
+
+<div class="stage" id="stage">
+  <nav class="switch" aria-label="Sketch">
+    <button data-v="weather" class="on">1 · Weather</button>
+    <button data-v="chimes">2 · Chimes</button>
+    <button data-v="jars">3 · Jars</button>
+  </nav>
+  <p class="hint" id="hint"></p>
+  <button class="sound" id="sound" hidden>Sound on</button>
+
+  <section class="view on" id="v-weather"><canvas id="cv-weather" aria-label="A window onto the weather. Hold it to clear the weather."></canvas>
+    <div class="wpanel" id="wpanel">
+      <div class="wrow">
+        <button class="arr" data-act="wprev" aria-label="Previous weather">‹</button>
+        <div><div class="ww" id="ww"></div><div class="wto" id="wto"></div></div>
+        <button class="arr" data-act="wnext" aria-label="Next weather">›</button>
+      </div>
+      <div class="dots" id="wdots"></div>
+      <p class="whint">Hold the window to clear it</p>
+    </div>
+  </section>
+  <section class="view" id="v-chimes"><canvas id="cv-chimes" aria-label="Six glass chimes. Brush across them, tap one to choose it."></canvas></section>
+  <section class="view" id="v-jars"><canvas id="cv-jars" aria-label="Six jars of fireflies on a shelf. Tap one to open it."></canvas></section>
+
+  <div class="card" id="card" role="dialog" aria-live="polite"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+'use strict';
+/* Choosing what you need, three ways (sketch, 2026-12-03).
+     Weather: say how it feels inside. Hold the window for one breath and it clears into what you need.
+     Chimes: six glass chimes on a branch, each swaying at its own breath. Brush them to hear, tap one to choose.
+     Jars: six jars of fireflies, each glowing at its own breath. Open one and its lights breathe with you.
+   Steps use the app's breath counts. No lengths yet: they're the visitor's choice. */
+
+const ST = {
+  steady:   { w: 'Steady',   c: '4 in · 6 out' },
+  sigh:     { w: 'Sigh',     c: '2 in · 1 more · 6 out' },
+  recovery: { w: 'Long out', c: '4 in · 8 out' },
+  hum:      { w: 'Hum',      c: '4 in · 8 hum' },
+  balance:  { w: 'Balance',  c: '4 in · 4 out' },
+  body:     { w: 'Body',     c: 'belly · ribs · chest' },
+  ocean:    { w: 'Ocean',    c: '5 in · 5 out' },
+  lift:     { w: 'Lift',     c: '6 in · 4 out' },
+  slow:     { w: 'Slow',     c: '5 in · 8 out' },
+  pause:    { w: 'Pause',    c: '4 in · 2 hold · 4 out' },
+  box:      { w: 'Box',      c: '4 · 4 · 4 · 4' },
+};
+const J = [
+  { id: 'calm', name: 'Calm', when: 'For anxious moments', about: 'Slow breaths with a long breath out. No holds and nothing fast.',
+    color: '#9fc7ff', steps: ['steady', 'sigh', 'recovery', 'hum'], p: [4, 0, 8, 0], note: 440,
+    wx: { word: 'Stormy', from: ['#151b25', '#2a3240', '#0e131b'], to: ['#0a1530', '#3e5f86', '#0a1428'], cloud: .95, speed: 55, ccol: '#3b4352', rain: 1, ang: .32, waves: 1, stars: .55, moon: 1 } },
+  { id: 'nerves', name: 'Nerves', when: 'Before an exam or a flight', about: 'A few sighs to drop your shoulders, then even counts to steady your hands.',
+    color: '#ffc985', steps: ['sigh', 'steady', 'box'], p: [4, 4, 4, 4], note: 659.3,
+    wx: { word: 'Thunder', from: ['#0f0c18', '#251f33', '#0c0a12'], to: ['#1b2448', '#f2b27c', '#1a1a2e'], cloud: 1, speed: 25, ccol: '#2c2738', rain: .35, ang: .1, flash: 1, waves: .5, sun: { h: .06, r: 30, c: '#ffd9a0' } } },
+  { id: 'unwind', name: 'Unwind', when: 'At the end of the day', about: 'Fill up from belly to chest, then breathe the day out slowly.',
+    color: '#f4a9b4', steps: ['body', 'ocean', 'recovery', 'slow'], p: [6, 0, 6, 0], note: 370,
+    wx: { word: 'Gusty', from: ['#20151c', '#5a3238', '#140d12'], to: ['#22152e', '#e08f7d', '#1d1220'], cloud: .55, speed: 150, ccol: '#4a2f36', wind: 1, waves: .8, sun: { h: .035, r: 38, c: '#ffb49a' } } },
+  { id: 'low', name: 'Low mood', when: 'When everything feels heavy', about: 'Even breaths first, then a fuller breath in to lift you a little. A hum to finish.',
+    color: '#ffe08a', steps: ['balance', 'body', 'lift', 'hum'], p: [6, 0, 4, 0], note: 493.9,
+    wx: { word: 'Grey', from: ['#3b3f46', '#5e6168', '#2e3238'], to: ['#36577d', '#efd2a4', '#2b4058'], cloud: .8, speed: 8, ccol: '#70747b', fog: 1, rain: .25, ang: .04, waves: .2, sun: { h: .2, r: 34, c: '#fff0c8' } } },
+  { id: 'sleep', name: 'Sleep', when: 'In bed, lights off', about: 'Long, slow breaths out. It ends without a bell.',
+    color: '#b9a8ff', steps: ['steady', 'recovery', 'body', 'slow'], p: [5, 0, 8, 0], note: 293.7,
+    wx: { word: 'Windy night', from: ['#060816', '#141a33', '#05070f'], to: ['#03040b', '#0e1330', '#04060e'], cloud: .75, speed: 130, ccol: '#1d2340', waves: .4, stars: 1, moon: 1, moonAlways: 1 } },
+  { id: 'focus', name: 'Focus', when: 'Before you start work', about: 'Even breaths and short pauses, so you start with a clear head.',
+    color: '#9fe8cf', steps: ['balance', 'ocean', 'pause', 'box'], p: [4, 2, 4, 0], note: 587.3,
+    wx: { word: 'Flurries', from: ['#1c2433', '#4a5468', '#151b26'], to: ['#0e1d33', '#a9c0d6', '#16263a'], cloud: .5, speed: 30, ccol: '#59627a', snow: 1, swirl: 1, waves: .3, stars: .3 } },
+];
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+J.forEach((j) => { j.rgb = rgbOf(j.color); j.cycle = j.p.reduce((a, b) => a + b, 0); });
+
+// ---------- shared helpers ----------
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (u) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(u));
+const mix = (h1, h2, t) => { const a = rgbOf(h1), b = rgbOf(h2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(',')})`; };
+const rgba = (rgb, a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+// Where a breath is at time t (seconds): v from 0 (empty) to 1 (full), and its phase word.
+function breath(t, p) {
+  const c = p[0] + p[1] + p[2] + p[3]; let x = ((t % c) + c) % c;
+  if (x < p[0]) return { v: ease(x / p[0]), ph: 'Breathe in' }; x -= p[0];
+  if (x < p[1]) return { v: 1, ph: 'Hold' }; x -= p[1];
+  if (x < p[2]) return { v: 1 - ease(x / p[2]), ph: 'Breathe out' }; x -= p[2];
+  return { v: 0, ph: 'Hold' };
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+const stage = $('#stage'), hint = $('#hint'), card = $('#card'), toastEl = $('#toast'), soundBtn = $('#sound');
+const cv = { weather: $('#cv-weather'), chimes: $('#cv-chimes'), jars: $('#cv-jars') };
+const ctx = Object.fromEntries(Object.entries(cv).map(([k, c]) => [k, c.getContext('2d')]));
+let W = 400, H = 800, DPR = 1, view = 'weather';
+
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2200); }
+let onBack = () => {};
+function showCard(j, back) {
+  card.style.setProperty('--rgb', j.rgb.join(' '));
+  card.innerHTML = `<div class="k">${j.when}</div><div class="w">${j.name}</div><p class="about">${j.about}</p>
+    <ol class="steps" style="--n:${j.steps.length}">${j.steps.map((s) => `<li><b>${ST[s].w}</b><span>${ST[s].c}</span></li>`).join('')}</ol>
+    <div class="row"><button class="ghost" data-act="back">Back</button><button class="begin" data-act="begin">Begin</button></div>`;
+  card.classList.add('on'); card.dataset.name = j.name; onBack = back;
+  card.querySelector('.begin').focus({ preventScroll: true });
+}
+function hideCard() { card.classList.remove('on'); }
+card.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act]')?.dataset.act;
+  if (a === 'back') { hideCard(); onBack(); }
+  if (a === 'begin') toast(`In the app, Begin starts ${card.dataset.name} at its first step`);
+});
+
+// ---------- sound (chimes) ----------
+let AC = null, master = null, soundOn = true;
+function audio() {
+  if (!AC) {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .7; master.connect(AC.destination);
+    const d = AC.createDelay(1), fb = AC.createGain(), lp = AC.createBiquadFilter();
+    d.delayTime.value = .29; fb.gain.value = .32; lp.type = 'lowpass'; lp.frequency.value = 2400;
+    master.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(AC.destination);
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function ring(freq, vel) {
+  if (!soundOn) return;
+  const a = audio(), t = a.currentTime;
+  // a tubular chime: a few inharmonic partials, the high ones dying first
+  [[1, 1, 4.5], [2.76, .42, 2.4], [5.4, .2, 1.3], [8.93, .09, .6]].forEach(([r, amp, dur]) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq * r;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 * amp * vel, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  });
+}
+soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? 'Sound on' : 'Sound off'; });
+
+// =====================================================================
+// 1 · Weather
+// =====================================================================
+const WS = { i: 0, k: 0, holding: false, holdT: 0, done: false, flash: 0, bolt: null };
+const wpanel = $('#wpanel');
+const pool = {
+  stars: Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.pow(Math.random(), 1.3) * .58, r: rnd(.4, 1.3), ph: rnd(0, 6) })),
+  clouds: Array.from({ length: 14 }, (_, i) => ({ x: rnd(-.2, 1.2), y: rnd(.03, .46), s: rnd(.6, 1.4), seed: i * 1.7 })),
+  rain: Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(.6, 1.2) })),
+  snow: Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(.8, 2.4), ph: rnd(0, 6) })),
+  streaks: Array.from({ length: 36 }, () => ({ x: Math.random(), y: rnd(.05, .6), l: rnd(40, 130), s: rnd(.7, 1.3) })),
+  leaves: Array.from({ length: 16 }, () => ({ x: Math.random(), y: rnd(.1, .62), rot: rnd(0, 6), s: rnd(.7, 1.3), ph: rnd(0, 6) })),
+  fog: Array.from({ length: 5 }, (_, i) => ({ x: rnd(0, 1), y: .4 + i * .07, w: rnd(1.2, 1.8) })),
+};
+function setWeather(i) {
+  WS.i = (i + J.length) % J.length; WS.k = 0; WS.holdT = 0; WS.done = false; WS.flash = 0; hideCard();
+  const j = J[WS.i];
+  $('#ww').textContent = j.wx.word;
+  $('#wto').innerHTML = `clears into <b>${j.name}</b>`;
+  wpanel.style.setProperty('--c', j.color);
+  $('#wdots').innerHTML = J.map((_, n) => `<i class="${n === WS.i ? 'on' : ''}"></i>`).join('');
+}
+wpanel.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act]')?.dataset.act;
+  if (a === 'wprev') setWeather(WS.i - 1);
+  if (a === 'wnext') setWeather(WS.i + 1);
+});
+let wp = null;
+cv.weather.addEventListener('pointerdown', (e) => {
+  if (WS.done) return;
+  cv.weather.setPointerCapture(e.pointerId); wp = { x: e.clientX, swiped: false }; WS.holding = true;
+});
+cv.weather.addEventListener('pointermove', (e) => {
+  if (!wp || wp.swiped) return;
+  const dx = e.clientX - wp.x;
+  if (Math.abs(dx) > 40 && WS.k < .2) { wp.swiped = true; WS.holding = false; setWeather(WS.i + (dx < 0 ? 1 : -1)); }
+});
+const wUp = () => { wp = null; WS.holding = false; };
+cv.weather.addEventListener('pointerup', wUp); cv.weather.addEventListener('pointercancel', wUp);
+addEventListener('keydown', (e) => {
+  if (view !== 'weather' || WS.done) return;
+  if (e.key === ' ' && !e.repeat) { e.preventDefault(); WS.holding = true; }
+  if (e.key === 'ArrowLeft') setWeather(WS.i - 1);
+  if (e.key === 'ArrowRight') setWeather(WS.i + 1);
+});
+addEventListener('keyup', (e) => { if (e.key === ' ') WS.holding = false; });
+
+function updateWeather(dt) {
+  const j = J[WS.i], dur = clamp(j.cycle, 8, 12); // clearing takes about one of its breaths
+  if (WS.done) return;
+  if (WS.holding) { WS.k += dt / dur; WS.holdT += dt; }
+  else { WS.k = Math.max(0, WS.k - dt / 2.5); if (WS.k === 0) WS.holdT = 0; }
+  if (WS.k >= 1) {
+    WS.k = 1; WS.done = true; WS.holding = false; wp = null;
+    wpanel.classList.add('off'); hint.classList.add('off');
+    showCard(j, () => { WS.done = false; wpanel.classList.remove('off'); hint.classList.remove('off'); });
+  }
+}
+
+function drawWeather(t, dt) {
+  const c = ctx.weather, j = J[WS.i], X = j.wx, k = ease(WS.k), rough = 1 - k;
+  const hz = H * .6;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // sky
+  const sky = c.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, mix(X.from[0], X.to[0], k)); sky.addColorStop(1, mix(X.from[1], X.to[1], k));
+  c.fillStyle = sky; c.fillRect(0, 0, W, hz + 1);
+  const cover = (X.cloud || 0) * rough;
+  // stars
+  const sa = (X.stars || 0) * (.25 + .75 * k) * (1 - cover * .85);
+  if (sa > .01) pool.stars.forEach((s) => {
+    c.fillStyle = `rgba(255,248,232,${sa * (.45 + .55 * Math.sin(t * 1.1 + s.ph) ** 2)})`;
+    c.beginPath(); c.arc(s.x * W, s.y * hz, s.r, 0, 7); c.fill();
+  });
+  // sun, rising and warming the sky as the weather clears
+  let lightX = null, lightC = null, lightA = 0;
+  if (X.sun) {
+    const sx = W * .5, sy = hz - lerp(-X.sun.r * 1.4, X.sun.h * H, k), sc = rgbOf(X.sun.c);
+    const g = c.createRadialGradient(sx, sy, 0, sx, sy, X.sun.r * 7);
+    g.addColorStop(0, rgba(sc, .5 * k)); g.addColorStop(1, rgba(sc, 0));
+    c.fillStyle = g; c.fillRect(0, 0, W, hz);
+    c.fillStyle = rgba(sc, k); c.beginPath(); c.arc(sx, sy, X.sun.r, 0, 7); c.fill();
+    lightX = sx; lightC = sc; lightA = k;
+  }
+  // moon
+  if (X.moon) {
+    const ma = X.moonAlways ? .85 : k, mx = W * .74, my = H * .17;
+    const g = c.createRadialGradient(mx, my, 0, mx, my, 70);
+    g.addColorStop(0, `rgba(240,232,210,${.22 * ma})`); g.addColorStop(1, 'rgba(240,232,210,0)');
+    c.fillStyle = g; c.fillRect(mx - 70, my - 70, 140, 140);
+    c.fillStyle = `rgba(246,240,224,${ma})`; c.beginPath(); c.arc(mx, my, 15, 0, 7); c.fill();
+    if (!X.sun) { lightX = mx; lightC = [240, 232, 210]; lightA = ma * .7; }
+  }
+  // clouds
+  if (cover > .01) {
+    const cc = rgbOf(X.ccol), sp = X.speed * lerp(1, .05, k);
+    pool.clouds.forEach((cl) => {
+      cl.x += sp * cl.s * dt / W; if (cl.x > 1.35) cl.x = -.35;
+      const bx = cl.x * W, by = cl.y * hz, R = 60 * cl.s;
+      for (let n = 0; n < 5; n++) {
+        const px = bx + (n - 2) * R * .55, py = by + Math.sin(cl.seed + n * 1.9) * R * .18, pr = R * (.7 + .3 * Math.sin(cl.seed * 3 + n));
+        const g = c.createRadialGradient(px, py, 0, px, py, pr);
+        g.addColorStop(0, rgba(cc, .85 * cover)); g.addColorStop(1, rgba(cc, 0));
+        c.fillStyle = g; c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+      }
+    });
+  }
+  // lightning
+  if (X.flash) {
+    if (WS.k < .7 && Math.random() < dt * .4 * rough) {
+      WS.flash = 1; let x = rnd(.15, .85) * W, y = 0; WS.bolt = [[x, y]];
+      while (y < hz * .75) { y += rnd(14, 30); x += rnd(-16, 16); WS.bolt.push([x, y]); }
+    }
+    if (WS.flash > 0) {
+      c.fillStyle = `rgba(214,208,255,${WS.flash * .3 * rough})`; c.fillRect(0, 0, W, H);
+      if (WS.flash > .55 && WS.bolt) {
+        c.strokeStyle = `rgba(245,242,255,${WS.flash * rough})`; c.lineWidth = 1.6; c.beginPath();
+        WS.bolt.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+      }
+      WS.flash = Math.max(0, WS.flash - dt * 3.2);
+    }
+  }
+  // sea
+  const sea = c.createLinearGradient(0, hz, 0, H);
+  sea.addColorStop(0, mix(X.from[2], X.to[2], k)); sea.addColorStop(1, '#040509');
+  c.fillStyle = sea; c.fillRect(0, hz, W, H - hz);
+  const hzc = rgbOf(X.from[1]).map((v, i) => Math.round(lerp(v, rgbOf(X.to[1])[i], k)));
+  c.fillStyle = rgba(hzc, .5); c.fillRect(0, hz, W, 1);
+  const amp = .4 + (X.waves || 0) * rough * 7;
+  for (let n = 1; n <= 20; n++) {
+    const f = Math.pow(n / 20, 1.7), y = hz + f * (H - hz), a = amp * (.3 + f);
+    c.strokeStyle = rgba(hzc, .06 + .1 * (1 - f)); c.lineWidth = 1; c.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const yy = y + Math.sin(x * .03 / (.4 + f) + t * (1 + rough * 2.5) + n * 1.3) * a;
+      x ? c.lineTo(x, yy) : c.moveTo(x, yy);
+    }
+    c.stroke();
+    if (lightA > .02) { // the light's path on the water
+      const half = (6 + f * 34) * (.7 + .3 * Math.sin(t * 2 + n * 2.1));
+      c.fillStyle = rgba(lightC, lightA * (.5 - .3 * f) * (1 - cover * .8));
+      c.fillRect(lightX - half, y - 1, half * 2, 1.6 + f * 2);
+    }
+  }
+  // fog
+  if (X.fog) pool.fog.forEach((fb, n) => {
+    fb.x += dt * .006 * (n % 2 ? 1 : -1);
+    const y = fb.y * H, h = H * .16, a = X.fog * (rough * .95 + .05) * .55;
+    const g = c.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    g.addColorStop(0, 'rgba(150,154,162,0)'); g.addColorStop(.5, `rgba(150,154,162,${a})`); g.addColorStop(1, 'rgba(150,154,162,0)');
+    c.fillStyle = g; c.fillRect(0, y - h / 2, W, h);
+  });
+  if (X.fog) { c.fillStyle = `rgba(120,124,132,${.28 * rough})`; c.fillRect(0, 0, W, H); }
+  // rain
+  const nr = Math.floor(pool.rain.length * (X.rain || 0) * rough);
+  if (nr) {
+    const v = 450 + 500 * X.rain;
+    c.strokeStyle = 'rgba(200,214,235,.32)'; c.lineWidth = 1; c.beginPath();
+    for (let n = 0; n < nr; n++) {
+      const d = pool.rain[n]; d.y += v * d.s * dt / H; d.x += X.ang * v * d.s * dt / W;
+      if (d.y > 1) { d.y -= 1.05; d.x = Math.random(); } if (d.x > 1) d.x -= 1;
+      const x = d.x * W, y = d.y * H, l = (6 + X.rain * 10) * d.s;
+      c.moveTo(x, y); c.lineTo(x - X.ang * l, y - l);
+    }
+    c.stroke();
+  }
+  // snow: swirling when rough, falling straight and slow when clear
+  if (X.snow) {
+    const ns = Math.floor(pool.snow.length * lerp(1, .4, k));
+    c.fillStyle = 'rgba(240,244,250,.8)';
+    for (let n = 0; n < ns; n++) {
+      const s = pool.snow[n];
+      s.y += (lerp(70, 22, k) * (s.r / 2)) * dt / H;
+      s.x += (X.swirl * rough * Math.sin(t * 1.4 + s.ph + s.y * 6) * 140 + rough * 40) * dt / W;
+      if (s.y > 1) { s.y = -.02; s.x = Math.random(); } s.x = (s.x + 1) % 1;
+      c.beginPath(); c.arc(s.x * W, s.y * H, s.r, 0, 7); c.fill();
+    }
+  }
+  // wind: streaks and leaves blowing past
+  if (X.wind && rough > .02) {
+    c.strokeStyle = `rgba(255,220,210,${.13 * rough})`; c.lineWidth = 1; c.beginPath();
+    pool.streaks.forEach((s) => {
+      s.x += (700 * s.s * rough + 30) * dt / W; if (s.x > 1.2) { s.x = -.3; s.y = rnd(.05, .6); }
+      const x = s.x * W, y = s.y * H + Math.sin(t * 2 + s.l) * 4; c.moveTo(x, y); c.lineTo(x - s.l, y);
+    });
+    c.stroke();
+    pool.leaves.forEach((l) => {
+      l.x += (420 * l.s * rough + 20) * dt / W; l.rot += dt * 6 * l.s;
+      if (l.x > 1.1) { l.x = -.1; l.y = rnd(.1, .62); }
+      c.save(); c.translate(l.x * W, l.y * H + Math.sin(t * 3 + l.ph) * 14); c.rotate(l.rot);
+      c.fillStyle = `rgba(201,139,107,${.75 * rough})`; c.beginPath(); c.ellipse(0, 0, 5 * l.s, 2.4 * l.s, 0, 0, 7); c.fill(); c.restore();
+    });
+  }
+  // the breath cue and its ring while you hold
+  if (!WS.done && WS.k > 0) {
+    const b = breath(WS.holdT, j.p), cx = W / 2, cy = H * .34, a = clamp(WS.k * 6);
+    c.strokeStyle = `rgba(234,223,203,${.14 * a})`; c.lineWidth = 1.2; c.beginPath(); c.arc(cx, cy, 58, 0, 7); c.stroke();
+    c.strokeStyle = `rgba(234,223,203,${.75 * a})`; c.beginPath(); c.arc(cx, cy, 58, -Math.PI / 2, -Math.PI / 2 + WS.k * Math.PI * 2); c.stroke();
+    c.fillStyle = `rgba(234,223,203,${.18 * a * b.v})`; c.beginPath(); c.arc(cx, cy, 20 + 30 * b.v, 0, 7); c.fill();
+    c.fillStyle = `rgba(239,230,216,${a})`; c.font = 'italic 300 22px "Cormorant Garamond", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(WS.holding ? b.ph : 'Keep holding', cx, cy + 92);
+  }
+}
+
+// =====================================================================
+// 2 · Chimes
+// =====================================================================
+const CH = J.map((j, i) => ({ j, i, th: 0, om: 0, glow: 0, last: 0 }));
+let chSel = -1;
+const LONGEST = 293.7, BR = [.2, .15, .23]; // the branch: left end, middle pull, right end (share of height)
+function chimeGeo(ch) {
+  const t = .1 + ch.i * .16, x = -10 + t * (W + 20);
+  const by = (1 - t) ** 2 * H * BR[0] + 2 * t * (1 - t) * H * BR[1] + t * t * H * BR[2];
+  const thread = H * (.05 + (ch.i % 2) * .035);
+  const tube = H * .34 * Math.sqrt(LONGEST / ch.j.note); // higher note, shorter tube
+  return { x, by, thread, tube, top: by + thread, bot: by + thread + tube };
+}
+const xAt = (g, th, y) => g.x + Math.tan(th) * (y - g.by);
+let cp = null;
+cv.chimes.addEventListener('pointerdown', (e) => {
+  audio(); cv.chimes.setPointerCapture(e.pointerId);
+  const r = cv.chimes.getBoundingClientRect();
+  cp = { x: e.clientX - r.left, y: e.clientY - r.top, x0: e.clientX - r.left, y0: e.clientY - r.top, t: performance.now(), tt: performance.now() };
+});
+cv.chimes.addEventListener('pointermove', (e) => {
+  if (!cp) return;
+  const r = cv.chimes.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
+  const vx = (x - cp.x) / Math.max(8, now - cp.tt) * 1000;
+  CH.forEach((ch) => {
+    const g = chimeGeo(ch);
+    if (y < g.top - 10 || y > g.bot + 10) return;
+    const xc = xAt(g, ch.th, y);
+    if (Math.sign(cp.x - xc) !== Math.sign(x - xc) && now - ch.last > 110) strike(ch, clamp(vx / 1400, -1.4, 1.4));
+  });
+  cp.x = x; cp.y = y; cp.tt = now;
+});
+cv.chimes.addEventListener('pointerup', (e) => {
+  if (!cp) return;
+  const r = cv.chimes.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (Math.hypot(x - cp.x0, y - cp.y0) < 10 && performance.now() - cp.t < 500) {
+    let best = null, bd = 30;
+    CH.forEach((ch) => {
+      const g = chimeGeo(ch), inTube = y > g.by && y < g.bot + 14, onLabel = Math.abs(y - (g.bot + 26)) < 18;
+      const d = Math.abs(x - (onLabel ? g.x : xAt(g, ch.th, y)));
+      if ((inTube || onLabel) && d < bd) { bd = d; best = ch; }
+    });
+    if (best) chooseChime(best);
+  }
+  cp = null;
+});
+cv.chimes.addEventListener('pointercancel', () => (cp = null));
+function strike(ch, imp) {
+  ch.om += imp * 2.2; ch.last = performance.now();
+  const vel = clamp(.3 + Math.abs(imp) * .7);
+  ch.glow = Math.min(1, ch.glow + vel); ring(ch.j.note, vel);
+}
+function chooseChime(ch) {
+  strike(ch, Math.random() < .5 ? -.7 : .7); chSel = ch.i; hint.classList.add('off');
+  showCard(ch.j, () => { chSel = -1; hint.classList.remove('off'); });
+}
+addEventListener('keydown', (e) => {
+  if (view !== 'chimes' || chSel >= 0) return;
+  const n = +e.key; if (n >= 1 && n <= 6) { audio(); chooseChime(CH[n - 1]); }
+});
+
+function drawChimes(t, dt) {
+  const c = ctx.chimes; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#080a17'); bg.addColorStop(1, '#05060c');
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  // moon behind the branch
+  const mx = W * .8, my = H * .135, mg = c.createRadialGradient(mx, my, 0, mx, my, 120);
+  mg.addColorStop(0, 'rgba(240,232,210,.18)'); mg.addColorStop(1, 'rgba(240,232,210,0)');
+  c.fillStyle = mg; c.fillRect(mx - 120, my - 120, 240, 240);
+  c.fillStyle = 'rgba(246,240,224,.9)'; c.beginPath(); c.arc(mx, my, 12, 0, 7); c.fill();
+  pool.stars.forEach((s, n) => { if (n % 2) return; c.fillStyle = `rgba(255,248,232,${.35 * Math.sin(t * .8 + s.ph) ** 2})`; c.fillRect(s.x * W, s.y * H * .9, 1.2, 1.2); });
+  // the branch
+  const y0 = H * BR[0], yc = H * BR[1], y2 = H * BR[2];
+  [[7, '#17110d'], [3, '#2b2019']].forEach(([lw, col]) => {
+    c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath(); c.moveTo(-10, y0); c.quadraticCurveTo(W / 2, yc, W + 10, y2); c.stroke();
+  });
+  c.strokeStyle = 'rgba(240,232,210,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-10, y0 - 3); c.quadraticCurveTo(W / 2, yc - 3, W + 10, y2 - 3); c.stroke();
+  c.strokeStyle = '#17110d'; c.lineWidth = 2;
+  [[.3, -1], [.62, 1], [.85, -1]].forEach(([f, d]) => {
+    const x = -10 + f * (W + 20), y = (1 - f) ** 2 * y0 + 2 * f * (1 - f) * yc + f * f * y2;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + d * 18, y - 22, x + d * 34, y - 30); c.stroke();
+  });
+  // chimes
+  CH.forEach((ch, n) => {
+    const b = breath(t + n * 1.3, ch.j.p), g = chimeGeo(ch);
+    const target = .045 * (b.v * 2 - 1); // each one sways at its own breath
+    const om2 = (2 * Math.PI / 1.7) ** 2;
+    ch.om += (-om2 * (ch.th - target) - .9 * ch.om) * dt; ch.th += ch.om * dt;
+    ch.glow = Math.max(0, ch.glow - dt * .5);
+    const dim = chSel >= 0 && chSel !== n ? .35 : 1, sel = chSel === n;
+    const rgb = ch.j.rgb, idle = .18 + .22 * b.v;
+    c.save(); c.translate(g.x, g.by); c.rotate(-ch.th);
+    c.strokeStyle = `rgba(234,223,203,${.32 * dim})`; c.lineWidth = .8; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, g.thread); c.stroke();
+    const glow = Math.max(idle, ch.glow, sel ? .8 : 0) * dim;
+    c.shadowColor = rgba(rgb, .9); c.shadowBlur = 8 + 30 * glow;
+    const tw = Math.max(9, W * .028), tg = c.createLinearGradient(-tw / 2, 0, tw / 2, 0);
+    tg.addColorStop(0, rgba(rgb, .3 * dim + .3 * glow)); tg.addColorStop(.35, `rgba(255,250,240,${.55 * dim + .3 * glow})`);
+    tg.addColorStop(.55, rgba(rgb, .35 * dim + .3 * glow)); tg.addColorStop(1, rgba(rgb, .15 * dim));
+    c.fillStyle = tg; c.beginPath(); c.roundRect(-tw / 2, g.thread, tw, g.tube, tw / 2); c.fill();
+    c.restore();
+    c.fillStyle = sel ? rgba(rgb, 1) : `rgba(234,223,203,${.62 * dim})`;
+    c.font = `${sel ? 400 : 300} ${Math.round(clamp(W / 26, 13, 17))}px "Cormorant Garamond", Georgia, serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(ch.j.name, g.x, g.bot + 28);
+  });
+}
+
+// =====================================================================
+// 3 · Jars
+// =====================================================================
+const NF = 10;
+const JS = { open: -1, M: 0, dir: 0, ringT: 0, shown: false };
+const flies = J.map(() => Array.from({ length: NF }, (_, f) => ({ a: rnd(.2, .5), b: rnd(.18, .4), p1: rnd(0, 6), p2: rnd(0, 6) })));
+function jarGeo(i) {
+  const col = i % 3, row = Math.floor(i / 3), w = Math.min(W * .22, 92), h = w * 1.3;
+  const shelf = H * (row ? .7 : .44);
+  return { x: W * (.2 + col * .3), shelf, w, h, top: shelf - h };
+}
+cv.jars.addEventListener('pointerup', (e) => {
+  if (JS.open >= 0) return;
+  const r = cv.jars.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  J.forEach((_, i) => { const g = jarGeo(i); if (Math.abs(x - g.x) < g.w * .6 && y > g.top - 16 && y < g.shelf + 6) openJar(i); });
+});
+addEventListener('keydown', (e) => {
+  if (view !== 'jars' || JS.open >= 0) return;
+  const n = +e.key; if (n >= 1 && n <= 6) openJar(n - 1);
+});
+function openJar(i) { JS.open = i; JS.dir = 1; JS.ringT = 0; JS.shown = false; hint.textContent = 'Breathe with the lights'; }
+function drawJars(t, dt) {
+  const c = ctx.jars; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const bg = c.createRadialGradient(W * .3, H * .1, 0, W * .5, H * .4, H * .9);
+  bg.addColorStop(0, '#11131f'); bg.addColorStop(1, '#05060b');
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  // opening and closing
+  JS.M = clamp(JS.M + JS.dir * dt / 1.8);
+  if (JS.dir > 0 && JS.M > .55) JS.ringT += dt;
+  if (JS.dir > 0 && JS.M > .9 && !JS.shown) {
+    JS.shown = true; const j = J[JS.open];
+    showCard(j, () => { JS.dir = -1; hint.textContent = 'Each jar breathes its own way. Open one.'; });
+  }
+  if (JS.dir < 0 && JS.M === 0) { JS.open = -1; JS.dir = 0; }
+  const M = JS.M;
+  // shelves
+  [.44, .7].forEach((s) => {
+    const y = H * s;
+    c.fillStyle = '#22170f'; c.fillRect(0, y, W, 9);
+    c.fillStyle = 'rgba(240,210,170,.12)'; c.fillRect(0, y, W, 1);
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, y + 9, W, 14);
+  });
+  c.globalCompositeOperation = 'source-over';
+  const ring = JS.open >= 0 ? breath(JS.ringT, J[JS.open].p) : null;
+  J.forEach((j, i) => {
+    const g = jarGeo(i), isOpen = JS.open === i, fade = JS.open >= 0 && !isOpen ? 1 - .8 * M : 1;
+    const b = breath(t + i * 1.7, j.p), rgb = j.rgb, bodyTop = g.top + g.h * .16;
+    // light inside the glass
+    const inner = c.createRadialGradient(g.x, g.shelf - g.h * .4, 0, g.x, g.shelf - g.h * .4, g.w * .9);
+    inner.addColorStop(0, rgba(rgb, (.08 + .22 * b.v) * fade * (isOpen ? 1 - M : 1))); inner.addColorStop(1, rgba(rgb, 0));
+    c.fillStyle = inner; c.fillRect(g.x - g.w, g.top - 10, g.w * 2, g.h + 10);
+    // glass
+    c.strokeStyle = `rgba(220,230,240,${.32 * fade})`; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(g.x - g.w / 2, bodyTop, g.w, g.shelf - bodyTop, [g.w * .22, g.w * .22, 8, 8]); c.stroke();
+    c.beginPath(); c.roundRect(g.x - g.w * .32, g.top + g.h * .06, g.w * .64, g.h * .12, 3); c.stroke();
+    c.strokeStyle = `rgba(255,255,255,${.12 * fade})`; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(g.x - g.w * .34, bodyTop + 16); c.lineTo(g.x - g.w * .34, g.shelf - 14); c.stroke();
+    // cork, lifting off when opened
+    const lift = isOpen ? ease(M * 1.6) : 0;
+    c.save(); c.globalAlpha = fade * (1 - lift * .9);
+    c.translate(g.x + lift * g.w * .7, g.top - lift * 34); c.rotate(lift * .5);
+    c.fillStyle = '#8a6440'; c.beginPath(); c.roundRect(-g.w * .27, -g.h * .02, g.w * .54, g.h * .1, 4); c.fill();
+    c.fillStyle = 'rgba(255,220,180,.18)'; c.fillRect(-g.w * .27, -g.h * .02, g.w * .54, 2);
+    c.restore();
+    // paper label
+    c.save(); c.globalAlpha = fade;
+    const lw = g.w * .86, lh = 24, ly = g.shelf - g.h * .3;
+    c.fillStyle = '#e8dcc4'; c.beginPath(); c.roundRect(g.x - lw / 2, ly - lh / 2, lw, lh, 3); c.fill();
+    c.fillStyle = '#2a2118'; c.font = `400 ${Math.round(clamp(g.w / 5.2, 13, 17))}px "Cormorant Garamond", Georgia, serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(j.name, g.x, ly + 1);
+    c.restore();
+    // fireflies
+    c.globalCompositeOperation = 'lighter';
+    flies[i].forEach((f, n) => {
+      const jx = g.x + Math.sin(t * f.a + f.p1) * Math.cos(t * f.b * .7 + n) * g.w * .3;
+      const jy = (bodyTop + g.shelf) / 2 - g.h * .08 + Math.sin(t * f.b + f.p2) * g.h * .2;
+      let x = jx, y = jy, br = (.2 + .8 * breath(t + i * 1.7 - n * .06, j.p).v) * fade;
+      if (isOpen) {
+        const m = ease((M * 1.5) - n * .05), ang = n / NF * Math.PI * 2 + t * .12, R = 36 + 58 * ring.v;
+        const rx = W / 2 + Math.cos(ang) * R, ry = H * .27 + Math.sin(ang) * R;
+        x = lerp(jx, rx, m) + Math.sin(m * Math.PI) * 30 * Math.sin(n); y = lerp(jy, ry, m);
+        br = lerp(br, .45 + .55 * ring.v, m);
+      }
+      const gr = c.createRadialGradient(x, y, 0, x, y, 12);
+      gr.addColorStop(0, rgba(rgb, .55 * br)); gr.addColorStop(1, rgba(rgb, 0));
+      c.fillStyle = gr; c.fillRect(x - 12, y - 12, 24, 24);
+      c.fillStyle = `rgba(255,252,235,${.9 * br})`; c.beginPath(); c.arc(x, y, 1.5, 0, 7); c.fill();
+    });
+    c.globalCompositeOperation = 'source-over';
+  });
+  // the ring's breath word
+  if (JS.open >= 0 && M > .7) {
+    const a = clamp((M - .7) / .3);
+    c.fillStyle = `rgba(239,230,216,${a})`; c.font = 'italic 300 22px "Cormorant Garamond", Georgia, serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ring.ph, W / 2, H * .27);
+  }
+}
+
+// ---------- switching and the loop ----------
+const HINTS = { weather: 'How is the weather in you?', chimes: 'Brush the chimes. Tap one to choose it.', jars: 'Each jar breathes its own way. Open one.' };
+function setView(v) {
+  view = v; hideCard();
+  document.querySelectorAll('.switch button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach((s) => s.classList.toggle('on', s.id === `v-${v}`));
+  hint.textContent = HINTS[v]; hint.classList.remove('off');
+  soundBtn.hidden = v !== 'chimes';
+  setWeather(WS.i); wpanel.classList.remove('off'); chSel = -1; JS.open = -1; JS.M = 0; JS.dir = 0;
+  if (location.hash.slice(1) !== v) history.replaceState(null, '', `#${v}`);
+}
+document.querySelector('.switch').addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) setView(v); });
+function resize() {
+  const r = stage.getBoundingClientRect(); W = r.width; H = r.height; DPR = Math.min(2, devicePixelRatio || 1);
+  Object.values(cv).forEach((c) => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
+}
+addEventListener('resize', resize);
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (cv[v] && v !== view) setView(v); });
+resize();
+setView(cv[location.hash.slice(1)] ? location.hash.slice(1) : 'weather');
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+  if (view === 'weather') { updateWeather(dt); drawWeather(t, dt); }
+  else if (view === 'chimes') drawChimes(t, dt);
+  else drawJars(t, dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
