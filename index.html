@@ -220,6 +220,7 @@
   .s-step { margin: 0; font-size: 13px; letter-spacing: .04em; color: var(--soft); text-shadow: 0 1px 10px rgba(10,10,20,.6); opacity: 0; transition: opacity .8s; }
   .s-step.on { opacity: 1; }
   .s-step b { font-weight: 400; color: #fffaf0; }
+  .s-how { display: block; max-width: 32ch; margin: 5px auto 0; font-size: 14px; line-height: 1.35; letter-spacing: 0; color: rgba(255,250,240,.88); text-wrap: balance; }
   .s-dots { display: flex; gap: 7px; }
   .s-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgba(255,250,240,.55); }
   .s-dots i.done { background: rgba(255,250,240,.55); }
@@ -228,6 +229,11 @@
   .s-ctl { display: flex; gap: 10px; opacity: 0; transition: opacity .4s; }
   .s-ctl button { padding: 9px 20px; border-radius: 99px; font-size: 13.5px; background: rgba(18,14,22,.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .sess.controls .s-ctl, .sess.paused .s-ctl { opacity: 1; pointer-events: auto; }
+  /* Sleepy's dark: deepens over the scene through the session; at the end it covers the closing card until tapped */
+  .veil { position: absolute; inset: 0; z-index: 6; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s ease; }
+  .veil.night { position: fixed; z-index: 60; pointer-events: auto; cursor: pointer; }
+  .sess.dark:not(.controls):not(.paused) .s-dots, .sess.dark:not(.controls):not(.paused) .s-time { opacity: 0; }
+  .s-dots, .s-time { transition: opacity 2s; }
   .card .done-k { font: 300 34px/1.1 var(--serif); color: rgb(var(--rgb)); }
   .card .done-r { margin: 6px 0 0; color: var(--ink); font-size: 15px; }
   /* Card colours at rest, trial 2026-12-03: each card its own hue, hills tinted from its own sky (not one shared purple). Switched with the letters at the bottom left or ?pal= */
@@ -260,6 +266,10 @@
     background-size: 150px 56px; animation: flurry 7s linear infinite; }
   .r-snow.n2 { background-size: 104px 46px; animation-duration: 11s; animation-direction: reverse; opacity: .7; }
   body.rest .it::after { display: none; }
+  .rest .house { transform-box: fill-box; transform-origin: 50% 100%; }
+  /* Pull back (2026-12-03): one canvas per card draws its place, at rest and opening; the older layers stay in the page for ?pull=0 */
+  body.pull .scene > :not(.pullc) { display: none !important; }
+  .pullc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   body.rest .q { text-shadow: 0 1px 12px rgba(10,8,16,.35); }
   /* Prints: a matching set of matte prints, muted inks with a little grain */
   body.rest-prints .list { gap: 12px; }
@@ -284,6 +294,7 @@
   <p class="rooms-link"><a href="rooms/">or choose a room</a></p>
   <ul class="list" id="list"></ul>
   <div class="card" id="card" role="dialog" aria-live="polite"></div>
+  <div class="veil" id="veil"></div>
   <div class="sess" id="sess" hidden>
     <p class="s-step" id="sStep" aria-live="polite"></p>
     <p class="s-word" id="sWord" aria-live="polite"></p>
@@ -310,38 +321,122 @@ let liveBreath = null; // during a session, the breath under way; the scenes fol
      Bloom: dusk falls over the other cards, the card glows, and its sky rises to the top of the screen.
    Back runs the same thing in reverse. */
 const ST = {
-  steady: { w: 'Steady', c: '4 in · 6 out' }, sigh: { w: 'Sigh', c: '2 in · 1 more · 6 out' },
-  recovery: { w: 'Long out', c: '4 in · 8 out' }, hum: { w: 'Hum', c: '4 in · 8 hum' },
+  steady: { w: 'Steady', c: '4 in · 6 out' },
+  sigh: { w: 'Sigh', c: '2 in · 1 more · 6 out', how: ['In through your nose, then a little more. A long breath out through your mouth.'] },
+  recovery: { w: 'Long out', c: '4 in · 8 out' }, hum: { w: 'Hum', c: '4 in · 8 hum', how: ['Lips closed. Hum as you breathe out.'] },
   balance: { w: 'Balance', c: '4 in · 4 out' }, body: { w: 'Body', c: 'belly · ribs · chest' },
   ocean: { w: 'Ocean', c: '5 in · 5 out' }, lift: { w: 'Lift', c: '6 in · 4 out' },
   slow: { w: 'Slow', c: '5 in · 8 out' }, pause: { w: 'Pause', c: '4 in · 2 hold · 4 out' }, box: { w: 'Box', c: '4 · 4 · 4 · 4' },
+  lengthen: { w: 'Lengthen', c: '4 in · 6 to 8 out', how: ['Normal-sized breaths through your nose. Each breath out grows a little longer. Watch the light.',
+    'When a worry pulls you away, notice it, and come back to the breath out.'] },
+  free: { w: 'Free', c: 'your own pace' },
+  heavy: { w: 'Heavy', c: '4 in · 6 out' }, count: { w: 'Count', c: 'ten to one' }, drift: { w: 'Let go', c: 'your own pace' }, // Sleepy
+  low: { w: 'Low', c: 'belly · ribs' }, // At ease: Body without the chest, at 5 · 5, so the breaths stay small
+  rise: { w: 'Lift', c: '4 in · 3 out' }, // Lighter's last step since 2026-12-03: quicker than the old Lift (6 · 4), sitting up
+  even: { w: 'Even', c: '5 in · 5 out' }, tally: { w: 'Count', c: 'one to ten' }, // Focused (2026-12-03)
 };
 const J = [
-  { name: 'Calm', when: 'For anxious moments', about: 'Slow breaths with a long breath out. No holds and nothing fast.', color: '#a9cdfc',
-    steps: ['steady', 'sigh', 'recovery', 'hum'], type: 'storm', rain: 1, rainKind: 'glints', word: 'Stormy',
+  { name: 'Calm', when: 'For anxious moments', about: 'A few sighs, then slower and slower breaths out. No holds and nothing fast.', color: '#a9cdfc',
+    // Reworked 2026-12-03 from the research on worry: ease in, sighs first, one long main step, attention brought back, free breathing to close.
+    steps: ['sigh', 'lengthen', 'hum', 'free'], share: [17, 55, 20, 8], least: [6], nudge: 60000, // at least six sighs, even in five minutes
+    lead: { w: 'Settle', c: 'slower with each breath', how: ['Through your nose. Normal-sized breaths, just slower.'], from: [3, 0, 4, 0], to: [3, 0, 6, 0], breaths: 4 },
+    after: 'If a worry is still there, write it down and choose a time later today to look at it.', type: 'storm', rain: 1, rainKind: 'glints', word: 'Stormy',
     feel: "I can't stop worrying", forLine: "for when you can't stop worrying", line: 'for stormy days', ask: 'Feeling stormy?',
     from: ['#433a5e', '#9a7484', '#2f2a40'], to: ['#5c7fb8', '#f6cfae', '#3b5878'], cc: 'rgba(120,104,136,.95)', sp: '40s' },
-  { name: 'Ready', when: 'Before an exam or a flight', about: 'A few sighs to drop your shoulders, then even counts to steady your hands.', color: '#ffc985',
-    steps: ['sigh', 'steady', 'box'], type: 'thunder', rain: .45, rainKind: 'streaks', word: 'Thunder',
+  { name: 'Ready', when: 'Before an exam or a flight', about: 'A few sighs to take the edge off, then long breaths out. Some nerves help you do well. Try it on the days before too.', color: '#ffc985',
+    // Reworked 2026-12-03 from the research in reports/: no holds at the end (box was the weakest step), most of the time on
+    // long breaths out, a free close, a 5-minute default of its own and a 2-minute top-up. ?readyseq=pause or ?readyseq=box for the others.
+    steps: ['sigh', 'steady', 'free'], share: [20, 70, 10], least: [6], nudge: 60000, len: 5, lens: [2, 5],
+    how: {
+      sigh: ['In through your nose until comfortably full, then a small sip more. A long breath out through your mouth, or your nose if people are near.',
+        'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
+      steady: ['Through your nose. Normal-sized breaths, with an easy, long breath out.'],
+      pause: ['A short hold at the top. If it feels tight, make it shorter.'],
+      free: ['Breathe your own way. Sit for a moment before you stand up.'],
+    },
+    after: 'Any flutter left is your body getting ready. Tell yourself "I\'m excited". In the room, two quiet sighs will bring this back.',
+    type: 'thunder', rain: .45, rainKind: 'streaks', word: 'Thunder',
     feel: 'Big day ahead', forLine: 'for the big day ahead', line: 'when thunder is coming', ask: 'Thunder on the way?',
     from: ['#3a2a4e', '#8a5a72', '#2a2034'], to: ['#7486c8', '#ffcf96', '#4a4a6a'], cc: 'rgba(96,70,108,.95)', sp: '60s' },
-  { name: 'At ease', when: 'At the end of the day', about: 'Fill up from belly to chest, then breathe the day out slowly.', color: '#f6a8a0',
-    steps: ['body', 'ocean', 'recovery', 'slow'], type: 'gust', word: 'Gusty',
+  { name: 'At ease', when: 'At the end of the day', about: 'A few sighs to let the day go, then slow, easy breaths with a longer breath out. You finish breathing your own way.', color: '#f6a8a0',
+    // Reworked 2026-12-03 from the research on switching off (was Body, Ocean, Long out, Slow in even shares, which sped up in step two and
+    // started with the biggest breaths): the pace only slows (about 6.7, 6, 6, then 5 breaths a minute), most of the time on Steady,
+    // small breaths, the breath-out word back about every minute and a half, free breathing to close. ?easeseq=old for the version before.
+    steps: ['sigh', 'low', 'steady', 'recovery', 'free'], share: [12, 12, 48, 18, 10], least: [5], nudge: 90000,
+    how: {
+      sigh: ['In through your nose, then a little more. A long breath out through your mouth, and let your shoulders drop.'],
+      low: ['A hand on your belly, if you like. Fill the belly, then the ribs. Normal-sized breaths, not big ones.',
+        'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
+      steady: ['In and out through your nose. If a count feels long, take a shorter one.',
+        'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
+      recovery: ['A longer breath out. If it runs out early, rest until the next breath in.'],
+      free: ['Breathe your own way. Notice how you feel now.'],
+    },
+    after: 'If something from today is still on your mind, write it down for tomorrow.',
+    type: 'gust', word: 'Gusty',
     feel: "I can't switch off", forLine: "for when you can't switch off", line: 'after a gusty day', ask: 'Blown about today?',
     from: ['#6a3f58', '#d08872', '#4a2c3c'], to: ['#6b4a8c', '#ffb48a', '#5a3550'], cc: 'rgba(150,96,110,.8)', sp: '12s' },
-  { name: 'Lighter', when: 'When everything feels heavy', about: 'Even breaths first, then a fuller breath in to lift you a little. A hum to finish.', color: '#ffe08a',
-    steps: ['balance', 'body', 'lift', 'hum'], type: 'fog', word: 'Grey',
+  { name: 'Lighter', when: 'When everything feels heavy', about: 'A few sighs to let the weight out, then fuller breaths and a hum. You finish sitting up tall, to lift you a little.', color: '#ffe08a',
+    // Reworked 2026-12-03 from the research on heaviness: the one card that should end livelier than it starts. Sighs first (the best
+    // evidence for mood), the hum moved to the middle (it settles), and it ends on a quicker Lift, sitting up. ?lightseq=old for the version before.
+    steps: ['sigh', 'body', 'hum', 'rise'], share: [20, 20, 20, 40], least: [5], nudge: 60000,
+    how: {
+      sigh: ['In through your nose, then a little more. Let it all out through your mouth, a big heavy sigh.',
+        'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
+      body: ['Fill the belly, then the ribs, then the chest. Let it all go in one breath out.'],
+      hum: ['Lips closed. Hum as you breathe out, and feel it buzz in your face and chest.'],
+      rise: ['Sit up tall as you breathe in. Let your shoulders drop as you breathe out.', 'A little quicker now, with normal-sized breaths.'],
+    },
+    after: 'If you can, stand up and get some daylight, even for a minute.',
+    type: 'fog', word: 'Grey',
     feel: 'Everything feels heavy', forLine: 'for when everything feels heavy', line: 'for grey days', ask: 'A grey sort of day?',
     from: ['#7c7280', '#bba99c', '#605a66'], to: ['#7fb4e2', '#ffe6b4', '#4f7ea0'], cc: 'rgba(190,176,178,.9)', sp: '70s' },
-  { name: 'Sleepy', when: 'In bed, lights off', about: 'Long, slow breaths out. It ends without a bell.', color: '#c3b0ff',
-    steps: ['steady', 'recovery', 'body', 'slow'], type: 'night', word: 'Windy night',
+  { name: 'Sleepy', when: 'In bed, lights off', about: 'Your body goes heavy and your breaths out grow longer, then you count down from ten. Waves follow your breath, so you can close your eyes.', color: '#c3b0ff',
+    // Reworked 2026-12-03 from the research on sleep: it works with your eyes closed (the ocean bed follows the breath), lowers effort
+    // (no bells, words for one round only, the breath out grows a little at a time), gives the busy mind a count, and ends by letting go:
+    // no counts, the scene slowing and the screen going black, the closing card hidden until you tap. ?sleepseq=old for the version before.
+    steps: ['sigh', 'heavy', 'lengthen', 'count', 'drift'], share: [8, 22, 30, 25, 15], least: [3], len: 15, quiet: true, sound: 'ocean', dark: true,
+    how: {
+      sigh: ['In through your nose, then a little more. A long, quiet breath out.'],
+      heavy: ['On each breath out, let one part go heavy, from your jaw down to your feet.', 'Close your eyes when you know the way round. The waves rise as you breathe in.'],
+      lengthen: ['Small breaths through your nose. Each breath out grows a little longer.', 'If a breath out feels long, take a shorter one. Nothing here needs to be done right.'],
+      count: ['Count each breath out in your head, from ten down to one.', 'Lost count? Start again at ten.'],
+      drift: ['Stop counting. Breathe your own way and let the waves carry on.'],
+    },
+    after: "Still awake after a while? Get up, sit somewhere dim and do something quiet. Come back to bed when you're sleepy.",
+    type: 'night', word: 'Windy night',
     feel: "My mind won't let me sleep", forLine: "for when your mind won't let you sleep", line: 'for windy nights', ask: "Can't drift off?",
     from: ['#241d4a', '#4c3c7a', '#1a1636'], to: ['#1f1a4c', '#5a4290', '#211c48'], cc: 'rgba(70,60,120,.95)', sp: '14s' },
-  { name: 'Focused', when: 'Before you start work', about: 'Even breaths and short pauses, so you start with a clear head.', color: '#9fe8cf',
-    steps: ['balance', 'ocean', 'pause', 'box'], type: 'snow', word: 'Flurries',
+  { name: 'Focused', when: 'Before you start work', about: 'Even breaths through your nose with your eyes on the bird, then you count your breaths to ten. You start work with a clear head.', color: '#9fe8cf',
+    // Reworked 2026-12-03 from the research on attention: stays near six breaths a minute with no long breaths out (those make you sleepy),
+    // drops Box (the slowest and hardest step, last), and ends on counting your own breaths, the practice that trains attention.
+    steps: ['balance', 'even', 'pause', 'tally'], share: [10, 35, 20, 35], least: [4],
+    how: { balance: ['In and out through your nose.', 'Keep your eyes open, on the bird.'],
+      even: ['Normal-sized breaths through your nose. Watch the bird.'],
+      pause: ['A short, easy hold after each breath in. Keep your throat loose.'],
+      tally: ['Count each breath out in your head, up to ten, then start again at one.', 'Lost count? Start again at one. Noticing you drifted and coming back is the practice.'] },
+    after: 'Pick the one thing you will start with, and start it now while your head is clear.', type: 'snow', word: 'Flurries',
     feel: "I can't concentrate", forLine: "for when you can't concentrate", line: 'when your head is in a flurry', ask: 'Head in a flurry?',
     from: ['#5e6084', '#b8a8bc', '#4e5470'], to: ['#86b6dc', '#fbe4d2', '#5a86a8'], cc: 'rgba(150,146,176,.85)', sp: '35s' },
 ];
+{ // Ready's other endings, to compare: Pause keeps a short hold after the breath in; Box is the version before 2026-12-03
+  const v = new URLSearchParams(location.search).get('readyseq');
+  if (v === 'pause') Object.assign(J[1], { steps: ['sigh', 'pause', 'steady', 'free'], share: [20, 25, 45, 10] });
+  if (v === 'box') Object.assign(J[1], { steps: ['sigh', 'steady', 'box'], share: null, least: null, nudge: 0, how: null, after: null, len: 0, lens: null,
+    about: 'A few sighs to drop your shoulders, then even counts to steady your hands.' });
+}
+if (new URLSearchParams(location.search).get('easeseq') === 'old') // At ease as it was before 2026-12-03, to compare
+  Object.assign(J[2], { steps: ['body', 'ocean', 'recovery', 'slow'], share: null, least: null, nudge: 0, how: null, after: null,
+    about: 'Fill up from belly to chest, then breathe the day out slowly.' });
+if (new URLSearchParams(location.search).get('lightseq') === 'old') // Lighter as it was before 2026-12-03, to compare
+  Object.assign(J[3], { steps: ['balance', 'body', 'lift', 'hum'], share: null, least: null, nudge: 0, how: null, after: null,
+    about: 'Even breaths first, then a fuller breath in to lift you a little. A hum to finish.' });
+if (new URLSearchParams(location.search).get('sleepseq') === 'old') // Sleepy as it was before 2026-12-03, to compare (silent, bells between steps, quiet end)
+  Object.assign(J[4], { steps: ['steady', 'recovery', 'body', 'slow'], share: null, least: null, how: null, after: null, len: 0, quiet: 'end', sound: null, dark: false,
+    about: 'Long, slow breaths out. It ends without a bell.' });
+if (new URLSearchParams(location.search).get('focusseq') === 'old') // Focused as it was before 2026-12-03, to compare
+  Object.assign(J[5], { steps: ['balance', 'ocean', 'pause', 'box'], share: null, least: null, how: null, after: null,
+    about: 'Even breaths and short pauses, so you start with a clear head.' });
 const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 J.forEach((j) => { j.rgb = rgbOf(j.color).join(' '); });
 const FX = {
@@ -367,9 +462,9 @@ const sun = (j) => (j.type === 'night' ? '' : '<i class="sun"></i>');
 function render() {
   list.innerHTML = J.map((j, i) => `<li><button class="it" data-i="${i}" style="${vars(j)}" aria-label="${j.feel}">
     <span class="scene">${FX[j.type].replace(/<i class="rain[^>]*><\/i>/, '')}${sun(j)}${BIRDS}
-    ${j.rain ? '<canvas class="rainc back rough"></canvas>' : ''}${HILLS}${j.rain ? '<canvas class="rainc front rough"></canvas>' : ''}${restArt(i)}</span>
+    ${j.rain ? '<canvas class="rainc back rough"></canvas>' : ''}${HILLS}${j.rain ? '<canvas class="rainc front rough"></canvas>' : ''}${PULL ? '<canvas class="pullc" aria-hidden="true"></canvas>' : restArt(i)}</span>
     <span class="txt"><span class="q">${j.feel}</span><span class="a">${j.name}</span><span class="f">${j.forLine}</span></span></button></li>`).join('');
-  setupRain(); setupWx();
+  setupRain(); setupWx(); if (PULL) Pull.setup();
 }
 
 // ---------- Hills rain, drawn on two canvases per card: one behind the hills, one in front ----------
@@ -496,6 +591,7 @@ function choose(i) {
   if (i === 3) Object.entries(LIGHT_PAL).forEach(([k, v]) => el.style.setProperty(k, v)); // Lighter: a fresh spring morning
   Object.assign(el.style, px(from)); el.classList.add('float'); stage.appendChild(el); floating = el;
   requestAnimationFrame(() => el.classList.add('clear')); // the weather changes while it opens
+  if (PULL) Pull.open(i); // the view pulls back from the card's close-up to the whole place
   let main, bigAt;
   if (mode === 'part') {
     A(h1, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }], { duration: 420 });
@@ -532,7 +628,7 @@ function choose(i) {
       { duration: 1700, delay: 250, easing: 'cubic-bezier(.45,0,.3,1)' }); bigAt = 900;
   }
   setTimeout(() => open === i && el.classList.add('big'), T(bigAt)); // the words grow with the card
-  main.finished.then(() => { busy = false; showDetails(j); startBirds(); if (i === 0) applyLook(); if (i === 1) applyReady(); if (i === 2) applyEase(); if (i === 3) applyLighter(); if (i === 4) applySleepy(); if (i === 5) applyFocused(); });
+  main.finished.then(() => { busy = false; setTimeout(() => open === i && !card.classList.contains('on') && !SESS.on && showDetails(j), PULL ? Pull.left() : 0); if (PULL) return; startBirds(); if (i === 0) applyLook(); if (i === 1) applyReady(); if (i === 2) applyEase(); if (i === 3) applyLighter(); if (i === 4) applySleepy(); if (i === 5) applyFocused(); });
 }
 function showDetails(j) {
   card.style.setProperty('--rgb', j.rgb);
@@ -540,16 +636,20 @@ function showDetails(j) {
     <ol class="steps" style="--n:${j.steps.length}">${j.steps.map((s) => `<li><b>${ST[s].w}</b><span>${ST[s].c}</span></li>`).join('')}</ol>
     <div class="len"><button type="button" data-act="less" aria-label="Five minutes less">−</button><span class="mins" aria-live="polite"></span><button type="button" data-act="more" aria-label="Five minutes more">+</button></div>
     <div class="row"><button class="ghost" data-act="back">Back</button><button class="begin" data-act="begin">Begin</button></div>`;
-  card.dataset.view = 'details'; showMinutes();
+  card.dataset.view = 'details'; minutes = loadMinutes(j); showMinutes();
   card.classList.add('on'); card.dataset.name = j.name;
   card.querySelector('.begin').focus({ preventScroll: true });
 }
 function back() {
   if (open < 0 || busy || SESS.on) return;
-  busy = true; card.classList.remove('on');
+  busy = true; card.classList.remove('on'); veil(0);
+  if (PULL) Pull.back(backOut); else backOut(); // Pull back: the scene returns almost to the close-up first, then the card shrinks
+}
+function backOut() {
   clearLook(); floating.querySelectorAll('.hills, .sun').forEach((n) => (n.style.filter = '')); floating.querySelectorAll('.scene .snow').forEach((n) => (n.style.opacity = '')); floating.getAnimations({ subtree: true }).filter((x) => x.id === 'sunset').forEach((x) => x.cancel());
   const el = floating; el.classList.remove('clear', 'big');
   anims.forEach((a) => { a.playbackRate = 1.35; a.reverse(); });
+  if (PULL) Pull.shrink(900);
   Promise.all(anims.map((a) => a.finished)).then(() => settle());
 }
 function settle() { // put the card back in its row, as it was
@@ -557,14 +657,14 @@ function settle() { // put the card back in its row, as it was
   const el = floating;
   if (el) { el.classList.remove('float', 'clear', 'big'); ['top', 'left', 'width', 'height'].forEach((p) => (el.style[p] = '')); list.children[+el.dataset.i].appendChild(el); }
   list.querySelectorAll('.it').forEach((b) => (b.style.transformOrigin = ''));
-  floating = null; open = -1; busy = false; setupRain();
+  floating = null; open = -1; busy = false; setupRain(); if (PULL) Pull.reset();
 }
 list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) choose(+b.dataset.i); });
 card.addEventListener('click', (e) => {
   const a = e.target.closest('[data-act]')?.dataset.act;
   if (a === 'back') back();
   if (a === 'begin') startSession();
-  if (a === 'less' || a === 'more') { minutes = Math.min(MAX_MIN, Math.max(MIN_MIN, minutes + (a === 'more' ? 5 : -5))); nstore.set('minutes', minutes); showMinutes(); Spa.audio.ensure(); Spa.audio.tick(a === 'more' ? 1.2 : .9); }
+  if (a === 'less' || a === 'more') { const j = J[open]; minutes = stepMinutes(j, minutes, a === 'more'); nstore.set(lenKey(j), minutes); showMinutes(); Spa.audio.ensure(); Spa.audio.tick(a === 'more' ? 1.2 : .9); }
   if (a === 'again') startSession();
   if (a === 'done') back();
 });
@@ -691,7 +791,7 @@ look = new URLSearchParams(location.search).get('look') || look; // Glow is chos
 // ---------- the open Ready card, three looks, all moving to Ready's box breath (4 in, 4 hold, 4 out, 4 hold) ----------
 // Kite: a kite on its string traces a square: up on the breath in, across on the hold, down on the breath out, back on the hold.
 // Balloon: a hot-air balloon rises from behind the hills; its burner flares on each breath in, it floats on the holds.
-// Formation: scattered birds come together into a V and fly on, beating their wings together on the breaths, gliding on the holds.
+// Formation: scattered birds come together into a V and fly on, beating their wings together on the breath in, gliding on the breath out.
 let readyLook = new URLSearchParams(location.search).get('ready') || 'formation'; // Formation is chosen (2026-12-03); ?ready=kite or ?ready=balloon shows the others
 const STAGE_I = { in: 0, 'hold-in': 1, out: 2, 'hold-out': 3 };
 const boxPhase = (t) => { if (liveBreath) return { k: STAGE_I[liveBreath.stage], u: liveBreath.f }; const x = ((t % 16) + 16) % 16; return { k: Math.floor(x / 4), u: (x % 4) / 4 }; };
@@ -772,7 +872,7 @@ function applyReady() {
     const N = 7, lead = { x: W * .55, y: H * .36 };
     const flock = Array.from({ length: N }, (_, n) => ({ sx: rnd(.08, .9) * W, sy: rnd(.22, .5) * H, ph: rnd(0, 6), fl: rnd(5, 8), r: Math.ceil(n / 2), side: n % 2 ? -1 : 1, w: n ? rnd(6.5, 7.5) : 8 }));
     draw = (t, dt) => {
-      const { k } = boxPhase(t), m = ease((t - .4) / 4.5); // from scattered to the V over the first few seconds
+      const m = ease((t - .4) / 4.5); // from scattered to the V over the first few seconds
       lead.x += 11 * dt; lead.y -= 1.2 * dt; if (lead.x > W + 90) { lead.x = -30; lead.y = H * .38; }
       c.strokeStyle = 'rgba(46,30,40,.75)'; c.lineWidth = 1.4; c.lineCap = 'round'; c.lineJoin = 'round';
       flock.forEach((b, n) => {
@@ -780,7 +880,7 @@ function applyReady() {
         const vx = lead.x - b.r * 19, vy = lead.y + b.side * b.r * 11 * (n ? 1 : 0);
         const x = b.sx + (vx - b.sx) * m + Math.sin(t * .8 + n) * 2 * m, y = b.sy + (vy - b.sy) * m + Math.sin(t * 1.1 + n * .7) * 2;
         const together = Math.sin(t * 6 * Math.PI / 2.2), own = Math.sin(t * b.fl * Math.PI + b.ph);
-        const flapNow = k === 0 || k === 2; // wings beat on the breaths, glide on the holds
+        const flapNow = liveBreath ? liveBreath.stage === 'in' : t % 10 < 4; // since 2026-12-03: wings beat on the breath in, glide on the long breath out (and any hold); at rest, 4 in · 6 out
         const sync = flapNow ? together : .55;
         const f = own * (1 - m) + sync * m;
         drawBird(c, x, y, b.w, f, Math.sin(t * .6 + b.ph) * .1 * (1 - m));
@@ -1249,12 +1349,12 @@ let meadowArt = new URLSearchParams(location.search).get('art') || 'evergreens';
 let farTrees = new URLSearchParams(location.search).get('far') || 'treeline'; // Treeline is chosen (2026-12-03); ?far=rounded, ?far=misty or ?far=tiers shows the others // evergreens (2026-12-03); the far-hill grass is ?art=ridge // grass along the far hill only ('grass', all over the hills, looked hairy) // back to the plain Meadow with fuller grass (2026-12-03); flowers, paper, backlit still at ?art=
 
 
-// ---------- the open Lighter card, three looks, on the Lift breath (6 in, 4 out) ----------
+// ---------- the open Lighter card, three looks, on the Lift breath (4 in, 3 out since 2026-12-03; was 6 in, 4 out) ----------
 // Bubbles: soap bubbles float up from the hills, faster on each breath in; now and then one pops in a sparkle.
 // Blossom: a blossom tree on the far hill; each breath in sweeps its petals up in a swirl, the breath out lets them drift down.
 // Cloud lift: a heavy grey bank hangs over the hills; on each breath in one piece turns small and white and floats away,
 //   until the sky is clear, the sun brightens, and small white clouds sail by.
-const LIFT = [6, 0, 4, 0];
+const LIFT = [4, 0, 3, 0], LIFT_C = LIFT[0] + LIFT[2];
 const LIGHT_PAL = { '--ca': '#7fb6e6', '--cb': '#fff0c8', '--cs': '#8fbf74', '--h1c': '#c8d89a', '--h2c': '#9cc27a', '--h3c': '#6e9a5a' };
 let lightLook = new URLSearchParams(location.search).get('light') || 'bubbles'; // Bubbles is chosen (2026-12-03); ?light=blossom or ?light=clouds shows the others
 function applyLighter() {
@@ -1311,7 +1411,7 @@ function applyLighter() {
     const petal = (fresh) => ({ x: bx + rnd(-TH * .6, TH * .6), y: fresh ? rnd(H * .2, by) : by - TH * rnd(.4, .9), rot: rnd(0, 6), spin: rnd(1, 3), flip: rnd(0, 6), s: rnd(.8, 1.3), ph: rnd(0, 6), col: Math.random() < .6 ? '#fbd3dd' : '#ffffff' });
     const petals = Array.from({ length: 46 }, () => petal(true));
     draw = (t, dt) => {
-      const v = breathV(t, LIFT), inhale = ((t % 10) < 6);
+      const v = breathV(t, LIFT), inhale = ((t % LIFT_C) < LIFT[0]);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.translate(bx * DPR, by * DPR); c.rotate(.01 * Math.sin(t * .8)); c.translate(-bx * DPR, -by * DPR); c.drawImage(T, 0, 0); c.restore();
       petals.forEach((p, n) => {
         const up = inhale ? -(18 + 30 * v) : 9; // swept up on the breath in, drifting down on the breath out
@@ -1335,7 +1435,7 @@ function applyLighter() {
     };
     const mixc2 = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
     draw = (t, dt) => {
-      const v = breathV(t, LIFT), cyc = Math.floor(t / 10);
+      const v = breathV(t, LIFT), cyc = Math.floor(t / LIFT_C);
       if (t > 1 && cyc !== lastCycle && released < puffs.length) { lastCycle = cyc; puffs[order[released++]].leave = t; } // one piece lifts on each breath in
       const gone = puffs.filter((p) => p.leave !== null && t - p.leave > 6).length / puffs.length;
       // the sun brightens as the bank clears
@@ -1451,7 +1551,8 @@ function applySleepy() {
   // round 2, all from Stars: the moon's glow breathes and a slow shooting star passes now and then, over a richer sky
   const moonGlow = (t, v) => { const mg = c.createRadialGradient(mx, my, 0, mx, my, 70 + 50 * v); mg.addColorStop(0, `rgba(255,236,190,${.18 + .14 * v})`); mg.addColorStop(1, 'rgba(255,236,190,0)'); c.fillStyle = mg; c.fillRect(mx - 130, my - 130, 260, 260); };
   let shoot2 = null, next2 = 8;
-  const shooting = (t) => { if (!shoot2 && t > next2) { shoot2 = { x: rnd(.15, .6) * W, y: rnd(.05, .22) * H, t0: t }; next2 = t + rnd(14, 22); }
+  const shooting = (t) => { if (liveBreath) { shoot2 = null; next2 = t + 8; return; } // none during a session: a sudden streak catches the eye
+    if (!shoot2 && t > next2) { shoot2 = { x: rnd(.15, .6) * W, y: rnd(.05, .22) * H, t0: t }; next2 = t + rnd(14, 22); }
     if (!shoot2) return; const k = (t - shoot2.t0) / 2.2; if (k > 1) { shoot2 = null; return; }
     const x = shoot2.x + k * W * .35, y = shoot2.y + k * H * .12, g = c.createLinearGradient(x, y, x - 50, y - 17), a = Math.sin(k * Math.PI);
     g.addColorStop(0, `rgba(255,250,236,${.9 * a})`); g.addColorStop(1, 'rgba(255,250,236,0)'); c.strokeStyle = g; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 50, y - 17); c.stroke(); };
@@ -1803,52 +1904,130 @@ function applyFocused() {
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !SESS.on) back(); if (e.code === 'Space' && SESS.on) { e.preventDefault(); togglePause(); } });
 
 // ---------- the session, in the open card's own scene ----------
-// The steps share the length evenly. A step changes as the breath under way ends, with a soft bell and its name.
-// The words show for the first few breaths of each step. Sleepy ends quietly, with no bells.
+// Each breath gets its own pattern, so a step can grow breath by breath (Calm's Lengthen) and a card can open
+// with a lead-in that slows towards its first step (Calm's Settle). The steps share the length evenly unless the
+// card gives `share` (and `least`, a step's fewest breaths). A step changes as the breath under way ends, with a soft bell and its name.
+// The words show for the first few breaths of each step; a card with `nudge` brings the breath-out word back
+// for one breath about once a minute after that. Sleepy ends quietly, with no bells.
 const STEP_P = {
   steady: { t: [4, 0, 6, 0] }, sigh: { t: [3, 0, 6, 0], split: 2 / 3 }, recovery: { t: [4, 0, 8, 0] }, hum: { t: [4, 0, 8, 0], out: 'hum' },
   balance: { t: [4, 0, 4, 0] }, body: { t: [6, 0, 6, 0], parts: ['belly', 'ribs', 'chest'] }, ocean: { t: [5, 0, 5, 0] }, lift: { t: [6, 0, 4, 0] },
   slow: { t: [5, 0, 8, 0] }, pause: { t: [4, 2, 4, 0] }, box: { t: [4, 4, 4, 4] },
+  lengthen: { t: [4, 0, 6, 0], grow: { to: 8, by: 0.5, every: 3 } }, // the breath out grows half a second every three breaths, up to 8
+  free: { t: [4, 0, 7, 0], free: true }, // no counts: the scene keeps a slow rhythm while you breathe your own way
+  low: { t: [5, 0, 5, 0], parts: ['belly', 'ribs'] },
+  rise: { t: [4, 0, 3, 0], inw: 'sit up tall', out: 'let go' }, // about 8.5 breaths a minute, the breath in a little longer
+  // Sleepy (2026-12-03): `outs` gives each breath out its own word, going round; `count` counts the breaths out down to one;
+  // `words` is how many breaths of a step show their words (one round here, then you carry on in your head).
+  heavy: { t: [4, 0, 6, 0], outs: ['jaw loose', 'shoulders down', 'hands heavy', 'belly soft', 'legs heavy', 'feet heavy'], words: 6 },
+  count: { t: [4, 0, 8, 0], count: 10, words: 10 },
+  even: { t: [5, 0, 5, 0] }, // Focused: Ocean's counts without the throat sound it never asked for
+  tally: { t: [5, 0, 5, 0], count: 10, up: true, words: 3 }, // Focused: the first three breaths out are counted for you, then you count on in your head
+  drift: { t: [4, 0, 8, 0], free: true, say: 'let go', grow: { to: 11, by: 0.5, every: 2 } }, // no counts; the scene's rhythm keeps slowing
 };
-const patternOf = (id) => { const d = STEP_P[id], [a, b, c2, d2] = d.t.map((x) => x * 1000);
-  return { id, inhale: a, holdIn: b, exhale: c2, holdOut: d2, cycle: a + b + c2 + d2, out: d.out || '', parts: d.parts || null, split: d.split || 0 }; };
+const toPat = (id, t, d = {}, n = 0) => { const [a, b, c2, d2] = t.map((x) => x * 1000);
+  return { id, n, inhale: a, holdIn: b, exhale: c2, holdOut: d2, cycle: a + b + c2 + d2, out: d.out || '', inw: d.inw || '', parts: d.parts || null, split: d.split || 0, free: !!d.free,
+    outs: d.outs || null, count: d.count || 0, up: !!d.up, say: d.say || '' }; };
+const patternOf = (id, n = 0) => { const d = STEP_P[id]; let t = d.t;
+  if (d.grow) { const g = d.grow; t = [t[0], t[1], Math.min(g.to, t[2] + g.by * Math.floor(n / g.every)), t[3]]; }
+  return toPat(id, t, d, n); };
+const NUMS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const wordsOf = (id) => STEP_P[id].words || (STEP_P[id].free ? FREE_WORD_BREATHS : WORD_BREATHS);
 const wordFor = (b, P) => {
+  if (P.free) return P.say || 'breathe your own way';
+  if (b.stage === 'out' && P.outs) return P.outs[P.n % P.outs.length];
+  if (b.stage === 'out' && P.count) return NUMS[P.up ? P.n % P.count : P.count - 1 - (P.n % P.count)];
   if (b.stage === 'in' && P.parts) return P.parts[Math.min(P.parts.length - 1, Math.floor(b.f * P.parts.length))];
   if (b.stage === 'in' && P.split) return b.f < P.split ? 'breathe in' : 'a little more';
+  if (b.stage === 'in' && P.inw) return P.inw;
   if (b.stage === 'out') return P.out || 'breathe out';
   return b.stage === 'in' ? 'breathe in' : 'hold';
 };
 const JID = ['calm', 'ready', 'ease', 'lighter', 'sleepy', 'focused'];
-const SETTLE = 1500, WORD_BREATHS = 4, MIN_MIN = 5, MAX_MIN = 120;
+const SETTLE = 1500, WORD_BREATHS = 4, FREE_WORD_BREATHS = 2, MIN_MIN = 5, MAX_MIN = 120;
 const nstore = Spa.store('needs');
-let minutes = Math.min(MAX_MIN, Math.max(MIN_MIN, nstore.get('minutes', 10)));
+// A card with `len` keeps its own length (default `len`), and `lens` adds shorter stops below five minutes (Ready's 2-minute top-up).
+const lenKey = (j) => (j.len ? `minutes/${JID[J.indexOf(j)]}` : 'minutes');
+const lenMin = (j) => (j.lens ? j.lens[0] : MIN_MIN);
+const loadMinutes = (j) => Math.min(MAX_MIN, Math.max(lenMin(j), nstore.get(lenKey(j), j.len || 10)));
+const stepMinutes = (j, m, up) => { const stops = (j.lens || []).filter((x) => x < MIN_MIN);
+  if (up) { const nx = stops.find((x) => x > m); return Math.min(MAX_MIN, nx ?? (m < MIN_MIN ? MIN_MIN : m + 5)); }
+  if (m <= MIN_MIN) { const pv = stops.filter((x) => x < m).pop(); return pv ?? m; }
+  return m - 5; };
+let minutes = loadMinutes(J[0]);
 const SESS = { on: false };
 const sess = $('#sess'), sWord = $('#sWord'), sStep = $('#sStep'), sTime = $('#sTime'), sDots = $('#sDots'), sPause = $('#sPause');
 const track = (name) => window.hushTrack?.(name);
 function showMinutes() {
   const m = card.querySelector('.mins'); if (!m) return;
   m.textContent = Spa.fmtDuration(minutes);
-  card.querySelector('[data-act="less"]').disabled = minutes <= MIN_MIN; card.querySelector('[data-act="more"]').disabled = minutes >= MAX_MIN;
+  card.querySelector('[data-act="less"]').disabled = open < 0 || minutes <= lenMin(J[open]); card.querySelector('[data-act="more"]').disabled = minutes >= MAX_MIN;
+}
+const inLead = (n) => !!SESS.j.lead && n < SESS.j.lead.breaths;
+function breathPattern() { // the pattern of the breath about to start
+  const L = SESS.j.lead;
+  if (inLead(SESS.bAll)) { const u = L.breaths > 1 ? SESS.bAll / (L.breaths - 1) : 1; return toPat('lead', L.from.map((x, q) => x + (L.to[q] - x) * u)); }
+  return patternOf(SESS.j.steps[SESS.step], SESS.bN);
+}
+function stepAt(el) { // which step the clock says it is
+  const sh = SESS.share; let acc = 0, k = 0;
+  for (; k < sh.length - 1; k++) { acc += sh[k]; if (el < acc * SESS.total) break; }
+  return k;
 }
 function startSession() {
   const i = open; if (i < 0 || busy || !floating) return;
   const j = J[i];
   Spa.audio.ensure(); card.classList.remove('on');
-  const steps = j.steps.map(patternOf);
-  Object.assign(SESS, { on: true, i, j, steps, total: minutes * 60000, start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false,
-    step: 0, bPat: steps[0], bOrigin: 0, bOffset: 0, switchAt: null, wordsUntil: WORD_BREATHS, lastSecs: -1, word: '' });
+  const n = j.steps.length, sum = j.share ? j.share.reduce((a, x) => a + x, 0) : n;
+  Object.assign(SESS, { on: true, i, j, share: j.share ? j.share.map((x) => x / sum) : j.steps.map(() => 1 / n), total: minutes * 60000,
+    start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
+    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
+  SESS.cur = breathPattern();
   sess.hidden = false; sess.classList.remove('controls', 'paused'); sPause.textContent = 'Pause';
-  sDots.innerHTML = steps.map(() => '<i></i>').join('');
-  showStep(0);
-  Spa.audio.bell(0.4, 0.45, 196); Spa.wake.on();
-  track(`begin/needs/silence/${JID[i]}/${minutes}m`);
+  sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
+  showStep(j.lead ? -1 : 0);
+  if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
+  if (j.sound) { Spa.audio.startAmbience(j.sound); SESS.sndB = -1; } // Sleepy: the waves follow the breath, so you can close your eyes
+  veil(0); Spa.wake.on();
+  track(`begin/needs/${j.sound || 'silence'}/${JID[i]}/${minutes}m`);
   requestAnimationFrame(sessFrame);
 }
+// Sleepy's dark: a black veil over the scene that deepens through the session, nearly black for Let go, and black
+// over the closing card at the end until you tap (so the screen doesn't light up as you drift off).
+const veilEl = $('#veil');
+function veil(o, night = false) {
+  veilEl.classList.toggle('night', night);
+  if (Math.abs((+veilEl.style.opacity || 0) - o) > .01) veilEl.style.opacity = o;
+}
+veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
+// The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
 function showStep(n) {
-  const id = SESS.j.steps[n];
-  sStep.innerHTML = `<b>${ST[id].w}</b> · ${ST[id].c}`; sStep.classList.add('on');
-  clearTimeout(showStep.t); showStep.t = setTimeout(() => sStep.classList.remove('on'), 8000);
-  [...sDots.children].forEach((d, q) => { d.className = q < n ? 'done' : q === n ? 'now' : ''; });
+  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && SESS.j.how?.[SESS.j.steps[n]]) || s.how || []; // a card can give a step its own lines (Ready)
+  const put = (q) => { sStep.innerHTML = `<b>${s.w}</b> · ${s.c}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
+  clearTimeout(showStep.t); put(0);
+  let q = 0;
+  const next = () => {
+    sStep.classList.remove('on');
+    if (++q < lines.length) showStep.t = setTimeout(() => { put(q); showStep.t = setTimeout(next, 9000); }, 900);
+  };
+  showStep.t = setTimeout(next, lines.length ? 9000 : 8000);
+  const at = Math.max(0, n);
+  [...sDots.children].forEach((d, q2) => { d.className = q2 < at ? 'done' : q2 === at ? 'now' : ''; });
+}
+// A breath has ended: start the next one, changing step first if it's time.
+function nextBreath(el) {
+  const S = SESS, wasLead = S.cur.id === 'lead';
+  S.bStart += S.cur.cycle; S.bAll++; if (!wasLead) S.bN++;
+  if (!inLead(S.bAll)) {
+    const want = stepAt(el);
+    if (want > S.step && S.bN >= ((S.j.least || [])[S.step] || 0)) { // `least`: a step's fewest breaths before the next may start
+      S.step = want; S.bN = 0; S.wordsUntil = S.bAll + wordsOf(S.j.steps[want]);
+      showStep(want); if (S.j.quiet !== true) Spa.audio.bell(0, .22, 294);
+    } else if (wasLead) { S.wordsUntil = S.bAll + WORD_BREATHS; showStep(S.step); if (S.j.quiet !== true) Spa.audio.bell(0, .22, 294); }
+  }
+  if (S.bAll < S.wordsUntil) S.cueAt = el;
+  else if (S.j.nudge && !STEP_P[S.j.steps[S.step]].free && el - S.cueAt >= S.j.nudge) { S.cueBreath = S.bAll; S.cueAt = el; }
+  S.cur = breathPattern();
 }
 function elapsedNow() { return (SESS.paused ? SESS.pausedAt : Date.now()) - SESS.start - SESS.pausedFor; }
 function sessFrame() {
@@ -1858,20 +2037,14 @@ function sessFrame() {
   let b;
   if (into < 0) b = { stage: 'out', f: 1, k: 0, cycle: -1 }; // a moment of stillness first
   else {
-    const want = Math.min(SESS.steps.length - 1, Math.floor(el / (SESS.total / SESS.steps.length)));
-    let local = into - SESS.bOrigin; const c = Math.floor(local / SESS.bPat.cycle);
-    if (want > SESS.step) { // the next step starts as this breath ends
-      if (SESS.switchAt === null) SESS.switchAt = c;
-      else if (c > SESS.switchAt) {
-        SESS.bOrigin += c * SESS.bPat.cycle; SESS.bOffset += c; SESS.step = want; SESS.bPat = SESS.steps[want]; SESS.switchAt = null;
-        SESS.wordsUntil = SESS.bOffset + WORD_BREATHS; showStep(want); Spa.audio.bell(0, .22, 294);
-        local = into - SESS.bOrigin;
-      }
-    }
-    b = Spa.breathAt(local, SESS.bPat); b.cycle += SESS.bOffset;
+    while (into - SESS.bStart >= SESS.cur.cycle) nextBreath(el);
+    b = Spa.breathAt(into - SESS.bStart, SESS.cur); b.cycle = SESS.bAll;
   }
   if (!SESS.paused) liveBreath = b;
-  const word = SESS.paused ? 'paused' : into < 0 || b.cycle >= SESS.wordsUntil ? '' : wordFor(b, SESS.bPat);
+  if (SESS.j.sound && into >= 0 && !SESS.paused && SESS.sndB !== SESS.bAll) { SESS.sndB = SESS.bAll; Spa.audio.breathe(into - SESS.bStart, SESS.cur, SESS.bAll); }
+  if (SESS.j.dark) { const letGo = STEP_P[SESS.j.steps[SESS.step]].free; veil(letGo ? .9 : .6 * Math.min(1, el / SESS.total)); sess.classList.toggle('dark', !!letGo); }
+  const say = into >= 0 && (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && b.stage === 'out')); // the nudge: the breath-out word, once
+  const word = SESS.paused ? 'paused' : say ? wordFor(b, SESS.cur) : '';
   if (word !== SESS.word) { SESS.word = word; sWord.classList.add('off'); clearTimeout(sessFrame.t); sessFrame.t = setTimeout(() => { sWord.textContent = word; sWord.classList.toggle('off', !word); }, 300); }
   const secs = Math.ceil(left / 1000);
   if (secs !== SESS.lastSecs) { SESS.lastSecs = secs; sTime.textContent = Spa.fmtClock(secs); document.title = `${Spa.fmtClock(secs)} · ${SESS.j.name}`; }
@@ -1880,22 +2053,24 @@ function sessFrame() {
 setInterval(() => { if (SESS.on && !SESS.paused && elapsedNow() >= SESS.total) finishSession(false); }, 1000); // rAF stops in a hidden tab
 function togglePause() {
   if (!SESS.on) return;
-  if (SESS.paused) { SESS.pausedFor += Date.now() - SESS.pausedAt; SESS.paused = false; Spa.wake.on(); }
-  else { SESS.pausedAt = Date.now(); SESS.paused = true; Spa.wake.off(); }
+  if (SESS.paused) { SESS.pausedFor += Date.now() - SESS.pausedAt; SESS.paused = false; Spa.wake.on(); if (SESS.j.sound) { Spa.audio.dim(false); SESS.sndB = -1; } }
+  else { SESS.pausedAt = Date.now(); SESS.paused = true; Spa.wake.off(); if (SESS.j.sound) Spa.audio.dim(true); }
   sess.classList.toggle('paused', SESS.paused); sPause.textContent = SESS.paused ? 'Resume' : 'Pause';
   if (!SESS.paused) showControls();
 }
 function showControls() { sess.classList.add('controls'); clearTimeout(showControls.t); showControls.t = setTimeout(() => sess.classList.remove('controls'), 4500); }
 function finishSession(early) {
   if (!SESS.on) return;
-  const rested = Math.min(SESS.total, elapsedNow()), quiet = SESS.i === 4; // Sleepy ends with no bells
-  SESS.on = false; liveBreath = null; sess.hidden = true; Spa.wake.off(); document.title = 'Hush · What do you need?';
-  if (early) Spa.audio.bell(0.2, .32, 196);
+  const j = SESS.j, rested = Math.min(SESS.total, elapsedNow()), quiet = !!j.quiet; // Sleepy ends with no bells
+  SESS.on = false; liveBreath = null; sess.hidden = true; sess.classList.remove('dark'); Spa.wake.off(); document.title = 'Hush · What do you need?';
+  if (j.sound) { Spa.audio.dim(false); Spa.audio.stopAmbience(early ? 3 : 30); } // at the end the waves fade out over half a minute
+  if (early) { if (j.quiet !== true) Spa.audio.bell(0.2, .32, 196); }
   else if (!quiet) { Spa.audio.bell(0.6, .5, 196); Spa.audio.bell(4.6, .42, 196); Spa.audio.bell(8.6, .35, 196); }
-  const m = Math.round(rested / 60000), j = SESS.j;
+  veil(j.dark && !early ? 1 : 0, j.dark && !early); // Sleepy: the screen stays black until you tap it
+  const m = Math.round(rested / 60000);
   card.style.setProperty('--rgb', j.rgb); card.dataset.view = 'done';
   card.innerHTML = `<div class="done-k">${j.name}</div><p class="done-r">${m < 1 ? 'You took a quiet moment.' : `You rested for ${Spa.fmtDuration(m)}.`}</p>
-    <p class="about">${Spa.AFTERCARE[Math.floor(Math.random() * Spa.AFTERCARE.length)]}</p>
+    <p class="about">${j.after || Spa.AFTERCARE[Math.floor(Math.random() * Spa.AFTERCARE.length)]}</p>
     <div class="row"><button class="ghost" data-act="done">Done</button><button class="begin" data-act="again">Again</button></div>`;
   card.classList.add('on'); card.querySelector('[data-act="done"]').focus({ preventScroll: true });
   track(`${early ? 'ended-early' : 'finished'}/needs/${m}m`);
@@ -2033,15 +2208,17 @@ try { localStorage.removeItem('hush-rest'); } catch {} // the old trial remember
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const svgLand = (inner) => `<svg class="land" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
 function town() { // a low row of houses along the far horizon, some windows lit, two slowly going dark and coming back
-  const r = seeded(7); let x = 0, d = 'M0 100 V70', wins = '', tw = 0;
+  // each house is its own group (with its windows) so the Lights out opening can put them away one by one
+  const r = seeded(7); let x = 0, houses = '', tw = 0;
   while (x < 400) {
-    if (r() < .22) { const g = 10 + r() * 26; d += ` H${x + g}`; x += g; continue; } // a gap between houses
-    const w = 9 + r() * 14, h = 5 + r() * 10, top = 70 - h; d += ` H${x} V${top} H${x + w} V70`;
+    if (r() < .22) { x += 10 + r() * 26; continue; } // a gap between houses
+    const w = 9 + r() * 14, h = 5 + r() * 10, top = 70 - h; let wins = '';
     for (let k = 0; k < 2; k++) if (r() < .5) { const twk = tw < 3 && r() < .25 ? ` tw" style="--d:${7 + tw * 4}s;animation-delay:-${tw * 3}s` : ''; if (twk) tw++;
       wins += `<rect class="win${twk}" x="${(x + 2 + k * (w - 6) / 1.4).toFixed(1)}" y="${(top + 2 + r() * Math.max(0, h - 6)).toFixed(1)}" width="2.6" height="3"/>`; }
+    houses += `<g class="house" data-u="${(x / 400).toFixed(3)}"><rect class="l1" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${(h + 1).toFixed(1)}"/>${wins}</g>`;
     x += w;
   }
-  return `<path class="l1" d="${d} H400 V100Z"/>${wins}`;
+  return `<path class="l1" d="M0 100 V70 H400 V100Z"/>${houses}`;
 }
 function pines() { // a dark band of pines on the middle hill
   const r = seeded(11); let x = -4, d = 'M0 100 V80';
@@ -2077,7 +2254,7 @@ function wxFlake(w, h, fresh) {
   return { z, x: rnd(-20, w + 20), y: fresh ? rnd(-6, h) : -6, r: .55 + 2.1 * z * z, vy: 7 + 24 * z, amp: 4 + 12 * z, f: rnd(.4, 1.1), ph: rnd(0, 7), a: .35 + .65 * z };
 }
 function setupWx() {
-  wxs.length = 0;
+  wxs.length = 0; if (PULL) return; // Pull back draws its own rain and snow
   list.querySelectorAll('.r-wx').forEach((cv) => {
     const el = cv.closest('.it'), w = el.clientWidth, h = el.clientHeight, kind = cv.dataset.wx, col = rgbaOf(getComputedStyle(cv.parentNode).getPropertyValue('--w'));
     cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
@@ -2096,6 +2273,10 @@ function wxDraw(now, dt) {
   const t = now / 1000;
   wxs.forEach((W) => {
     if (W.el.classList.contains('clear')) return; // the rest layer has faded; nothing to see
+    const cw = W.el.clientWidth, ch = W.el.clientHeight;
+    if (cw && ch && (cw !== W.w || ch !== W.h)) { // the card grew or shrank: keep the drops where they were, at the new size
+      W.parts.forEach((p) => { p.x *= cw / W.w; p.y *= ch / W.h; }); W.w = cw; W.h = ch; W.cv.width = Math.round(cw * DPR); W.cv.height = Math.round(ch * DPR);
+    }
     const { w, h, col } = W, c = W.cv.getContext('2d');
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, w, h); c.lineCap = 'round';
     if (W.kind === 'rain') {
@@ -2124,6 +2305,417 @@ function wxDraw(now, dt) {
 let wxLast = performance.now();
 (function wxLoop(now) { const dt = Math.min(.05, (now - wxLast) / 1000); wxLast = now; if (!reduce) wxDraw(now, dt); requestAnimationFrame(wxLoop); })(wxLast);
 let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResize = setTimeout(setupWx, 150); });
+// ---------- Pull back (chosen 2026-12-03, from the "Hush · opening a card" canvas) ----------
+// Each card is a close-up of one place, drawn on one canvas per card. Opening a card pulls the view back to the whole valley
+// in its better hour while the trouble clears: the rain cloud drifts off (Calm), the peak's sun climbs and birds form a V (Ready),
+// the town's windows go dark among the evergreens (At ease), the low cloud lifts and bubbles rise (Lighter), the night fills with
+// stars and northern lights (Sleepy), the snow stops for a winter morning and one bird flies to the sun (Focused).
+// The sun comes in from the right and rises as the view settles. In a session the scene follows the session's breath.
+// The old open scenes (Glow, Formation, Meadow, Bubbles, Aurora, One bird) are still at ?pull=0.
+const PULL = new URLSearchParams(location.search).get('pull') !== '0';
+const Pull = (() => {
+  const CARDS = [ // [sky top, horizon, far ridge, second ridge, middle hills, near hills, trees] at dusk (the card at rest) and in the better hour
+    { pace: [4, 0, 8, 0], dusk: ['#b9806e', '#f4cf9e', '#c99278', '#a06a5e', '#6e4448', '#4e2e36', '#3a2228'], day: ['#5c7fb8', '#f6cfae', '#a7b5c4', '#8597ab', '#61788f', '#45607a', '#2f4558'],
+      hills: [[462, 7, 70, .3], [478, 6, 55, 1.2], [530, 14, 90, 2], [650, 26, 120, .5]], sun: [300, 446] },
+    { pace: [4, 4, 4, 4], dusk: ['#9c6476', '#f0b08e', '#b47c80', '#7c4c62', '#4e3046', '#3a2236', '#2a1828'], day: ['#5b85c2', '#fbdfae', '#cdaaa6', '#8a80a6', '#686086', '#4c4668', '#363050'], // Ready is drawn by backlit()
+      hills: [[462, 5, 40, .8], [480, 5, 60, 2], [532, 10, 70, 1], [652, 22, 100, 2.2]], sun: [298, 444] },
+    { pace: [6, 0, 6, 0], dusk: ['#67497c', '#cc8a96', '#58436e', '#4e3a62', '#3c2c50', '#281d38', '#21172e'], day: ['#86abd6', '#f3d8a6', '#bcc6ac', '#aab89c', '#8ba872', '#5f804e', '#3e5a39'],
+      hills: [[460, 6, 60, .5], [474, 5, 23, 0], [526, 16, 85, 1.2], [650, 30, 110, 2.4]], sun: [300, 446] },
+    { pace: [6, 0, 4, 0], dusk: ['#474166', '#8f84a0', '#6a6286', '#4a4466', '#2e2a46', '#221f36', '#1a1828'], day: ['#8ec5ee', '#fff1cf', '#cde2ab', '#b0d28a', '#8fbe68', '#6fa550', '#4f8a3c'],
+      hills: [[464, 4, 80, .4], [480, 6, 62, 1.4], [536, 16, 95, 2], [656, 26, 128, 1]], sun: [300, 446] },
+    { pace: [5, 0, 8, 0], dusk: ['#24274f', '#4b4c82', '#34366a', '#24264e', '#161834', '#101228', '#0b0d20'], day: ['#0a0f2e', '#1f2a5e', '#1c2350', '#161c42', '#11152f', '#0b0e24', '#07091a'],
+      hills: [[458, 12, 45, .2], [476, 10, 38, 2], [532, 18, 70, 1], [652, 30, 100, 3]], moon: [296, 433] },
+    { pace: [4, 2, 4, 0], dusk: ['#0f1230', '#283466', '#4a5a8a', '#1a2048', '#3a4878', '#2a3462', '#141a3a'], day: ['#8fb9e0', '#f2e7da', '#e3ebf2', '#cfdbe8', '#c2d0df', '#e9eff5', '#3e5466'],
+      hills: [[462, 5, 60, 0], [478, 4, 80, 1], [532, 12, 85, 2], [652, 24, 110, 1]], sun: [300, 446] },
+  ];
+  const DPR = Math.min(2, devicePixelRatio || 1);
+  const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const ease3 = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const hex = (h) => [1, 3, 5].map((n) => parseInt(h.slice(n, n + 2), 16));
+  const mix = (a, b, k) => { const x = hex(a), y = hex(b); return `rgb(${Math.round(lerp(x[0], y[0], k))},${Math.round(lerp(x[1], y[1], k))},${Math.round(lerp(x[2], y[2], k))})`; };
+  const seed = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const hillFn = (h) => (x) => h[0] - h[1] * Math.sin(x / h[2] + h[3]) - h[1] * .4 * Math.sin(x / (h[2] * .37) + h[3] * 2);
+  function band(c, f, x0, x1, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x0, 1000); for (let x = x0; x <= x1; x += 5) c.lineTo(x, f(x)); c.lineTo(x1, f(x1)); c.lineTo(x1, 1000); c.closePath(); c.fill(); }
+  function tree(c, x, base, h, lean) {
+    const w = h * .44;
+    c.fillRect(x - h * .02, base - h * .1, h * .04, h * .12);
+    [[1, .52, .55], [.74, .3, .78], [.5, .06, 1]].forEach(([a, b2, k]) => { const top = base - h * a, bot = base - h * b2, hw = w * k / 2, lx = lean * h * a;
+      c.beginPath(); c.moveTo(x + lx, top); c.lineTo(x + hw + lx * .3, bot); c.lineTo(x - hw + lx * .3, bot); c.closePath(); c.fill(); });
+  }
+  function bird(c, x, y, s, up) {
+    c.beginPath(); c.moveTo(x - s, y - up * s * .55); c.quadraticCurveTo(x - s * .45, y - up * s * .2 - s * .25, x, y); c.quadraticCurveTo(x + s * .45, y - up * s * .2 - s * .25, x + s, y - up * s * .55); c.stroke();
+  }
+  // the breath the scene follows: the session's when one is running on this card, else the card's own pace
+  function breathOf(i, t) {
+    if (liveBreath && SESS.on && SESS.i === i) { const st = liveBreath.stage; return { k: liveBreath.k, ph: st === 'in' ? 0 : st === 'out' ? 2 : 1, f: liveBreath.f || 0 }; }
+    const P = CARDS[i].pace, cyc = P[0] + P[1] + P[2] + P[3]; let x = ((t % cyc) + cyc) % cyc;
+    if (x < P[0]) return { k: .5 - .5 * Math.cos(Math.PI * x / P[0]), ph: 0, f: x / P[0] }; x -= P[0];
+    if (x < P[1]) return { k: 1, ph: 1, f: x / P[1] }; x -= P[1];
+    if (x < P[2]) return { k: .5 + .5 * Math.cos(Math.PI * x / P[2]), ph: 2, f: x / P[2] }; x -= P[2];
+    return { k: 0, ph: 3, f: P[3] ? x / P[3] : 0 };
+  }
+  // the fixed parts of each place
+  const WORLDS = CARDS.map((cd, i) => {
+    const W = { hills: cd.hills.map(hillFn) }, r = seed(7 + i * 13);
+    if (i === 2) { // a far-off town along the second ridge, windows lit; evergreens on the hills in front
+      const houses = [], wins = []; let x = 96;
+      while (x < 304) { if (r() < .2) { x += 6 + r() * 14; continue; }
+        const w = 9 + r() * 13, h = 6 + r() * 12, base = Math.max(W.hills[1](x), W.hills[1](x + w)) + 2;
+        for (let k = 0; k < 3; k++) if (r() < .45) wins.push({ x: x + 2 + r() * (w - 5), y: base - h + 2 + r() * Math.max(0, h - 7), th: .16 + r() * .5 });
+        houses.push({ x, w, h, base }); x += w + (r() < .3 ? 2 : 0); }
+      Object.assign(W, { houses, wins, mid: [] });
+      [[30, 3], [92, 2], [150, 2], [282, 3], [352, 2]].forEach(([gx, n]) => { for (let q = 0; q < n; q++) W.mid.push({ x: gx + q * 9, h: 18 + r() * 16 }); });
+      W.near = [[16, 210], [50, 168], [86, 130], [318, 136], [346, 186], [380, 228]].map(([x2, h]) => ({ x: x2, h }));
+    }
+    if (i === 4) W.near = [[22, 150], [54, 110], [356, 130], [384, 176]].map(([x2, h]) => ({ x: x2, h }));
+    if (i === 5) {
+      W.pines = []; for (let px = -220; px < 640; px += 3 + r() * 5) W.pines.push({ x: px, h: r() < .15 ? 3 : 5 + r() * 9 });
+      W.near = [[14, 190], [46, 140], [340, 150], [374, 210]].map(([x2, h]) => ({ x: x2, h }));
+    }
+    const rs = seed(31 + i);
+    W.stars = Array.from({ length: 110 }, () => ({ x: -40 + rs() * 480, y: 20 + rs() * 430, r: .5 + rs() * 1.1, ph: rs() * 7 }));
+    W.parts = null; W.w = 0; W.h = 0;
+    return W;
+  });
+  // rain and snow at rest (from the canvas weather of 2026-12-03): each drop or flake has a depth; far ones small, faint and slow
+  const RAIN = '255,240,225', RAIN_A = .5, SNOW = '235,242,255', SNOW_A = .85;
+  const newDrop = (w, h, fresh) => { const z = Math.random() ** 1.6; return { z, x: w * (.22 + .9 * Math.sqrt(Math.random())), y: fresh ? rnd(-20, h) : rnd(-30, -4) + h * .05, sp: 230 + 430 * z, len: 5 + 17 * z, lw: .55 + 1 * z, a: .3 + .7 * z }; };
+  const newFlake = (w, h, fresh) => { const z = Math.random() ** 1.8; return { z, x: rnd(-20, w + 20), y: fresh ? rnd(-6, h) : -6, r: .55 + 2.1 * z * z, vy: 7 + 24 * z, amp: 4 + 12 * z, f: rnd(.4, 1.1), ph: rnd(0, 7), a: .35 + .65 * z }; };
+  let sprite = null;
+  function flakeSprite() {
+    if (sprite) return sprite;
+    sprite = document.createElement('canvas'); sprite.width = sprite.height = 32; const g = sprite.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    rg.addColorStop(0, `rgba(${SNOW},1)`); rg.addColorStop(.45, `rgba(${SNOW},.9)`); rg.addColorStop(.7, `rgba(${SNOW},.25)`); rg.addColorStop(1, `rgba(${SNOW},0)`); g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
+    return sprite;
+  }
+  function weather(c, i, W, w, h, p, t, dt) {
+    if (!W.parts) { W.parts = Array.from({ length: Math.round(w * h / (i === 0 ? 330 : 520)) }, () => (i === 0 ? newDrop(w, h, true) : newFlake(w, h, true))); W.w = w; W.h = h; }
+    if (W.w !== w || W.h !== h) { W.parts.forEach((q) => { q.x *= w / W.w; q.y *= h / W.h; }); W.w = w; W.h = h; } // the card grew or shrank: keep the drops where they were
+    const fade = 1 - (i === 0 ? smooth(.06, .5, p) : smooth(.12, .7, p)); if (fade <= 0) return;
+    const sz = Math.min(1.6, Math.max(1, h / 300)); // drops and flakes a little bigger once the card is big
+    if (i === 0) {
+      const slant = .17 + .07 * Math.sin(t * .37) + .03 * Math.sin(t * 1.6); c.lineCap = 'round';
+      W.parts.forEach((d) => {
+        d.y += d.sp * dt; d.x += d.sp * slant * dt;
+        if (d.y - d.len > h || d.x > w + 30) Object.assign(d, newDrop(w, h, false));
+        const a = RAIN_A * d.a * smooth(w * .2, w * .5, d.x) * smooth(-10, h * .2, d.y) * 1.6 * fade; if (a < .01) return;
+        const x1 = d.x - slant * d.len * sz, y1 = d.y - d.len * sz, g = c.createLinearGradient(d.x, d.y, x1, y1);
+        g.addColorStop(0, `rgba(${RAIN},${Math.min(1, a)})`); g.addColorStop(1, `rgba(${RAIN},0)`);
+        c.strokeStyle = g; c.lineWidth = d.lw; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(x1, y1); c.stroke();
+      });
+    } else {
+      const wind = 9 * Math.sin(t * .21) + 22 * Math.max(0, Math.sin(t * .13)) ** 6, slow = 1 - .6 * p, spr = flakeSprite();
+      W.parts.forEach((q) => {
+        q.y += q.vy * dt * slow; q.x += (wind * (.4 + q.z) + Math.cos(t * q.f + q.ph) * q.amp * q.f) * dt * slow;
+        if (q.y > h + 6) Object.assign(q, newFlake(w, h, false));
+        if (q.x > w + 24) q.x = -20; else if (q.x < -24) q.x = w + 20;
+        const a = SNOW_A * q.a * smooth(-6, h * .12, q.y) * (1 - smooth(h * .82, h + 4, q.y)) * 1.15 * fade, s = q.r * 2.4 * sz; if (a < .01) return;
+        c.globalAlpha = Math.min(1, a); c.drawImage(spr, q.x - s, q.y - s, s * 2, s * 2);
+      });
+      c.globalAlpha = 1;
+    }
+  }
+  let lift = 0;
+  // one card's place, at p (0 the card at rest, 1 fully open), w by h CSS pixels
+  function place(c, i, w, h, p, t, dt, since) { // since: seconds since this card began to open
+    const cd = CARDS[i], W = WORLDS[i], H = W.hills;
+    const kc = smooth(.3, 1, p), col = (n) => mix(cd.dusk[n], cd.day[n], kc);
+    const kz = ease3((p - .06) / .88), vw = 260 * Math.pow(400 / 260, kz);
+    let s = w / vw; if (h / s > 900) s = h / 900;
+    const vh = h / s, cx = 200, cy = Math.min(900 - vh / 2, Math.max(vh / 2, lerp(455, 450, kz)));
+    const settle = smooth(.85, 1, p), B = breathOf(i, t), b = B.k * settle + .5 * (1 - settle);
+    const world = () => c.setTransform(DPR * s, 0, 0, DPR * s, DPR * (w / 2 - cx * s), DPR * (h / 2 - cy * s));
+    const screen = () => c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const x0 = cx - w / s / 2 - 30, x1 = cx + w / s / 2 + 30;
+    if (i === 1) { backlit(c, w, h, p, t, since, B, settle, world, screen, x0, x1, s, cy); return; } // Ready: the desert at sunrise, backlit
+    if (i === 3) { breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy); return; } // Lighter: a spring meadow in a breeze
+    screen();
+    const hy = h / 2 + (H[0](cx) - cy) * s, sky = c.createLinearGradient(0, 0, 0, Math.max(10, hy));
+    sky.addColorStop(0, col(0)); sky.addColorStop(1, col(1)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    world();
+    // the sun comes in from the right and rises as the view settles
+    const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86);
+    if (cd.sun && ks > 0) {
+      const sunX = cx + 390 - 262.5 * es, sunY = cd.sun[1] - 34 * ks, sa = ks, glow = i === 0 ? 92 + 26 * b : 80 + 8 * b;
+      if (i === 0 && ks > 0) { // Calm: slow rays turning round the sun, brighter on the breath in
+        c.save(); c.translate(sunX, sunY); c.rotate(t * .03);
+        for (let ry = 0; ry < 16; ry++) { const a = ry * Math.PI / 8; c.fillStyle = `rgba(255,236,200,${.07 * ks * (.6 + .4 * b)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - .035) * 360, Math.sin(a - .035) * 360); c.lineTo(Math.cos(a + .035) * 360, Math.sin(a + .035) * 360); c.closePath(); c.fill(); }
+        c.restore();
+      }
+      const hg = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, glow); hg.addColorStop(0, `rgba(255,228,176,${.55 * sa})`); hg.addColorStop(1, 'rgba(255,228,176,0)');
+      c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
+      c.fillStyle = `rgba(255,241,212,${sa})`; c.beginPath(); c.arc(sunX, sunY, 13, 0, 7); c.fill();
+    }
+    if (i === 4) { // Sleepy: stars fill the widening sky, the northern lights come up, the moon rises and its glow breathes
+      W.stars.forEach((st) => { c.fillStyle = `rgba(255,244,220,${(.35 + .35 * Math.sin(t * 1.2 + st.ph)) * (.55 + .45 * kc)})`; c.fillRect(st.x, st.y, st.r, st.r); });
+      const ka = smooth(.35, 1, p) * (.55 + .45 * b);
+      if (ka > 0) [['95,208,184', 190, 0], ['180,156,240', 250, 2.1]].forEach(([rgb3, base, ph]) => {
+        for (let ax = x0; ax < x1; ax += 3) { const top = base + 36 * Math.sin(ax / 80 + t * .18 + ph) + 12 * Math.sin(ax / 31 + t * .4), hh = 120 + 30 * Math.sin(ax / 47 + ph), lum = .5 + .5 * Math.sin(ax / 23 + t * .5 + ph);
+          const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${.22 * ka * lum})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
+          c.fillStyle = ag; c.fillRect(ax, top, 3.2, hh); }
+      });
+      const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
+      const mgr = c.createRadialGradient(mx, my, 0, mx, my, mg); mgr.addColorStop(0, `rgba(244,234,210,${.25 + .25 * ks})`); mgr.addColorStop(1, 'rgba(244,234,210,0)'); c.fillStyle = mgr; c.fillRect(mx - mg, my - mg, mg * 2, mg * 2);
+      c.fillStyle = '#f4ead2'; c.beginPath(); c.arc(mx, my, 7, 0, 7); c.fill(); c.fillStyle = col(0); c.beginPath(); c.arc(mx - 3, my - 2.2, 6.3, 0, 7); c.fill();
+    }
+    if (i === 0) { // the rain cloud drifts off to the left and thins; the rain falls behind the hills
+      const kr = smooth(.08, .8, p), cl = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      cl.addColorStop(0, `rgba(140,92,96,${.65 * (1 - kr)})`); cl.addColorStop(1, 'rgba(140,92,96,0)');
+      c.save(); c.translate(300 - 240 * kr, 410 - 50 * kr); c.scale(150, 44); c.fillStyle = cl; c.fillRect(-1, -1, 2, 2); c.restore();
+      screen(); weather(c, 0, W, w, h, p, t, dt); world();
+    }
+    if (i === 5) { // Focused: one bird holds a course for the sun, a few wingbeats as each breath starts, then a long glide
+      const kf = smooth(.7, 1, p);
+      if (kf > 0) { const lp = (Math.max(0, since - 2.4) % 16) / 16, fx = lerp(20, cx + 390 - 262.5 * es - 8, lp), fy = lerp(330, cd.sun[1] - 34 * ks + 2, lp) - 26 * Math.sin(Math.PI * lp);
+        const beat = (B.ph === 0 || B.ph === 2) && B.f < .25; c.strokeStyle = `rgba(40,52,70,${kf * (1 - smooth(.8, 1, lp))})`; c.lineWidth = 1.3; c.lineCap = 'round';
+        bird(c, fx, fy, 5, beat ? Math.sin(t * 9) : .55); }
+    }
+    // the land, far to near
+    band(c, H[0], x0, x1, col(2));
+    band(c, H[1], x0, x1, col(3));
+    if (i === 2) {
+      c.fillStyle = mix('#45335a', '#9aa88f', kc); W.houses.forEach((hs) => c.fillRect(hs.x, hs.base - hs.h, hs.w, hs.h + 3));
+      W.wins.forEach((wn) => { const a = 1 - smooth(wn.th, wn.th + .05, p); if (a <= 0) return; c.fillStyle = `rgba(255,211,145,${a})`; c.fillRect(wn.x, wn.y, 2.4, 3); });
+    }
+    if (i === 5) { c.fillStyle = mix('#141a3a', '#4c6272', kc); W.pines.forEach((pn) => { const bs = H[1](pn.x) + 1.5; c.beginPath(); c.moveTo(pn.x - pn.h * .28, bs); c.lineTo(pn.x, bs - pn.h); c.lineTo(pn.x + pn.h * .28, bs); c.closePath(); c.fill(); }); }
+    if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); return; } // Calm looks out over the sea
+    band(c, H[2], x0, x1, col(4));
+    const lean = (b - .5) * .05 * settle;
+    if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, lean * .6)); }
+    band(c, H[3], x0, x1, col(5));
+    if (W.near) { c.fillStyle = col(6); W.near.forEach((tr) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? lean : lean * .4)); }
+    band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
+    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); }
+    screen();
+  }
+  // Calm (2026-12-03): the rolling hills are a far coastline, and the sea opens out in front of them as the view pulls back.
+  // The sun lays a glittering path on the water; swell lines drift; at the shore the foam comes up on each breath in and slides back on each breath out.
+  const SEA = 492;
+  function sea(c, cd, x0, x1, p, t, b, kc, ks, sunX, sunY) {
+    const top = mix(cd.dusk[3], '#b4c9da', kc), midc = mix(cd.dusk[4], '#5b88ab', kc), deep = mix(cd.dusk[5], '#2d5877', kc);
+    const g = c.createLinearGradient(0, SEA, 0, 900); g.addColorStop(0, top); g.addColorStop(.22, midc); g.addColorStop(1, deep);
+    c.fillStyle = g; c.fillRect(x0, SEA, x1 - x0, 1000 - SEA);
+    c.fillStyle = `rgba(255,244,226,${.5 * smooth(.1, .6, p)})`; c.fillRect(x0, SEA - .4, x1 - x0, .8); // the bright line where sea meets sky
+    const kw = smooth(.2, .9, p); // the water comes alive as the view opens
+    if (kw > 0) {
+      c.lineCap = 'round';
+      for (let k = 0; k < 30; k++) { // swell lines, closer together far off, longer and slower near by
+        const u = k / 29, y = SEA + 3 + Math.pow(u, 1.8) * 300, len = 4 + 26 * u, gap = 18 + 50 * u, drift = (t * (2 + 5 * u) + k * 37) % gap;
+        c.strokeStyle = `rgba(255,255,255,${kw * (.06 + .1 * u) * (.7 + .3 * b)})`; c.lineWidth = .5 + 1.1 * u;
+        c.beginPath(); for (let x = x0 - gap + drift; x < x1; x += gap) { const yy = y + 1.2 * Math.sin(x / 23 + t * .7 + k); c.moveTo(x, yy); c.lineTo(x + len, yy); } c.stroke();
+      }
+      if (ks > 0) for (let r = 0; r < 34; r++) { // the sun's glittering path, wider towards the shore, brighter on the breath in
+        const u = r / 33, y = SEA + 2 + Math.pow(u, 1.6) * 290, half = 6 + 70 * u;
+        for (let q = 0; q < 4; q++) { const sh = .5 + .5 * Math.sin(t * 3.1 + r * 1.7 + q * 2.3), xx = sunX + half * Math.sin(r * 12.9 + q * 4.1 + t * .4);
+          c.strokeStyle = `rgba(255,236,200,${ks * kw * sh * (.25 + .45 * b) * (1 - .5 * u)})`; c.lineWidth = .6 + 1.2 * u; c.beginPath(); c.moveTo(xx - 2 - 5 * u, y); c.lineTo(xx + 2 + 5 * u, y); c.stroke(); }
+      }
+      // the shore: sand, and foam that comes up with the breath in and slides back with the breath out
+      const shore = (x) => 806 + 8 * Math.sin(x / 90 + .6), reach = 22 * b;
+      c.fillStyle = mix(cd.dusk[6], '#e2cca6', kc); c.beginPath(); c.moveTo(x0, 1000); for (let x = x0; x <= x1; x += 6) c.lineTo(x, shore(x)); c.lineTo(x1, 1000); c.closePath(); c.fill();
+      const edge = (x) => shore(x) + 18 - reach + 3 * Math.sin(x / 31 + t * .5);
+      c.fillStyle = `rgba(214,232,240,${.35 * kw})`; c.beginPath(); c.moveTo(x0, shore(x0) - 2); for (let x = x0; x <= x1; x += 6) c.lineTo(x, shore(x) - 2); for (let x = x1; x >= x0; x -= 6) c.lineTo(x, edge(x)); c.closePath(); c.fill();
+      c.strokeStyle = `rgba(255,255,255,${.7 * kw})`; c.lineWidth = 1.6; c.beginPath(); for (let x = x0; x <= x1; x += 6) (x === x0 ? c.moveTo(x, edge(x)) : c.lineTo(x, edge(x))); c.stroke();
+    }
+  }
+  // Ready (Backlit, chosen 2026-12-03 from the design canvas over Haze and Crests; it replaced a flatter, cartoon-like desert the same day):
+  // a Moroccan desert with the sun low behind the dunes. The dunes are shaded with gradients, their skylines glow, haze pales the far rows
+  // and the Atlas, dust catches the light near the sun, a small caravan walks in silhouette (the canvas version's grain was left out).
+  // At rest it is dusk (the Evening colours); opening it, the view pulls back and the morning comes.
+  const RD = { sky: ['#9c6476', '#f0b08e'], far: '#b48086', lit: '#b47c78', litLow: '#9a6468', shade: '#7a4a5a', shadeLow: '#6a4052', floor: '#8c5a60', rim: '#ffd8c4', rimA: .35, haze: '#e8a88e', hazeA: [.45, .28, .12, .02], sun: '#fff0d4' };
+  const RB = { sky: ['#6c7cab', '#ffd496'], far: '#c4917f', lit: '#7c4d36', litLow: '#603826', shade: '#4c2b21', shadeLow: '#3c2119', floor: '#5c3727', rim: '#ffd89c', rimA: 1, haze: '#ffcf8c', hazeA: [.6, .32, .12, .03], sun: '#fff3d6' };
+  const mixA = (a, b2, k, al = 1) => { const x = hex(a), y = hex(b2); return `rgba(${Math.round(lerp(x[0], y[0], k))},${Math.round(lerp(x[1], y[1], k))},${Math.round(lerp(x[2], y[2], k))},${al})`; };
+  const RLAYERS = [{ base: 486, h: [7, 15], wl: [30, 50], wr: [20, 34], gap: [36, 56] }, { base: 548, h: [20, 38], wl: [60, 92], wr: [42, 62], gap: [80, 118] },
+    { base: 672, h: [46, 76], wl: [110, 150], wr: [70, 100], gap: [140, 186] }, { base: 830, h: [26, 40], wl: [190, 230], wr: [170, 210], gap: [300, 340] }];
+  const RDUNES = RLAYERS.map((L, n) => { const r = seed(40 + n * 7), out = []; let x = -180 + r() * 40;
+    while (x < 560) { out.push({ xc: x, h: lerp(L.h[0], L.h[1], r()), wl: lerp(L.wl[0], L.wl[1], r()), wr: lerp(L.wr[0], L.wr[1], r()), bend: .15 + r() * .2 }); x += lerp(L.gap[0], L.gap[1], r()); }
+    return out; });
+  const farRange = (x) => 462 - 7 * Math.sin(x / 37 + .8) - 4 * Math.sin(x / 13) - 34 * Math.exp(-(((x - 252) / 40) ** 2)) - 14 * Math.exp(-(((x - 206) / 26) ** 2));
+  const rr0 = seed(5), MOTES = Array.from({ length: 46 }, () => ({ x: 120 + rr0() * 280, y: 300 + rr0() * 220, ph: rr0() * 7, sp: .5 + rr0() }));
+  const FLOCK = Array.from({ length: 7 }, () => ({ x: 40 + rr0() * 300, y: 230 + rr0() * 140, ph: rr0() * 7 }));
+  function backlit(c, w, h, p, t, since, B, settle, world, screen, x0, x1, s, cy) {
+    const kc = smooth(.3, 1, p), col = (key, al) => mixA(RD[key], RB[key], kc, al), num = (key) => lerp(RD[key], RB[key], kc), b = B.k * settle + .5 * (1 - settle);
+    screen(); // the sky
+    const hy = h / 2 + (480 - cy) * s, sky = c.createLinearGradient(0, 0, 0, Math.max(10, hy));
+    sky.addColorStop(0, mixA(RD.sky[0], RB.sky[0], kc)); sky.addColorStop(1, mixA(RD.sky[1], RB.sky[1], kc)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    world();
+    // the sun, from beside the far range at dusk to low behind the dunes in the morning; a wide soft glow
+    const es = ease3((p - .14) / .86), sunX = lerp(298, 262, es), sunY = 446, glow = lerp(70, 242, kc) * (1 + .08 * b * settle);
+    const hg = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, glow); hg.addColorStop(0, mixA('#fff0d4', RB.sun, kc, .6)); hg.addColorStop(.25, mixA('#ffd8b0', '#ffe4b8', kc, .28)); hg.addColorStop(1, 'rgba(255,220,170,0)');
+    c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
+    c.fillStyle = mixA(RD.sun, RB.sun, kc); c.beginPath(); c.arc(sunX, sunY, 11, 0, 7); c.fill();
+    // birds, small and far: scattered at first, then a V beating its wings on the breaths and gliding on the holds
+    const kb = smooth(.5, 1, p);
+    if (kb > 0) { c.strokeStyle = `rgba(70,52,58,${.55 * kb})`; c.lineWidth = .8; c.lineCap = 'round';
+      const vx = -60 + ((since * 6 + 150) % 520), vy = 300 + 6 * Math.sin(t * .3), flap = B.ph === 0 || B.ph === 2 || p < 1;
+      FLOCK.forEach((sc, n) => { const side = n === 0 ? 0 : (n % 2 ? -1 : 1), rank = Math.ceil(n / 2), bx = lerp(sc.x, vx - rank * 9, kb), by = lerp(sc.y, vy + rank * 5.5 * side, kb), up = flap ? Math.sin(t * 8 + sc.ph) : .55, sz = 3.2;
+        c.beginPath(); c.moveTo(bx - sz, by - up * sz * .5); c.quadraticCurveTo(bx - sz * .4, by - sz * .35, bx, by); c.quadraticCurveTo(bx + sz * .4, by - sz * .35, bx + sz, by - up * sz * .5); c.stroke(); }); }
+    // the far range (the Atlas), soft in the haze
+    c.fillStyle = col('far'); c.beginPath(); c.moveTo(x0, 1000); for (let x = x0; x <= x1; x += 4) c.lineTo(x, farRange(x)); c.lineTo(x1, 1000); c.closePath(); c.fill();
+    const hz = c.createLinearGradient(0, 400, 0, 500); hz.addColorStop(0, col('haze', 0)); hz.addColorStop(1, col('haze', .5)); c.fillStyle = hz; c.fillRect(x0, 400, x1 - x0, 100);
+    RDUNES.forEach((row, n) => {
+      const Ly = RLAYERS[n];
+      const fl = c.createLinearGradient(0, Ly.base - 6, 0, Ly.base + 60); fl.addColorStop(0, col('litLow')); fl.addColorStop(1, col('floor')); // the sand between the dunes
+      c.fillStyle = fl; c.beginPath(); c.moveTo(x0, 1000); for (let fx = x0; fx <= x1; fx += 6) c.lineTo(fx, Ly.base - 2 - 2.5 * Math.sin(fx / 61 + n)); c.lineTo(x1, 1000); c.closePath(); c.fill();
+      row.forEach((d) => { if (d.xc + d.wr < x0 - 10 || d.xc - d.wl > x1 + 10) return; rdune(c, d, Ly.base, col, num); });
+      if (n === 1) caravan(c, since, Ly.base + 1, p);
+      const ha = lerp(RD.hazeA[n], RB.hazeA[n], kc); // haze over this row, thinner nearer
+      if (ha > .005) { const top = Ly.base - Ly.h[1] - 6, hz2 = c.createLinearGradient(0, top, 0, Ly.base + 40); hz2.addColorStop(0, col('haze', 0)); hz2.addColorStop(.3, col('haze', ha)); hz2.addColorStop(1, col('haze', ha * .5)); c.fillStyle = hz2; c.fillRect(x0, top, x1 - x0, 1000 - top); }
+    });
+    const kd = smooth(.4, 1, p); // dust in the air, catching the low sun
+    if (kd > 0) MOTES.forEach((m) => { const mx = m.x + 14 * Math.sin(t * .2 * m.sp + m.ph), my = m.y + 8 * Math.sin(t * .3 * m.sp + m.ph * 2), near = Math.max(0, 1 - Math.hypot(mx - sunX, my - sunY) / 160);
+      c.fillStyle = `rgba(255,232,190,${kd * near * (.4 + .4 * Math.sin(t * 2 + m.ph))})`; c.beginPath(); c.arc(mx, my, .7 + .5 * m.sp, 0, 7); c.fill(); });
+    screen();
+  }
+  function rdune(c, d, base, col, num) {
+    const L = d.xc - d.wl, Rx = d.xc + d.wr, yc = base - d.h, K = d.xc - d.wl * (.22 + d.bend * .3);
+    const top = () => { c.moveTo(L, base); c.bezierCurveTo(d.xc - d.wl * .62, base - d.h * .2, d.xc - d.wl * .25, yc + d.h * .02, d.xc, yc); c.bezierCurveTo(d.xc + d.wr * .2, yc + d.h * .08, d.xc + d.wr * .55, base - d.h * .35, Rx, base); };
+    const lg = c.createLinearGradient(0, yc, 0, base); lg.addColorStop(0, col('lit')); lg.addColorStop(1, col('litLow')); // the face towards us
+    c.fillStyle = lg; c.beginPath(); top(); c.lineTo(Rx, base + 2); c.lineTo(L, base + 2); c.closePath(); c.fill();
+    const sg = c.createLinearGradient(d.xc, 0, L, 0); sg.addColorStop(0, col('shade')); sg.addColorStop(.35, col('shade')); sg.addColorStop(1, col('shadeLow')); // the face turned away, darkest along the ridge
+    c.fillStyle = sg; c.beginPath(); c.moveTo(L, base); c.bezierCurveTo(d.xc - d.wl * .62, base - d.h * .2, d.xc - d.wl * .25, yc + d.h * .02, d.xc, yc);
+    c.bezierCurveTo(d.xc + d.wl * .04, yc + d.h * .45, K + d.wl * .12, base - d.h * .15, K, base + 1); c.lineTo(L, base + 1); c.closePath(); c.fill();
+    const ra = num('rimA'), rg = c.createLinearGradient(0, yc, 0, base); rg.addColorStop(0, col('rim', ra)); rg.addColorStop(1, col('rim', 0)); // the skyline glows with the sun behind
+    c.strokeStyle = rg; c.lineWidth = Math.max(.6, d.h / 40); c.beginPath(); top(); c.stroke();
+  }
+  function caravan(c, since, y, p) { // three camels and a rider in silhouette, their shadows falling towards us
+    const kv = smooth(.6, 1, p); if (kv <= 0) return;
+    for (let n = 0; n < 3; n++) {
+      const x = -30 + ((since * 2.6 + 70) % 470) - n * 11, step = since * 3.2 + n * 1.3, S = 3.1;
+      c.save(); c.globalAlpha = kv;
+      c.fillStyle = 'rgba(40,20,14,.35)'; c.save(); c.translate(x, y); c.transform(1, 0, .3, -.6, 0, 0); camel(c, 0, 0, S, step, n === 0); c.restore();
+      c.fillStyle = '#2e1a14'; c.strokeStyle = '#2e1a14'; camel(c, x, y, S, step, n === 0);
+      c.restore();
+    }
+  }
+  function camel(c, x, y, S, step, rider) {
+    c.beginPath(); c.ellipse(x, y - 1.55 * S, .95 * S, .4 * S, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(x - .1 * S, y - 1.8 * S, .5 * S, .42 * S, 0, Math.PI, 0); c.fill();
+    c.lineCap = 'round'; c.lineWidth = .24 * S; c.beginPath(); c.moveTo(x + .78 * S, y - 1.62 * S); c.quadraticCurveTo(x + 1.18 * S, y - 1.7 * S, x + 1.26 * S, y - 2.25 * S); c.stroke();
+    c.beginPath(); c.ellipse(x + 1.42 * S, y - 2.27 * S, .26 * S, .12 * S, .15, 0, 7); c.fill();
+    c.lineWidth = .13 * S; [[-.7, 0], [-.45, Math.PI], [.5, Math.PI], [.75, 0]].forEach(([lx, ph]) => { const sw = .25 * S * Math.sin(step + ph); c.beginPath(); c.moveTo(x + lx * S, y - 1.3 * S); c.lineTo(x + lx * S + sw, y); c.stroke(); });
+    if (rider) { c.beginPath(); c.moveTo(x - .35 * S, y - 2.05 * S); c.lineTo(x + .15 * S, y - 2.05 * S); c.lineTo(x - .05 * S, y - 2.75 * S); c.closePath(); c.fill(); c.beginPath(); c.arc(x - .07 * S, y - 2.88 * S, .15 * S, 0, 7); c.fill(); }
+  }
+  // Lighter (Breeze, chosen 2026-12-03 from the design canvas over Mist and Sunbeams; it replaced flatter woods and soap bubbles the same day):
+  // rolling hills with treelines in soft light. Each hill is shaded and its ridge catches the light; the woods are soft round crowns lit
+  // from the upper right; single trees on the middle hill and two big ones framing the near hill lean a little with the breath.
+  // At rest a low cloud and fog press on the land at dusk; opening, the cloud lifts into a spring morning, the grass ripples as gusts
+  // pass, a few flowers show, and dandelion seeds float up, faster on each breath in.
+  const LD = { sky: ['#474166', '#8f84a0'], land: [['#6a6286', '#5e5778'], ['#4a4466', '#423d5c'], ['#2e2a46', '#28253e'], ['#221f36', '#1d1a2f'], ['#1a1828', '#151320']],
+    tree: ['#3e3a58', '#29263f'], haze: '#8f84a0', hazeA: [.4, .3, .16, .06, 0], rim: 0 };
+  const LB = { sky: ['#8fc4ee', '#fbf3d6'], land: [['#c4daa4', '#b4cf92'], ['#abd084', '#9bc475'], ['#92c366', '#82b558'], ['#7cb452', '#6ca547'], ['#6ca546', '#5e943d']],
+    tree: ['#a4d07c', '#548a3e'], haze: '#fbf6e0', hazeA: [.45, .3, .15, .05, 0], rim: .55 };
+  const LHILLS = [[464, 4, 80, .4], [480, 6, 62, 1.4], [536, 16, 95, 2], [656, 26, 128, 1], [812, 14, 110, .3]];
+  const lhill = (n, x) => { const q = LHILLS[n]; return q[0] - q[1] * Math.sin(x / q[2] + q[3]) - q[1] * .4 * Math.sin(x / (q[2] * .37) + q[3] * 2); };
+  const LW = (() => {
+    const r = seed(23), W = {};
+    W.lines = [[[-14, 120], [182, 248], [312, 414]], [[20, 156], [232, 376]]].map((secs, n) => { // treelines: soft round crowns along the far ridges, a few taller ones among them
+      const crowns = [];
+      secs.forEach(([a, b]) => { for (let x = a; x < b; x += (n ? 3.2 : 2.4) + r() * 2) { const k = Math.pow(Math.sin(Math.PI * (x - a) / (b - a)), .5), rad = (n ? 4.2 : 2.8) * (.6 + .5 * k) * (.8 + r() * .4), tall = r() < .25;
+        crowns.push({ x, dy: r() * 2.5 * k, r: rad, ar: tall ? 1.7 : .95 + r() * .15 }); } });
+      crowns.sort((p1, q1) => p1.dy - q1.dy); return { secs, crowns }; });
+    W.mid = []; [[58, 3], [150, 2], [286, 3], [352, 1]].forEach(([gx, k]) => { for (let q = 0; q < k; q++) W.mid.push({ x: gx + (q - (k - 1) / 2) * 11 + (r() - .5) * 4, r: 6 + r() * 3.5, trunk: 4 + r() * 2 }); });
+    W.near = [{ x: 8, r: 30, trunk: 18 }, { x: 392, r: 26, trunk: 16 }];
+    for (let b = 0; b < 16; b++) { r(); r(); r(); r(); r(); } // (keeps the canvas version's sequence, so the seeds and flowers fall in the same places)
+    W.seeds = Array.from({ length: 22 }, () => ({ x: r() * 420 - 10, off: r() * 700, sp: .4 + r() * .6, ph: r() * 7, z: r() }));
+    W.blobs = []; for (let cb = -260; cb < 680; cb += 34) W.blobs.push({ x: cb, dy: (r() - .5) * 16, r: 50 + r() * 30, keep: r() < .45, hy: 120 + r() * 150 });
+    for (let q2 = 0; q2 < 4; q2++) { r(); r(); r(); r(); r(); }
+    W.flowers = Array.from({ length: 70 }, () => ({ x: r() * 420 - 10, v: r(), c: r() < .6 ? '#fffbe8' : '#ffe48a' }));
+    return W;
+  })();
+  function breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy) {
+    const kc = smooth(.3, 1, p), b = B.k * settle + .5 * (1 - settle), W = LW;
+    const lc = (n, k, al) => mixA(LD.land[n][k], LB.land[n][k], kc, al), tc = (k, al) => mixA(LD.tree[k], LB.tree[k], kc, al);
+    screen(); // the sky
+    const hy = h / 2 + (470 - cy) * s, sky = c.createLinearGradient(0, 0, 0, Math.max(10, hy));
+    sky.addColorStop(0, mixA(LD.sky[0], LB.sky[0], kc)); sky.addColorStop(1, mixA(LD.sky[1], LB.sky[1], kc)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    world();
+    const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86), sunX = cx + 390 - 262.5 * es, sunY = 446 - 34 * ks; // the sun comes in from the right and rises
+    if (ks > 0) { const gl = 150 + 14 * b * settle, hg = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, gl); hg.addColorStop(0, `rgba(255,246,222,${.75 * ks})`); hg.addColorStop(.2, `rgba(255,236,200,${.3 * ks})`); hg.addColorStop(1, 'rgba(255,230,190,0)');
+      c.fillStyle = hg; c.fillRect(sunX - gl, sunY - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,250,236,${ks})`; c.beginPath(); c.arc(sunX, sunY, 11, 0, 7); c.fill(); }
+    const kl = smooth(.06, .75, p); // the low cloud lifts and clears
+    if (kl < 1) W.blobs.forEach((bl) => { const y = 404 + bl.dy - 300 * kl, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
+      cg.addColorStop(0, `rgba(66,60,92,${a})`); cg.addColorStop(.5, `rgba(66,60,92,${a * .55})`); cg.addColorStop(1, 'rgba(66,60,92,0)'); c.fillStyle = cg; c.fillRect(bl.x - bl.r, y - bl.r, bl.r * 2, bl.r * 2); });
+    for (let n = 0; n < 5; n++) { // the land, far to near: each hill softly shaded, its ridge catching the light, haze over the far ones
+      const [base, amp] = LHILLS[n], gr = c.createLinearGradient(0, base - amp * 1.5, 0, base + 90); gr.addColorStop(0, lc(n, 0)); gr.addColorStop(1, lc(n, 1));
+      c.fillStyle = gr; c.beginPath(); c.moveTo(x0, 1000); for (let x = x0; x <= x1; x += 4) c.lineTo(x, lhill(n, x)); c.lineTo(x1, 1000); c.closePath(); c.fill();
+      const ra = LB.rim * kc; if (ra > .01) { c.strokeStyle = `rgba(255,248,224,${ra})`; c.lineWidth = n < 2 ? .6 : 1; c.beginPath(); for (let x = x0; x <= x1; x += 4) (x === x0 ? c.moveTo(x, lhill(n, x)) : c.lineTo(x, lhill(n, x))); c.stroke(); }
+      if (n < 2) treeline(c, W.lines[n], n, tc, lc);
+      if (n === 2) trees(c, W.mid, 2, tc, b, settle);
+      if (n === 3) { trees(c, W.near, 3, tc, b, settle); grass(c, 3, x0, x1, t, kc); }
+      if (n === 4) { grass(c, 4, x0, x1, t, kc); flowers(c, kc); }
+      if (n === 1 && kl < 1) { const kf = 1 - smooth(.06, .7, p), fg = c.createLinearGradient(0, 450, 0, 500); fg.addColorStop(0, 'rgba(190,180,210,0)'); fg.addColorStop(.5, `rgba(190,180,210,${.42 * kf})`); fg.addColorStop(1, 'rgba(190,180,210,0)'); c.fillStyle = fg; c.fillRect(x0, 440 - 60 * (1 - kf), x1 - x0, 70); }
+      const ha = lerp(LD.hazeA[n], LB.hazeA[n], kc);
+      if (ha > .005) { const top = base - amp * 1.6 - 10, hz = c.createLinearGradient(0, top, 0, base + 60);
+        hz.addColorStop(0, mixA(LD.haze, LB.haze, kc, 0)); hz.addColorStop(.3, mixA(LD.haze, LB.haze, kc, ha)); hz.addColorStop(1, mixA(LD.haze, LB.haze, kc, ha * .45)); c.fillStyle = hz; c.fillRect(x0, top, x1 - x0, 1000 - top); }
+    }
+    const kr = smooth(.55, 1, p); // dandelion seeds float up, faster on each breath in
+    if (kr > 0) W.seeds.forEach((sd) => { const y = 740 - ((lift * 26 * sd.sp + sd.off) % 760), x = sd.x + 40 * Math.sin(lift * .3 * sd.sp + sd.ph) + ((lift * 8 * sd.sp) % 60), a = kr * smooth(-20, 80, y) * (1 - smooth(600, 740, y)); if (a <= 0) return;
+      const sz = 1.6 + 1.6 * sd.z; c.strokeStyle = `rgba(255,255,250,${.55 * a})`; c.lineWidth = .3;
+      for (let k = 0; k < 9; k++) { const an = k / 9 * Math.PI * 2 + sd.ph + Math.sin(t + sd.ph) * .2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(an) * sz, y + Math.sin(an) * sz * .8 - sz * .3); c.stroke(); }
+      c.fillStyle = `rgba(255,255,250,${.35 * a})`; c.beginPath(); c.arc(x, y - sz * .3, sz * .9, 0, 7); c.fill();
+      c.strokeStyle = `rgba(120,100,70,${.6 * a})`; c.lineWidth = .35; c.beginPath(); c.moveTo(x, y); c.lineTo(x + .3, y + sz * 1.3); c.stroke(); });
+    screen();
+  }
+  function treeline(c, line, n, tc, lc) { // a soft wood: a darker band low on the ridge, then crowns lit from the upper right, fading into the hill below
+    line.secs.forEach(([a, b]) => { const depth = n ? 7 : 5; c.fillStyle = tc(1); c.beginPath(); c.moveTo(a, lhill(n, a) + 1);
+      for (let x = a; x <= b; x += 2) c.lineTo(x, lhill(n, x) - depth * Math.pow(Math.max(0, Math.sin(Math.PI * (x - a) / (b - a))), .5)); for (let x = b; x >= a; x -= 2) c.lineTo(x, lhill(n, x) + 2); c.closePath(); c.fill(); });
+    line.crowns.forEach((cr) => crown(c, cr.x, lhill(n, cr.x) - (n ? 3.5 : 2.5) + cr.dy, cr.r, cr.ar, tc, 0));
+    line.secs.forEach(([a, b]) => { for (let x = a; x < b; x += 3) { const y = lhill(n, x), fg = c.createLinearGradient(0, y - 1, 0, y + 6); fg.addColorStop(0, lc(n, 0, 0)); fg.addColorStop(1, lc(n, 0, .9)); c.fillStyle = fg; c.fillRect(x, y - 1, 3.2, 7); } });
+  }
+  function crown(c, x, y, r, ar, tc, lean) { // one soft crown: shaded low and to the left, lit high and to the right
+    const cy = y - r * ar * .9, lx = x + lean, g = c.createRadialGradient(lx + r * .35, cy - r * ar * .35, r * .1, lx, cy, r * 1.15);
+    g.addColorStop(0, tc(0)); g.addColorStop(.55, tc(0, 1)); g.addColorStop(1, tc(1)); c.fillStyle = g; c.beginPath(); c.ellipse(lx, cy, r, r * ar, 0, 0, 7); c.fill();
+  }
+  function trees(c, list2, n, tc, b, settle) { // single trees with a trunk and a soft shadow on the grass, leaning a little with the breath
+    list2.forEach((tr) => { const base = lhill(n, tr.x) + (n === 3 ? 8 : 3), lean = (b - .5) * tr.r * .08 * settle;
+      c.fillStyle = 'rgba(40,60,30,.18)'; c.beginPath(); c.ellipse(tr.x - tr.r * .6, base + 1, tr.r * 1.1, tr.r * .22, 0, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(70,56,40,.8)'; c.lineWidth = Math.max(.8, tr.r * .12); c.beginPath(); c.moveTo(tr.x, base); c.lineTo(tr.x + lean * .5, base - tr.trunk); c.stroke();
+      crown(c, tr.x, base - tr.trunk + tr.r * .9, tr.r, 1.05, tc, lean); crown(c, tr.x + tr.r * .45, base - tr.trunk + tr.r * .5, tr.r * .62, 1, tc, lean); });
+  }
+  function grass(c, n, x0, x1, t, kc) { // grass along the ridge that ripples as gusts pass
+    if (kc <= 0) return; const hgt = n === 3 ? 5 : 9;
+    c.lineWidth = n === 3 ? .5 : .8; c.lineCap = 'round'; c.strokeStyle = `rgba(${n === 3 ? '150,200,110' : '130,186,96'},${.8 * kc})`;
+    for (let x = x0; x < x1; x += n === 3 ? 1.6 : 2.4) {
+      const y = lhill(n, x) + 1, gust = Math.max(0, Math.sin(x / 60 - t * 1.3)) * 1.2 + .25 * Math.sin(t * 2 + x), hh = hgt * (.7 + .3 * Math.sin(x * 7.3));
+      c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x + gust * hh * .3, y - hh * .5, x + gust * hh * .7, y - hh); c.stroke();
+    }
+  }
+  function flowers(c, kc) { if (kc <= 0) return; c.globalAlpha = kc * .9; LW.flowers.forEach((f) => { c.fillStyle = f.c; c.beginPath(); c.arc(f.x, lhill(4, f.x) + 4 + f.v * 40, .9 + f.v * .8, 0, 7); c.fill(); }); c.globalAlpha = 1; }
+  // which card is opening, and how far
+  let canv = [], sel = -1, p = 0, tw = null, last = performance.now(), openedAt = 0;
+  function setup() {
+    canv = [...list.querySelectorAll('.pullc')];
+    WORLDS.forEach((W) => { W.parts = null; });
+  }
+  function to(target, ms, done) { // move p to target over ms (instant when motion is reduced)
+    tw = { from: p, to: target, t0: performance.now(), ms: T(ms), done };
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
+    if (tw) { const k = Math.min(1, (now - tw.t0) / tw.ms); p = lerp(tw.from, tw.to, k); if (k >= 1) { const d = tw.done; tw = null; if (d) d(); } }
+    lift += dt * (.8 + .9 * (sel === 3 ? breathOf(3, t).k : 0));
+    canv.forEach((cv, i) => {
+      if (open >= 0 && i !== open) return; // the other cards are out of sight
+      const el = cv.parentNode, w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+      if (cv.width !== Math.round(w * DPR) || cv.height !== Math.round(h * DPR)) { cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); }
+      const c = cv.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+      place(c, i, w, h, i === sel ? p : 0, t, reduce ? 0 : dt, t - openedAt);
+    });
+  }
+  if (PULL) requestAnimationFrame(frame);
+  return {
+    setup,
+    open(i) { sel = i; p = 0; openedAt = performance.now() / 1000; to(1, OPEN_MS); },
+    back(done) { to(.33, 1100, done); }, // the scene goes back almost to the close-up while the card is still big
+    shrink(ms) { to(0, ms, () => { sel = -1; }); },
+    reset() { tw = null; p = 0; sel = -1; },
+    left() { return tw && tw.to === 1 ? Math.max(0, tw.ms - (performance.now() - tw.t0)) : 0; }, // ms until fully open
+  };
+})();
+const OPEN_MS = 3400;
 function restArt(i) {
   const R = REST[restLook]; if (!R) return '';
   const [t, m, l1, l2, l3, x, w, cl, fg] = R.c[i];
@@ -2140,6 +2732,7 @@ function applyPal() {
   document.body.classList.toggle('pal', !R && palKey !== 'now');
   const H = PALS[palKey].hills; ['--r1', '--r2', '--r3'].forEach((k, n) => (H ? document.body.style.setProperty(k, H[n]) : document.body.style.removeProperty(k)));
 }
+document.body.classList.toggle('pull', PULL);
 applyPal();
 render();
 setMode(MODES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'part');
