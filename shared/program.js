@@ -271,7 +271,87 @@
     return h;
   }
 
+  /* ───────── the pill as a way to "What do you need?" (trial, 2026-12-03) ─────────
+     Tapping it goes to the home page (../#part). Where the browser can, the page change is one
+     motion (a cross-document view transition): what's in the pill turns into what's on the home page.
+       strip: six small chips, the six cards' skies; each chip grows into its card.
+       window: a small painted window with the question on it; it opens into the whole screen
+         and the question flies up into the heading.
+       words: just the question; it flies up into the heading and the cards rise under it.
+     Switched with the letters at the bottom left, or ?go=strip|window|words|program
+     (program is the old pill that opens the stars). The home page plays its half from the
+     class set in its <head>, read from sessionStorage 'hush-from'. */
+  const GO = { strip: 'Strip', window: 'Window', words: 'Words', program: 'Program' };
+  const goStore = Spa.store('program-go');
+  // The six cards' skies at rest (the "from" colours in index.html's J).
+  const SKIES = [['#433a5e', '#9a7484', '#2f2a40'], ['#3a2a4e', '#8a5a72', '#2a2034'], ['#6a3f58', '#d08872', '#4a2c3c'],
+    ['#7c7280', '#bba99c', '#605a66'], ['#241d4a', '#4c3c7a', '#1a1636'], ['#5e6084', '#b8a8bc', '#4e5470']];
+  const MINI_HILLS = `<svg class="gw-hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="h1" d="M0 46 C50 20 90 30 140 38 S230 14 290 30 S370 26 400 34 V100 H0Z"/>
+    <path class="h2" d="M0 66 C40 48 100 52 150 62 S250 44 310 56 S380 58 400 52 V100 H0Z"/>
+    <path class="h3" d="M0 84 C60 70 120 78 190 82 S300 70 400 78 V100 H0Z"/></svg>`;
+  function goChoice() {
+    const u = new URLSearchParams(location.search).get('go');
+    if (GO[u]) goStore.set('go', u);
+    const g = GO[u] ? u : GO[goStore.get('go')] ? goStore.get('go') : 'window';
+    return g;
+  }
+  function goSwitch(cur) {
+    const nav = document.createElement('nav');
+    nav.className = 'go-try';
+    nav.setAttribute('aria-label', 'Try a look for the pill');
+    nav.innerHTML = Object.entries(GO).map(([k, v]) => `<a href="?go=${k}" class="${k === cur ? 'on' : ''}">${v}</a>`).join('');
+    document.body.append(nav);
+  }
+  function mountGo(host, go) {
+    const box = document.createElement('div');
+    box.className = `prog go go-${go}`;
+    host.prepend(box);
+    const chev = `<svg class="hl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>`;
+    const q = '<span class="go-q">What do you need?</span>';
+    if (go === 'strip') {
+      box.innerHTML = `<a class="prog-face go-face face-capsule" href="../#part" aria-label="What do you need? Six ways to breathe">
+        <span class="go-chips">${SKIES.map(([a, b, s], i) => `<i style="--a:${a};--b:${b};--s:${s};--d:${i * 0.5}s"></i>`).join('')}</span>${chev}</a>`;
+    } else if (go === 'window') {
+      box.innerHTML = `<a class="prog-face go-face go-win" href="../#part">
+        <span class="gw-scene" aria-hidden="true">${SKIES.map(([a, b, s], i) => `<i style="--a:${a};--b:${b};--s:${s};--d:${i * 5}s"></i>`).join('')}${MINI_HILLS}</span>
+        <span class="go-q">Meditation &amp; Breathwork</span>${chev}</a>`;
+    } else {
+      box.innerHTML = `<a class="prog-face go-face face-capsule go-words" href="../#part">${q}${chev}</a>`;
+    }
+    goSwitch(go);
+
+    // The page change. Names pair what's here with what's on the home page.
+    const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const morph = 'CSSViewTransitionRule' in window && !still();
+    if (morph) {
+      const st = document.createElement('style');
+      st.textContent = `@view-transition { navigation: auto; }
+        ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .8s; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }`;
+      document.head.append(st);
+    }
+    const face = box.querySelector('.go-face');
+    function name() {
+      if (go === 'strip') box.querySelectorAll('.go-chips i').forEach((c, i) => { c.style.viewTransitionName = `hush-c${i}`; });
+      if (go === 'window') box.querySelector('.gw-scene').style.viewTransitionName = 'hush-stage';
+      if (go !== 'strip') box.querySelector('.go-q').style.viewTransitionName = 'hush-q';
+    }
+    face.addEventListener('click', (e) => {
+      e.preventDefault();
+      try { sessionStorage.setItem('hush-from', go); } catch { /* the home page then just shows, with no motion */ }
+      if (morph) { name(); location.href = face.href; return; }
+      // No view transitions here (or reduced motion): fade the room out, then go.
+      document.body.classList.add('go-leaving');
+      setTimeout(() => { location.href = face.href; }, still() ? 0 : 380);
+    });
+    addEventListener('pageshow', (e) => { if (e.persisted) document.body.classList.remove('go-leaving'); });
+    return { render() {} };
+  }
+
   function mount(host, onPick, opt = {}) {
+    const go = goChoice();
+    if (go !== 'program') return mountGo(host, go);
+    goSwitch(go);
     const fromUrl = new URLSearchParams(location.search).get('look');
     let look = LOOKS[fromUrl] ? fromUrl : LOOKS[looks.get('look')] ? looks.get('look') : 'hairline';
     let active = false, shown = s.sel, closeT = 0;
