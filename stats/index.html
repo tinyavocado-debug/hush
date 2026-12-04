@@ -368,7 +368,7 @@
     const p = path.replace(/^\/+/, '').replace(/^hush\//, '').split('?')[0], s = p.split('/');
     if (!ev) {
       if (p === '' || p === 'index.html') return { k: 'picker' };
-      const m = p.match(/^(orbit|ember|pond)(\/|\/index\.html)?$/);
+      const m = p.match(/^(orbit|ember|pond|needs)(\/|\/index\.html)?$/);
       return m ? { k: 'room', room: m[1] } : null;
     }
     if (s[0] === 'begin' && ROOMS[s[1]]) return { k: 'begin', room: s[1], sound: s[2] || '', breath: s[3] || '', len: s[4] || '' };

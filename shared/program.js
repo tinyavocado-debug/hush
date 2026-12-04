@@ -272,7 +272,7 @@
   }
 
   /* ───────── the pill as a way to "What do you need?" (trial, 2026-12-03) ─────────
-     Tapping it goes to the home page (../#part). Where the browser can, the page change is one
+     Tapping it goes to What do you need? (../needs/#part). Where the browser can, the page change is one
      motion (a cross-document view transition): what's in the pill turns into what's on the home page.
        strip: six small chips, the six cards' skies; each chip grows into its card.
        window: a small painted window with the question on it; it opens into the whole screen
@@ -302,14 +302,14 @@
     const chev = `<svg class="hl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>`;
     const q = '<span class="go-q">What do you need?</span>';
     if (go === 'strip') {
-      box.innerHTML = `<a class="prog-face go-face face-capsule" href="../#part" aria-label="What do you need? Six ways to breathe">
+      box.innerHTML = `<a class="prog-face go-face face-capsule" href="../needs/#part" aria-label="What do you need? Six ways to breathe">
         <span class="go-chips">${SKIES.map(([a, b, s], i) => `<i style="--a:${a};--b:${b};--s:${s};--d:${i * 0.5}s"></i>`).join('')}</span>${chev}</a>`;
     } else if (go === 'window') {
-      box.innerHTML = `<a class="prog-face go-face go-win" href="../#part">
+      box.innerHTML = `<a class="prog-face go-face go-win" href="../needs/#part">
         <span class="gw-scene" aria-hidden="true">${SKIES.map(([a, b, s], i) => `<i style="--a:${a};--b:${b};--s:${s};--d:${i * 5}s"></i>`).join('')}${MINI_HILLS}</span>
         <span class="go-q">Meditation &amp; Breathwork</span>${chev}</a>`;
     } else {
-      box.innerHTML = `<a class="prog-face go-face face-capsule go-words" href="../#part">${q}${chev}</a>`;
+      box.innerHTML = `<a class="prog-face go-face face-capsule go-words" href="../needs/#part">${q}${chev}</a>`;
     }
 
     // The page change. Names pair what's here with what's on the home page.
