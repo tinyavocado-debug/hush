@@ -18,6 +18,7 @@
   <script>
   // Coming from a room's pill (trial, 2026-12-03, see shared/program.js): which look sent us, so the right parts pair up in the page change.
   try { const f = sessionStorage.getItem('hush-from'); if (f) { document.documentElement.classList.add(`from-${f}`); sessionStorage.removeItem('hush-from');
+    if (!('CSSViewTransitionRule' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('from-plain');
     // Once arrived, take the names off again so later page changes don't pair the cards with anything.
     const done = () => setTimeout(() => document.documentElement.classList.remove(`from-${f}`), 1800);
     addEventListener('pagereveal', (e) => { e.viewTransition ? e.viewTransition.finished.finally(done) : done(); }, { once: true });
@@ -26,7 +27,23 @@
   <style>
   /* Arriving from a room's pill: the page change is one motion where the browser can (cross-document view transition). */
   @view-transition { navigation: auto; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .8s; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 1s; animation-timing-function: cubic-bezier(.45, 0, .15, 1); }
+  /* Smoother (2026-12-03): the pill's picture is never stretched. It keeps its shape (cover), the window rounds off its corners as it grows,
+     the pill fades out early while the cards' sky fades in, and the old page leaves before the new one arrives, so they don't muddy each other. */
+  ::view-transition-group(hush-stage) { overflow: clip; animation-name: -ua-view-transition-group-anim-hush-stage, hush-round; }
+  @keyframes hush-round { from { border-radius: 20px; } to { border-radius: 0; } }
+  ::view-transition-old(hush-stage), ::view-transition-new(hush-stage) { height: 100%; object-fit: cover; }
+  ::view-transition-old(hush-stage) { animation: hush-out .4s ease-out both; }
+  ::view-transition-new(hush-stage) { animation: hush-in .6s ease-out .05s both; }
+  ::view-transition-old(hush-q), ::view-transition-new(hush-q) { height: 100%; width: 100%; object-fit: contain; }
+  ::view-transition-old(hush-q) { animation: hush-out .4s ease-out both; }
+  ::view-transition-new(hush-q) { animation: hush-in .6s ease-out .35s both; }
+  ::view-transition-old(root) { animation: hush-out .35s ease-out both; }
+  ::view-transition-new(root) { animation: hush-in .6s ease-out .2s both; }
+  @keyframes hush-out { to { opacity: 0; } }
+  @keyframes hush-in { from { opacity: 0; } }
+  /* Browsers without the page change (or with reduced motion): the room fades out (shared/program.js), so fade the cards page in. */
+  .from-plain body { animation: hush-in .5s ease-out both; }
   .from-strip .list li:nth-child(1) .it { view-transition-name: hush-c0; } .from-strip .list li:nth-child(2) .it { view-transition-name: hush-c1; }
   .from-strip .list li:nth-child(3) .it { view-transition-name: hush-c2; } .from-strip .list li:nth-child(4) .it { view-transition-name: hush-c3; }
   .from-strip .list li:nth-child(5) .it { view-transition-name: hush-c4; } .from-strip .list li:nth-child(6) .it { view-transition-name: hush-c5; }
@@ -36,7 +53,7 @@
   .from-words .list li, .from-window .list li { animation: rise-in .9s cubic-bezier(.3, 0, .2, 1) both; }
   .from-words .list li:nth-child(1) { animation-delay: .25s; } .from-words .list li:nth-child(2) { animation-delay: .32s; } .from-words .list li:nth-child(3) { animation-delay: .39s; }
   .from-words .list li:nth-child(4) { animation-delay: .46s; } .from-words .list li:nth-child(5) { animation-delay: .53s; } .from-words .list li:nth-child(6) { animation-delay: .6s; }
-  .from-window .list li { animation-duration: .7s; animation-delay: .45s; }
+  .from-window .list li { animation-duration: .9s; animation-delay: .5s; }
   .from-strip .list li { animation: none; }
   @keyframes rise-in { from { opacity: 0; transform: translateY(26px); } }
   @media (prefers-reduced-motion: reduce) { .list li { animation: none !important; } }
