@@ -152,7 +152,9 @@
   /* the card while it moves, and once it's the only one */
   .it.float { position: absolute; z-index: 5; }
   .it.float:active { transform: none; }
-  .it.big { padding: calc(28px + env(safe-area-inset-top, 0px)) 26px 0; }
+  .it.big { padding: calc(28px + env(safe-area-inset-top, 0px)) calc(max(0px, (100vw - 460px) / 2) + 26px) 0; }
+  .stage:has(.float) { overflow: visible; } /* the open card reaches past the column to the window's edges */
+  .stage:has(.float) .veil { left: calc((100% - 100vw) / 2); right: calc((100% - 100vw) / 2); }
   .f { position: absolute; left: 0; right: 14%; top: 100%; margin-top: 12px; font: italic 300 21px/1.25 var(--serif); color: var(--soft); text-wrap: balance;
     opacity: 0; transform: translateY(10px); transition: opacity .9s, transform 1.1s cubic-bezier(.3, 0, .2, 1); }
   .big .q { opacity: 0; transform: translateY(-14px); transition-duration: .5s; }
@@ -581,8 +583,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = (ms) => (reduce ? 1 : ms);
 function rectIn(el) { const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(); return { top: r.top - s.top, left: r.left - s.left, width: r.width, height: r.height }; }
 const px = (r) => ({ top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, ...(r.r != null && { borderRadius: r.r }) });
-// the open card fills the whole screen, edge to edge, its corners squaring off as it grows (2026-12-04; was inset 16px under the heading)
-function target() { return { top: 0, left: 0, width: stage.clientWidth, height: stage.clientHeight, r: '0px' }; }
+// the open card fills the whole window, edge to edge and past the page's 460px column, its corners squaring off as it grows
+// (2026-12-04; was inset 16px under the heading). The words, steps and session stay in the column.
+function target() { const s = stage.getBoundingClientRect(); return { top: -s.top, left: -s.left, width: innerWidth, height: innerHeight, r: '0px' }; }
 function A(node, kf, o) {
   const a = node.animate(kf, { fill: 'forwards', easing: 'cubic-bezier(.65,0,.25,1)', ...o, duration: T(o.duration), delay: T(o.delay || 0) });
   anims.push(a); return a;
