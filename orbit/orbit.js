@@ -22,7 +22,8 @@
       x.fillStyle = gr; x.fillRect(0, 0, s, s);
       return c;
     }
-    const steamS = sprite(255, 244, 228), causticS = sprite(80, 70, 220), candleS = sprite(40, 70, 200);
+    const TH = Spa.needs?.theme; // opened from a card: its colours for the drifting light
+    const steamS = sprite(255, 244, 228), causticS = sprite(...(TH ? TH.glow : [80, 70, 220])), candleS = sprite(...(TH ? TH.glow2 : [40, 70, 200]));
 
     function makeSteam(initial) {
       const s = Math.max(W, H), maxLife = 16 + Math.random() * 18;

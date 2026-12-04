@@ -278,11 +278,10 @@
        window: a small painted window with the question on it; it opens into the whole screen
          and the question flies up into the heading.
        words: just the question; it flies up into the heading and the cards rise under it.
-     Switched with the letters at the bottom left, or ?go=strip|window|words|program
+     Window is the one in use; the others for one visit with ?go=strip|words|program
      (program is the old pill that opens the stars). The home page plays its half from the
      class set in its <head>, read from sessionStorage 'hush-from'. */
   const GO = { strip: 'Strip', window: 'Window', words: 'Words', program: 'Program' };
-  const goStore = Spa.store('program-go');
   // The six cards' skies at rest (the "from" colours in index.html's J).
   const SKIES = [['#433a5e', '#9a7484', '#2f2a40'], ['#3a2a4e', '#8a5a72', '#2a2034'], ['#6a3f58', '#d08872', '#4a2c3c'],
     ['#7c7280', '#bba99c', '#605a66'], ['#241d4a', '#4c3c7a', '#1a1636'], ['#5e6084', '#b8a8bc', '#4e5470']];
@@ -290,18 +289,11 @@
     <path class="h1" d="M0 46 C50 20 90 30 140 38 S230 14 290 30 S370 26 400 34 V100 H0Z"/>
     <path class="h2" d="M0 66 C40 48 100 52 150 62 S250 44 310 56 S380 58 400 52 V100 H0Z"/>
     <path class="h3" d="M0 84 C60 70 120 78 190 82 S300 70 400 78 V100 H0Z"/></svg>`;
+  // Window is the pill (chosen 2026-12-03). The trial switch (Strip / Window / Words / Program, bottom left) was taken out
+  // the same day; the others are still reachable for one visit with ?go=strip|words|program (no longer remembered).
   function goChoice() {
     const u = new URLSearchParams(location.search).get('go');
-    if (GO[u]) goStore.set('go', u);
-    const g = GO[u] ? u : GO[goStore.get('go')] ? goStore.get('go') : 'window';
-    return g;
-  }
-  function goSwitch(cur) {
-    const nav = document.createElement('nav');
-    nav.className = 'go-try';
-    nav.setAttribute('aria-label', 'Try a look for the pill');
-    nav.innerHTML = Object.entries(GO).map(([k, v]) => `<a href="?go=${k}" class="${k === cur ? 'on' : ''}">${v}</a>`).join('');
-    document.body.append(nav);
+    return GO[u] ? u : 'window';
   }
   function mountGo(host, go) {
     const box = document.createElement('div');
@@ -319,7 +311,6 @@
     } else {
       box.innerHTML = `<a class="prog-face go-face face-capsule go-words" href="../#part">${q}${chev}</a>`;
     }
-    goSwitch(go);
 
     // The page change. Names pair what's here with what's on the home page.
     const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -351,7 +342,6 @@
   function mount(host, onPick, opt = {}) {
     const go = goChoice();
     if (go !== 'program') return mountGo(host, go);
-    goSwitch(go);
     const fromUrl = new URLSearchParams(location.search).get('look');
     let look = LOOKS[fromUrl] ? fromUrl : LOOKS[looks.get('look')] ? looks.get('look') : 'hairline';
     let active = false, shown = s.sel, closeT = 0;

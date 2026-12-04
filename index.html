@@ -234,6 +234,12 @@
   .veil.night { position: fixed; z-index: 60; pointer-events: auto; cursor: pointer; }
   .sess.dark:not(.controls):not(.paused) .s-dots, .sess.dark:not(.controls):not(.paused) .s-time { opacity: 0; }
   .s-dots, .s-time { transition: opacity 2s; }
+  .where-rooms, .where-sounds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  .where-sounds:empty { display: none; }
+  .where-rooms button, .where-sounds button { min-height: 40px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+  .where-sounds button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+  .where-rooms [aria-checked="true"], .where-sounds [aria-checked="true"] { background: rgb(var(--rgb) / .18); border-color: rgb(var(--rgb) / .6); color: var(--ink); }
+  .where-note { margin: 12px 0 0; color: var(--faint); font: italic 300 15px/1.3 var(--serif); }
   .card .done-k { font: 300 34px/1.1 var(--serif); color: rgb(var(--rgb)); }
   .card .done-r { margin: 6px 0 0; color: var(--ink); font-size: 15px; }
   /* Card colours at rest, trial 2026-12-03: each card its own hue, hills tinted from its own sky (not one shared purple). Switched with the letters at the bottom left or ?pal= */
@@ -306,6 +312,7 @@
 </div>
 
 <script src="shared/core.js"></script>
+<script src="shared/needs.js"></script>
 <script src="shared/analytics.js" defer></script>
 <script>
 'use strict';
@@ -320,21 +327,7 @@ let liveBreath = null; // during a session, the breath under way; the scenes fol
      Fold: the other cards fold shut into it like an accordion, then it unfolds down, then up.
      Bloom: dusk falls over the other cards, the card glows, and its sky rises to the top of the screen.
    Back runs the same thing in reverse. */
-const ST = {
-  steady: { w: 'Steady', c: '4 in · 6 out' },
-  sigh: { w: 'Sigh', c: '2 in · 1 more · 6 out', how: ['In through your nose, then a little more. A long breath out through your mouth.'] },
-  recovery: { w: 'Long out', c: '4 in · 8 out' }, hum: { w: 'Hum', c: '4 in · 8 hum', how: ['Lips closed. Hum as you breathe out.'] },
-  balance: { w: 'Balance', c: '4 in · 4 out' }, body: { w: 'Body', c: 'belly · ribs · chest' },
-  ocean: { w: 'Ocean', c: '5 in · 5 out' }, lift: { w: 'Lift', c: '6 in · 4 out' },
-  slow: { w: 'Slow', c: '5 in · 8 out' }, pause: { w: 'Pause', c: '4 in · 2 hold · 4 out' }, box: { w: 'Box', c: '4 · 4 · 4 · 4' },
-  lengthen: { w: 'Lengthen', c: '4 in · 6 to 8 out', how: ['Normal-sized breaths through your nose. Each breath out grows a little longer. Watch the light.',
-    'When a worry pulls you away, notice it, and come back to the breath out.'] },
-  free: { w: 'Free', c: 'your own pace' },
-  heavy: { w: 'Heavy', c: '4 in · 6 out' }, count: { w: 'Count', c: 'ten to one' }, drift: { w: 'Let go', c: 'your own pace' }, // Sleepy
-  low: { w: 'Low', c: 'belly · ribs' }, // At ease: Body without the chest, at 5 · 5, so the breaths stay small
-  rise: { w: 'Lift', c: '4 in · 3 out' }, // Lighter's last step since 2026-12-03: quicker than the old Lift (6 · 4), sitting up
-  even: { w: 'Even', c: '5 in · 5 out' }, tally: { w: 'Count', c: 'one to ten' }, // Focused (2026-12-03)
-};
+const { ST, STEP_P, toPat, patternOf, NUMS, wordsOf, wordFor } = Spa.needs; // the steps, their breaths and words: shared/needs.js (2026-12-03)
 const J = [
   { name: 'Calm', when: 'For anxious moments', about: 'A few sighs, then slower and slower breaths out. No holds and nothing fast.', color: '#a9cdfc',
     // Reworked 2026-12-03 from the research on worry: ease in, sighs first, one long main step, attention brought back, free breathing to close.
@@ -640,6 +633,54 @@ function showDetails(j) {
   card.classList.add('on'); card.dataset.name = j.name;
   card.querySelector('.begin').focus({ preventScroll: true });
 }
+// ---------- Begin: where to breathe (2026-12-03) ----------
+// Begin asks where: Here (the card's own scene, as before) or one of the rooms, and for a room which of its sounds.
+// A sound plays as you pick it, the way the rooms do. Begin then starts here, or opens the room with the card's session
+// (its steps, words and aftercare), the length set here and the sound, the room's background in the card's colours (shared/needs.js).
+const ALL_SOUNDS = [['float', 'Float'], ['voyage', 'Voyage'], ['temple', 'Drone'], ['hearth', 'Hearth'], ['garden', 'Garden'], ['rain', 'Rain'], ['silence', 'Silence']];
+// Here offers every room's sounds (2026-12-03), and a card's own (Sleepy's Ocean) first.
+const ROOMS = { here: { name: 'Here', sounds: ALL_SOUNDS }, orbit: { name: 'Orbit', sounds: [['float', 'Float'], ['voyage', 'Voyage'], ['silence', 'Silence']] },
+  ember: { name: 'Ember', sounds: [['temple', 'Drone'], ['hearth', 'Hearth'], ['silence', 'Silence']] }, pond: { name: 'Pond', sounds: [['garden', 'Garden'], ['rain', 'Rain'], ['silence', 'Silence']] } };
+let hereSound = null; // the sound picked for Here; the session plays it (null: the card's own)
+const where = { room: null, sound: 'silence' }; // the last room is remembered (read when Begin is first pressed)
+function showWhere(j) {
+  card.innerHTML = `<div class="k">Where would you like to breathe?</div>
+    <div class="where-rooms" role="radiogroup" aria-label="Room">${Object.entries(ROOMS).map(([k, r]) => `<button type="button" role="radio" data-room="${k}">${r.name}</button>`).join('')}</div>
+    <div class="where-sounds" role="radiogroup" aria-label="Sound"></div>
+    <p class="where-note"></p>
+    <div class="row"><button class="ghost" data-act="details">Back</button><button class="begin" data-act="go">Begin</button></div>`;
+  card.dataset.view = 'where'; pickRoom(where.room || (ROOMS[nstore.get('room')] ? nstore.get('room') : 'here'), true);
+  card.querySelector('.begin').focus({ preventScroll: true });
+}
+function pickRoom(k, quiet) {
+  if (!ROOMS[k]) return;
+  where.room = k; nstore.set('room', k);
+  const own = k === 'here' && J[open].sound ? [[J[open].sound, 'Ocean']] : [], sounds = [...own, ...ROOMS[k].sounds];
+  where.sound = nstore.get(`sound/${k}`, k === 'here' && J[open].sound ? J[open].sound : 'silence');
+  if (!sounds.some(([v]) => v === where.sound)) where.sound = 'silence';
+  if (!quiet) { stopPreview(); Spa.audio.ensure(); Spa.audio.tick(1.3); }
+  card.querySelectorAll('[data-room]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.room === k)));
+  const box = card.querySelector('.where-sounds'); if (!box) return;
+  box.innerHTML = sounds.map(([v, l]) => `<button type="button" role="radio" data-snd="${v}" aria-checked="${v === where.sound}">${l}</button>`).join('');
+  card.querySelector('.where-note').textContent = k === 'here' ? 'In this view, with the card\'s own scene' : `${ROOMS[k].name}, in the colours of ${J[open].name}`;
+}
+function pickSound(v) {
+  where.sound = v; nstore.set(`sound/${where.room}`, v);
+  card.querySelectorAll('[data-snd]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.snd === v)));
+  Spa.audio.ensure(); Spa.audio.tick(1.3);
+  if (v === 'silence') stopPreview(); else Spa.audio.startAmbience(v); // heard straight away, as in the rooms
+}
+function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 3200); }
+function stopPreview() { if (Spa.audio.playing()) Spa.audio.stopAmbience(1.2); }
+function go(j) {
+  if (where.room === 'here') { hereSound = where.sound; if (where.sound === 'silence') stopPreview(); startSession(); return; } // a sound already playing carries on into the session
+  const i = J.indexOf(j);
+  const ok = Spa.needs.handoff({ id: JID[i], name: j.name, when: j.when, steps: j.steps, share: j.share || null, least: j.least || null, nudge: j.nudge || 0,
+    lead: j.lead || null, how: j.how || null, after: j.after || null, quiet: j.quiet || false, minutes, sound: where.sound, room: where.room });
+  if (!ok) { toast('This browser won\'t let the session be passed to the room. Try Here instead.'); return; }
+  track(`where/${where.room}/${JID[i]}`);
+  stopPreview(); location.href = `${where.room}/?need=${JID[i]}`;
+}
 function back() {
   if (open < 0 || busy || SESS.on) return;
   busy = true; card.classList.remove('on'); veil(0);
@@ -663,7 +704,11 @@ list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); 
 card.addEventListener('click', (e) => {
   const a = e.target.closest('[data-act]')?.dataset.act;
   if (a === 'back') back();
-  if (a === 'begin') startSession();
+  if (a === 'begin') showWhere(J[open]);
+  if (a === 'details') { stopPreview(); showDetails(J[open]); }
+  if (a === 'go') go(J[open]);
+  const rb = e.target.closest('[data-room]'); if (rb) pickRoom(rb.dataset.room);
+  const sb = e.target.closest('[data-snd]'); if (sb) pickSound(sb.dataset.snd);
   if (a === 'less' || a === 'more') { const j = J[open]; minutes = stepMinutes(j, minutes, a === 'more'); nstore.set(lenKey(j), minutes); showMinutes(); Spa.audio.ensure(); Spa.audio.tick(a === 'more' ? 1.2 : .9); }
   if (a === 'again') startSession();
   if (a === 'done') back();
@@ -1909,40 +1954,6 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !SESS.on) back();
 // card gives `share` (and `least`, a step's fewest breaths). A step changes as the breath under way ends, with a soft bell and its name.
 // The words show for the first few breaths of each step; a card with `nudge` brings the breath-out word back
 // for one breath about once a minute after that. Sleepy ends quietly, with no bells.
-const STEP_P = {
-  steady: { t: [4, 0, 6, 0] }, sigh: { t: [3, 0, 6, 0], split: 2 / 3 }, recovery: { t: [4, 0, 8, 0] }, hum: { t: [4, 0, 8, 0], out: 'hum' },
-  balance: { t: [4, 0, 4, 0] }, body: { t: [6, 0, 6, 0], parts: ['belly', 'ribs', 'chest'] }, ocean: { t: [5, 0, 5, 0] }, lift: { t: [6, 0, 4, 0] },
-  slow: { t: [5, 0, 8, 0] }, pause: { t: [4, 2, 4, 0] }, box: { t: [4, 4, 4, 4] },
-  lengthen: { t: [4, 0, 6, 0], grow: { to: 8, by: 0.5, every: 3 } }, // the breath out grows half a second every three breaths, up to 8
-  free: { t: [4, 0, 7, 0], free: true }, // no counts: the scene keeps a slow rhythm while you breathe your own way
-  low: { t: [5, 0, 5, 0], parts: ['belly', 'ribs'] },
-  rise: { t: [4, 0, 3, 0], inw: 'sit up tall', out: 'let go' }, // about 8.5 breaths a minute, the breath in a little longer
-  // Sleepy (2026-12-03): `outs` gives each breath out its own word, going round; `count` counts the breaths out down to one;
-  // `words` is how many breaths of a step show their words (one round here, then you carry on in your head).
-  heavy: { t: [4, 0, 6, 0], outs: ['jaw loose', 'shoulders down', 'hands heavy', 'belly soft', 'legs heavy', 'feet heavy'], words: 6 },
-  count: { t: [4, 0, 8, 0], count: 10, words: 10 },
-  even: { t: [5, 0, 5, 0] }, // Focused: Ocean's counts without the throat sound it never asked for
-  tally: { t: [5, 0, 5, 0], count: 10, up: true, words: 3 }, // Focused: the first three breaths out are counted for you, then you count on in your head
-  drift: { t: [4, 0, 8, 0], free: true, say: 'let go', grow: { to: 11, by: 0.5, every: 2 } }, // no counts; the scene's rhythm keeps slowing
-};
-const toPat = (id, t, d = {}, n = 0) => { const [a, b, c2, d2] = t.map((x) => x * 1000);
-  return { id, n, inhale: a, holdIn: b, exhale: c2, holdOut: d2, cycle: a + b + c2 + d2, out: d.out || '', inw: d.inw || '', parts: d.parts || null, split: d.split || 0, free: !!d.free,
-    outs: d.outs || null, count: d.count || 0, up: !!d.up, say: d.say || '' }; };
-const patternOf = (id, n = 0) => { const d = STEP_P[id]; let t = d.t;
-  if (d.grow) { const g = d.grow; t = [t[0], t[1], Math.min(g.to, t[2] + g.by * Math.floor(n / g.every)), t[3]]; }
-  return toPat(id, t, d, n); };
-const NUMS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const wordsOf = (id) => STEP_P[id].words || (STEP_P[id].free ? FREE_WORD_BREATHS : WORD_BREATHS);
-const wordFor = (b, P) => {
-  if (P.free) return P.say || 'breathe your own way';
-  if (b.stage === 'out' && P.outs) return P.outs[P.n % P.outs.length];
-  if (b.stage === 'out' && P.count) return NUMS[P.up ? P.n % P.count : P.count - 1 - (P.n % P.count)];
-  if (b.stage === 'in' && P.parts) return P.parts[Math.min(P.parts.length - 1, Math.floor(b.f * P.parts.length))];
-  if (b.stage === 'in' && P.split) return b.f < P.split ? 'breathe in' : 'a little more';
-  if (b.stage === 'in' && P.inw) return P.inw;
-  if (b.stage === 'out') return P.out || 'breathe out';
-  return b.stage === 'in' ? 'breathe in' : 'hold';
-};
 const JID = ['calm', 'ready', 'ease', 'lighter', 'sleepy', 'focused'];
 const SETTLE = 1500, WORD_BREATHS = 4, FREE_WORD_BREATHS = 2, MIN_MIN = 5, MAX_MIN = 120;
 const nstore = Spa.store('needs');
@@ -1987,9 +1998,10 @@ function startSession() {
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
-  if (j.sound) { Spa.audio.startAmbience(j.sound); SESS.sndB = -1; } // Sleepy: the waves follow the breath, so you can close your eyes
+  const snd = hereSound ?? j.sound ?? 'silence'; SESS.sound = snd === 'silence' ? null : snd;
+  if (SESS.sound) { Spa.audio.startAmbience(SESS.sound); SESS.sndB = -1; } // the sound follows the breath (Sleepy's waves, so you can close your eyes)
   veil(0); Spa.wake.on();
-  track(`begin/needs/${j.sound || 'silence'}/${JID[i]}/${minutes}m`);
+  track(`begin/needs/${SESS.sound || 'silence'}/${JID[i]}/${minutes}m`);
   requestAnimationFrame(sessFrame);
 }
 // Sleepy's dark: a black veil over the scene that deepens through the session, nearly black for Let go, and black
@@ -2041,7 +2053,7 @@ function sessFrame() {
     b = Spa.breathAt(into - SESS.bStart, SESS.cur); b.cycle = SESS.bAll;
   }
   if (!SESS.paused) liveBreath = b;
-  if (SESS.j.sound && into >= 0 && !SESS.paused && SESS.sndB !== SESS.bAll) { SESS.sndB = SESS.bAll; Spa.audio.breathe(into - SESS.bStart, SESS.cur, SESS.bAll); }
+  if (SESS.sound && into >= 0 && !SESS.paused && SESS.sndB !== SESS.bAll) { SESS.sndB = SESS.bAll; Spa.audio.breathe(into - SESS.bStart, SESS.cur, SESS.bAll); }
   if (SESS.j.dark) { const letGo = STEP_P[SESS.j.steps[SESS.step]].free; veil(letGo ? .9 : .6 * Math.min(1, el / SESS.total)); sess.classList.toggle('dark', !!letGo); }
   const say = into >= 0 && (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && b.stage === 'out')); // the nudge: the breath-out word, once
   const word = SESS.paused ? 'paused' : say ? wordFor(b, SESS.cur) : '';
@@ -2053,8 +2065,8 @@ function sessFrame() {
 setInterval(() => { if (SESS.on && !SESS.paused && elapsedNow() >= SESS.total) finishSession(false); }, 1000); // rAF stops in a hidden tab
 function togglePause() {
   if (!SESS.on) return;
-  if (SESS.paused) { SESS.pausedFor += Date.now() - SESS.pausedAt; SESS.paused = false; Spa.wake.on(); if (SESS.j.sound) { Spa.audio.dim(false); SESS.sndB = -1; } }
-  else { SESS.pausedAt = Date.now(); SESS.paused = true; Spa.wake.off(); if (SESS.j.sound) Spa.audio.dim(true); }
+  if (SESS.paused) { SESS.pausedFor += Date.now() - SESS.pausedAt; SESS.paused = false; Spa.wake.on(); if (SESS.sound) { Spa.audio.dim(false); SESS.sndB = -1; } }
+  else { SESS.pausedAt = Date.now(); SESS.paused = true; Spa.wake.off(); if (SESS.sound) Spa.audio.dim(true); }
   sess.classList.toggle('paused', SESS.paused); sPause.textContent = SESS.paused ? 'Resume' : 'Pause';
   if (!SESS.paused) showControls();
 }
@@ -2063,7 +2075,7 @@ function finishSession(early) {
   if (!SESS.on) return;
   const j = SESS.j, rested = Math.min(SESS.total, elapsedNow()), quiet = !!j.quiet; // Sleepy ends with no bells
   SESS.on = false; liveBreath = null; sess.hidden = true; sess.classList.remove('dark'); Spa.wake.off(); document.title = 'Hush · What do you need?';
-  if (j.sound) { Spa.audio.dim(false); Spa.audio.stopAmbience(early ? 3 : 30); } // at the end the waves fade out over half a minute
+  if (SESS.sound) { Spa.audio.dim(false); Spa.audio.stopAmbience(early ? 3 : j.quiet ? 30 : 12); } // at the end the sound fades out (Sleepy's waves over half a minute)
   if (early) { if (j.quiet !== true) Spa.audio.bell(0.2, .32, 196); }
   else if (!quiet) { Spa.audio.bell(0.6, .5, 196); Spa.audio.bell(4.6, .42, 196); Spa.audio.bell(8.6, .35, 196); }
   veil(j.dark && !early ? 1 : 0, j.dark && !early); // Sleepy: the screen stays black until you tap it
