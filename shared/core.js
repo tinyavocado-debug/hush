@@ -1214,7 +1214,7 @@
       const line = document.createElement('p'); line.className = 'journey-steps';
       line.textContent = JR.steps.map((k) => Spa.needs.ST[k].w).join(' · ');
       h1?.after(line);
-      const home = document.querySelector('a.back'); if (home) { home.href = '../'; home.setAttribute('aria-label', 'Back to What do you need?'); }
+      const home = document.querySelector('a.back'); if (home) { home.href = '../needs/'; home.setAttribute('aria-label', 'Back to What do you need?'); }
     }
     $('#begin').addEventListener('click', begin);
     $('#again').addEventListener('click', () => { audio.ensure(); st.sound = 'silence'; renderChoices(); setPhase('setup'); });
