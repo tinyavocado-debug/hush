@@ -784,6 +784,15 @@
     openingEl.className = 'opening-breath';
     openingEl.textContent = 'breathe in';
     $('.session').appendChild(openingEl);
+    const stepEl = document.createElement('p'); // a card's step, named as it starts
+    stepEl.className = 'journey-step'; stepEl.setAttribute('aria-live', 'polite');
+    $('.session').appendChild(stepEl);
+    function showStep(k, bell) {
+      const S = run.stepOf(k); clearTimeout(showStep.t);
+      stepEl.innerHTML = `<b>${S.w}</b> · ${S.c}`; stepEl.classList.add('on');
+      showStep.t = setTimeout(() => stepEl.classList.remove('on'), 8000);
+      if (bell && JR.quiet !== true && !st.muted) audio.bell(0, 0.22, 294);
+    }
 
     // The session's mode, picked on the setup screen:
     //   Sleep: breathes at the Long pace, and ends with no bells and no vibration.
@@ -792,6 +801,10 @@
     //   Program: a star picked from the program at the top (shared/program.js); its breath and
     //   length. The complete screen then asks how it was. (Replaced the Breath orb, 2026-11-27;
     //   the technique grid and favorites in the breath menu are no longer reached.)
+    // Opened from a "What do you need?" card (shared/needs.js, 2026-12-03): the card's session, length and sound,
+    // the card's name on the setup screen, its steps and words in the session, its aftercare at the end.
+    const JR = Spa.needs?.spec || null;
+    let run = null; // the card's session while it plays
     const MODES = { sleep: 'Sleep', steady: 'Steady' };
     const PROG = Spa.program;
     const prefs = Spa.store('breath'); // shared by every room
@@ -1021,6 +1034,7 @@
     // The session's breath clock. It runs on the pattern it began with until a new one is
     // chosen; then, as the current breath ends, it picks up the new pattern from there.
     function sessionBreath(e) {
+      if (run) { const b = run.at(e); st.bPat = run.cur; return b; } // a card's session: its own pattern for each breath
       let local = e - st.bOrigin;
       const c = Math.floor(local / st.bPat.cycle);
       if (st.bPat !== Spa.pattern && c > st.bChange) {
@@ -1104,10 +1118,13 @@
       // st.remaining counts down the whole span.
       st.total = st.minutes * 60000;
       renderBreath();
-      st.span = st.total + SETTLE + Spa.pattern.inhale + Spa.pattern.holdIn;
-      st.bPat = Spa.pattern; st.bOrigin = 0; st.bOffset = 0; st.bChange = -1; st.bLocal = 0;
+      if (JR) { run = Spa.needs.runner({ ...JR, minutes: st.minutes }); run.onStep = showStep; showStep(run.first(), false); }
+      else run = null;
+      const P0 = run ? run.cur : Spa.pattern;
+      st.span = st.total + SETTLE + P0.inhale + P0.holdIn;
+      st.bPat = P0; st.bOrigin = 0; st.bOffset = 0; st.bChange = -1; st.bLocal = 0;
       st.guideUntil = GUIDE_CYCLES;
-      main.style.setProperty('--inhale', `${Spa.pattern.inhale / 1000}s`);
+      main.style.setProperty('--inhale', `${P0.inhale / 1000}s`);
       st.remaining = st.span;
       st.endAt = Date.now() + st.span;
       st.opening = true;
@@ -1159,7 +1176,7 @@
       main.classList.remove('paused', 'show-controls');
       audio.dim(false);
       // Sleep ends without the three bells or the buzz; its sound just fades away slowly.
-      const sleep = mode === 'sleep';
+      const sleep = JR ? !!JR.quiet : mode === 'sleep';
       audio.stopAmbience(early ? 3 : sleep ? 20 : 12);
       const f0 = cfg.bell?.f0 ?? 196, vol = cfg.bell?.vol ?? 0.5;
       if (early) audio.bell(0.2, vol * 0.7, f0);
@@ -1174,7 +1191,8 @@
       ask.classList.remove('answered');
       ask.querySelector('.prog-said').textContent = '';
       el.rested.textContent = m < 1 ? 'You took a quiet moment.' : `You rested for ${Spa.fmtDuration(m)}.`;
-      el.aftercare.textContent = Spa.AFTERCARE[Math.floor(Math.random() * Spa.AFTERCARE.length)];
+      el.aftercare.textContent = (JR && JR.after) || Spa.AFTERCARE[Math.floor(Math.random() * Spa.AFTERCARE.length)];
+      stepEl.classList.remove('on'); run = null;
       Spa.wake.off();
       document.title = cfg.title;
       setPhase('complete');
@@ -1186,8 +1204,18 @@
     const room = cfg.short.toLowerCase();
     const track = (name) => window.hushTrack?.(name);
     const soundName = () => (document.querySelector(`[data-sound="${st.sound}"]`)?.textContent.trim() || st.sound).toLowerCase();
-    const breathName = () => (mode === 'sleep' ? 'sleep' : Spa.pattern.id + (Spa.pattern.hold ? '+hold' : ''));
+    const breathName = () => (JR ? `needs-${JR.id}` : mode === 'sleep' ? 'sleep' : Spa.pattern.id + (Spa.pattern.hold ? '+hold' : ''));
 
+    if (JR) { // the setup screen becomes the card's: its name, steps and length, the sound picked on the card
+      st.minutes = JR.minutes; st.sound = JR.sound || 'silence';
+      const eb = $('.intro .eyebrow'), h1 = $('#setupTitle');
+      if (eb) eb.textContent = `${cfg.short} · ${JR.when}`;
+      if (h1) h1.textContent = JR.name;
+      const line = document.createElement('p'); line.className = 'journey-steps';
+      line.textContent = JR.steps.map((k) => Spa.needs.ST[k].w).join(' · ');
+      h1?.after(line);
+      const home = document.querySelector('a.back'); if (home) { home.href = '../'; home.setAttribute('aria-label', 'Back to What do you need?'); }
+    }
     $('#begin').addEventListener('click', begin);
     $('#again').addEventListener('click', () => { audio.ensure(); st.sound = 'silence'; renderChoices(); setPhase('setup'); });
     el.pause.addEventListener('click', togglePause);
@@ -1264,8 +1292,9 @@
           cfg.onBreath?.(breath);
         }
         // During the opening breath the large "breathe in" speaks instead of the small label.
-        const label = st.paused ? 'paused' : opening ? '' : stageWord(breath, st.bPat);
-        setLabel(label, st.paused || (!opening && breath.cycle < st.guideUntil));
+        const word = run ? (settling ? '' : run.word(breath)) : stageWord(breath, st.bPat);
+        const label = st.paused ? 'paused' : opening ? '' : word;
+        setLabel(label, st.paused || (!opening && (run ? !!word : breath.cycle < st.guideUntil)));
         info = { phase: 'session', minutes: st.minutes, total: st.total, remaining: left, elapsed, progress: elapsed / st.total, paused: st.paused, opening, breath };
         if (st.remaining <= 0 && !st.paused) complete(false);
       } else {
@@ -1285,6 +1314,24 @@
     cfg.render?.(st.minutes);
     setPhase('setup');
     requestAnimationFrame(frame);
+
+    // Opened from a card (2026-12-03): the room, sound and length were picked there, so the session starts straight away,
+    // without the setup screen ('autostart' hides it for the moment before). A browser may hold the sound back until the
+    // page is tapped (iPhones always do): then a line says so, and the first tap anywhere lets it play.
+    if (JR) {
+      document.documentElement.classList.add('autostart');
+      setTimeout(() => {
+        begin(); document.documentElement.classList.remove('autostart');
+        if (st.sound === 'silence') return;
+        setTimeout(() => {
+          const ctx = audio.ensure(); if (ctx && ctx.state === 'running') return;
+          const nudge = document.createElement('p'); nudge.className = 'sound-nudge'; nudge.textContent = 'Tap anywhere to hear the sound';
+          $('.session').appendChild(nudge);
+          const go = () => { audio.ensure(); nudge.remove(); removeEventListener('pointerdown', go, true); };
+          addEventListener('pointerdown', go, true);
+        }, 400);
+      }, 0);
+    }
 
     return {
       get minutes() { return st.minutes; },

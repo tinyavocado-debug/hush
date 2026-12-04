@@ -24,7 +24,8 @@
 
   /* ───────── the pond ───────── */
   const pond = (() => {
-    const lightS = sprite(190, 235, 210, 0.3), shadeS = sprite(4, 18, 16, 0.5);
+    const TH = Spa.needs?.theme; // opened from a card: its colours for the water and the light under it
+    const lightS = sprite(...(TH ? TH.glow : [190, 235, 210]), 0.3), shadeS = sprite(4, 18, 16, 0.5);
     let pads = [], koi = [], rings = [], petals = [];
     const KOI = [
       { body: '#f3ede4', patch: '#e2662c' },
@@ -152,7 +153,7 @@
     function frame(dt, t, s) {
       const k = s.breath.k;
       const bg = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
-      bg.addColorStop(0, '#1d4a42'); bg.addColorStop(0.6, '#123532'); bg.addColorStop(1, '#0a1f1d');
+      bg.addColorStop(0, TH ? TH.g1 : '#1d4a42'); bg.addColorStop(0.6, TH ? TH.g2 : '#123532'); bg.addColorStop(1, TH ? TH.g3 : '#0a1f1d');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
       // Light under the water, swelling with each breath in.
       g.globalCompositeOperation = 'lighter';

@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hush · program path sketches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #eadfcb; --soft: rgba(234,223,203,.72); --faint: rgba(234,223,203,.42); --line: rgba(234,223,203,.16);
+    --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Jost', system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060c; color: var(--ink); font: 300 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  .stage { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; overflow: hidden; }
+  .switch { position: absolute; top: 10px; left: 0; right: 0; z-index: 9; display: flex; gap: 6px; justify-content: center; }
+  .switch button { padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; font-size: 12.5px; color: var(--soft); background: rgba(5,6,12,.5); backdrop-filter: blur(6px); }
+  .switch button.on { background: rgba(234,223,203,.14); color: var(--ink); border-color: rgba(234,223,203,.35); }
+  .view { position: absolute; inset: 0; display: none; } .view.on { display: block; }
+  canvas, .view > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* the card at the bottom, shared by all three */
+  .card { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 8; padding: 16px 18px 14px; border-radius: 22px;
+    background: rgba(10,12,22,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(234,223,203,.1); text-align: center; transition: opacity .5s; }
+  .card .k { font-size: 10.5px; letter-spacing: .32em; text-transform: uppercase; color: var(--faint); }
+  .card .w { margin: 2px 0 0; font: 300 36px/1.05 var(--serif); }
+  .card .n { color: var(--soft); font-size: 13px; }
+  .card .c { margin-top: 2px; font-size: 13.5px; color: var(--soft); }
+  .card .story { margin: 8px auto 0; max-width: 34ch; color: var(--faint); font: italic 300 16px/1.35 var(--serif); text-wrap: balance; }
+  .card .dots { display: flex; gap: 7px; justify-content: center; margin: 10px 0 0; }
+  .card .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(234,223,203,.35); }
+  .card .dots i.on { background: #fff6e6; border-color: #fff6e6; }
+  .card .row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .card .row button { padding: 10px 18px; border-radius: 99px; font-size: 14px; }
+  .card .go { background: var(--ink); color: #10121a; font-weight: 400; }
+  .card .go[disabled] { opacity: .3; cursor: default; }
+  .card .demo { border: 1px dashed var(--line); color: var(--faint); }
+  .hint { position: absolute; top: 50px; left: 0; right: 0; z-index: 7; text-align: center; font-size: 11.5px; color: var(--faint); letter-spacing: .04em; pointer-events: none; }
+  .toast { position: absolute; top: 46%; left: 0; right: 0; z-index: 10; text-align: center; font: italic 300 26px var(--serif); opacity: 0; transition: opacity .8s; pointer-events: none; text-shadow: 0 0 20px rgba(0,0,0,.8); }
+  .toast.on { opacity: 1; }
+  .reset { position: absolute; top: 50px; right: 14px; z-index: 9; font-size: 11px; color: var(--faint); }
+
+  /* Figures */
+  .fig-line { stroke: rgba(205,184,255,.75); stroke-width: 1.1; fill: none; stroke-linecap: round; }
+  .fig-line.dim { stroke: rgba(234,223,203,.08); stroke-dasharray: 1.5 3.5; }
+  .fig-line.draw { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw 1.6s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .fig-pt { fill: rgba(234,223,203,.22); transition: fill 1s, r 1s; }
+  .fig-pt.on { fill: #fff6e6; }
+  .fig-lab { font: italic 300 13px var(--serif); fill: var(--faint); text-anchor: middle; letter-spacing: .03em; }
+  .fig.sel .fig-lab { fill: var(--ink); }
+  .fig-halo { fill: url(#halo); opacity: 0; transition: opacity 1s; }
+  .fig.now .fig-halo, .fig.sel .fig-halo { opacity: 1; }
+  .lvl-lab { font-size: 9.5px; letter-spacing: .34em; text-transform: uppercase; fill: rgba(234,223,203,.3); text-anchor: middle; }
+
+  /* Pond */
+  .pad { transition: opacity 1s; }
+  .pad.shut { opacity: .28; }
+  .pad-lab { font: italic 300 13px var(--serif); fill: rgba(234,223,203,.6); }
+  .pad.sel .pad-lab { fill: var(--ink); }
+  .lotus { transform-box: fill-box; transform-origin: center; transition: transform 1.6s cubic-bezier(.2,.8,.2,1); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <nav class="switch">
+    <button data-v="voyage" class="on">1 · Voyage</button>
+    <button data-v="figures">2 · Figures</button>
+    <button data-v="pond">3 · Pond path</button>
+  </nav>
+  <button class="reset" id="reset">reset</button>
+  <p class="hint" id="hint"></p>
+
+  <section class="view on" id="v-voyage"><canvas id="cv"></canvas></section>
+  <section class="view" id="v-figures"><svg id="fig" preserveAspectRatio="xMidYMid slice"></svg></section>
+  <section class="view" id="v-pond"><svg id="pond" preserveAspectRatio="xMidYMid slice"></svg></section>
+
+  <div class="toast" id="toast"></div>
+  <div class="card" id="card">
+    <div class="k" id="c-k"></div>
+    <div class="w" id="c-w"></div>
+    <div class="n" id="c-n"></div>
+    <div class="c" id="c-c"></div>
+    <p class="story" id="c-s"></p>
+    <div class="dots" id="c-d"></div>
+    <div class="row"><button class="go" id="c-go">Begin</button><button class="demo" id="c-fin">Finish a session</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Three rough sketches of a more immersive program path (2026-11-27). Fake progress, kept
+   only in memory. "Finish a session" stands in for a whole session: three light a star. */
+const TECH = [
+  { word: 'Balance', name: 'Sama Vritti', t: [4,0,4,0], lvl: 0, story: 'Sama vritti means an even turning. The breath in and the breath out weigh the same.' },
+  { word: 'Alertness', name: 'Longer breath in', t: [6,0,4,0], lvl: 0, story: 'The breath in is the longer one, like the sky filling before sunrise.' },
+  { word: 'Recovery', name: 'Visama Vritti', t: [4,0,8,0], lvl: 0, story: 'Twice as long out as in. The feather takes its time coming down.' },
+  { word: 'Body', name: 'Dirga, three-part', t: [6,0,6,0], lvl: 0, story: 'Fill like a jar: belly, then ribs, then chest. Empty in one smooth pour.' },
+  { word: 'Movement', name: 'Ujjayi', t: [5,0,5,0], lvl: 1, story: 'Often called ocean breath, for the hush it makes in the throat.' },
+  { word: 'Senses', name: 'Bhramari', t: [4,0,8,0], lvl: 1, story: 'Bhramari is named after the black bee. You hum like one on the way out.' },
+  { word: 'Concentration', name: 'Antara Kumbhaka', t: [4,2,4,0], lvl: 1, story: 'A pause at the top of the breath, still as a lamp flame indoors.' },
+  { word: 'Stillness', name: 'Bahya Kumbhaka', t: [4,0,4,2], lvl: 1, story: 'A pause when the breath is out, like the lake under the moon.' },
+  { word: 'Control', name: 'Visama Vritti', t: [4,2,6,0], lvl: 2, story: 'Draw, hold, release. The archer lets the arrow go slowly.' },
+  { word: 'Discipline', name: 'Box breathing', t: [4,4,4,4], lvl: 2, story: 'Four equal sides: in, hold, out, hold.' },
+  { word: 'Activating', name: 'Bhastrika', t: [1,0,1,0], lvl: 2, story: 'Bhastrika means bellows. Short rounds of quick breaths, fanning a fire.' },
+  { word: 'Advanced', name: 'The 1 : 4 : 2 ratio', t: [4,16,8,0], lvl: 2, story: 'The long hold of the old texts. The top of the mountain.' },
+];
+const LEVELS = ['Beginner', 'Intermediate', 'Expert'], N = TECH.length, NEED = 3;
+const fresh = () => ({ lit: [true, true, true, true, false, false, false, false, false, false, false, false], done: [3,3,3,3,1,0,0,0,0,0,0,0], sel: 4 });
+let S = fresh();
+const now = () => S.lit.indexOf(false);
+const isOpen = (i) => S.lit[i] || i === now();
+const counts = (t) => { const o = [`${t[0]} in`]; if (t[1]) o.push(`${t[1]} hold`); o.push(`${t[2]} out`); if (t[3]) o.push(`${t[3]} hold`); return o.join(' · '); };
+// 0..1, how full the breath is at time ms, for a pattern [in, hold, out, hold] in seconds
+function breath(t, ms) {
+  const c = (t[0] + t[1] + t[2] + t[3]) * 1000; let x = ms % c; const s = (v) => (1 - Math.cos(Math.PI * v)) / 2;
+  if (x < t[0] * 1000) return s(x / (t[0] * 1000)); x -= t[0] * 1000;
+  if (x < t[1] * 1000) return 1; x -= t[1] * 1000;
+  if (x < t[2] * 1000) return 1 - s(x / (t[2] * 1000)); return 0;
+}
+const $ = (id) => document.getElementById(id);
+let view = 'voyage';
+const HINTS = { voyage: 'swipe or scroll to fly along the path · the star breathes its own pattern', figures: 'each technique is a constellation · every session lights a third of it', pond: 'lily pads across the water · the koi waits at yours' };
+
+function card() {
+  const i = S.sel, T = TECH[i], open = isOpen(i);
+  $('c-k').textContent = `${LEVELS[T.lvl]} · ${i + 1} of ${N}`;
+  $('c-w').textContent = T.word;
+  $('c-n').textContent = T.name;
+  $('c-c').textContent = counts(T.t);
+  $('c-s').textContent = open ? T.story : `Opens after ${TECH[i - 1] ? TECH[i - 1].word : ''}.`;
+  $('c-d').innerHTML = Array.from({ length: NEED }, (_, k) => `<i class="${S.lit[i] || k < S.done[i] ? 'on' : ''}"></i>`).join('');
+  $('c-go').disabled = !open; $('c-fin').style.display = i === now() ? '' : 'none';
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
+function select(i) { S.sel = Math.max(0, Math.min(N - 1, i)); card(); redraw(); }
+$('c-go').onclick = () => toast('In the room, this starts the session');
+$('c-fin').onclick = () => {
+  const i = now(); if (i < 0) return;
+  S.done[i]++;
+  if (S.done[i] >= NEED) {
+    S.lit[i] = true; lightUp(i);
+    toast(`${TECH[i].word} is lit`);
+    const nx = now();
+    setTimeout(() => { if (nx >= 0) { select(nx); toast(`${TECH[nx].word} opens`); } }, 1900);
+  }
+  card(); redraw();
+};
+$('reset').onclick = () => { S = fresh(); card(); redraw(); };
+document.querySelectorAll('.switch button').forEach((b) => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll('.switch button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + view));
+  $('hint').textContent = HINTS[view]; redraw();
+});
+$('hint').textContent = HINTS.voyage;
+function redraw() { if (view === 'figures') drawFigures(); if (view === 'pond') drawPond(); }
+function lightUp(i) { flashAt = performance.now(); flashI = i; if (view === 'figures') drawFigures(i); }
+let flashAt = -1e9, flashI = -1;
+
+/* ───────── 1 · Voyage: fly through the sky from star to star ───────── */
+const cv = $('cv'), cx = cv.getContext('2d');
+const GAP = 420;
+const P3 = TECH.map((T, i) => [240 * Math.sin(i * 1.15), -i * 120 - T.lvl * 60, i * GAP]); // climbing as you go
+const rnd = (() => { let s = 11; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
+const FIELD = Array.from({ length: 700 }, () => [(rnd() - .5) * 3200, (rnd() - .5) * 2400, -400 + rnd() * (N * GAP + 1600), .4 + rnd() * .6, rnd() * 6.28]);
+const DUST = Array.from({ length: 160 }, () => { const k = rnd() * (N - 1), i = Math.floor(k), f = k - i, a = P3[i], b = P3[i + 1];
+  return [a[0] + (b[0] - a[0]) * f + (rnd() - .5) * 60, a[1] + (b[1] - a[1]) * f + (rnd() - .5) * 40, a[2] + (b[2] - a[2]) * f, f + i]; });
+let cam = [P3[S.sel][0] * .7, P3[S.sel][1] + 30, P3[S.sel][2] - 330];
+function frameV(ts) {
+  requestAnimationFrame(frameV);
+  if (view !== 'voyage') return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const tg = P3[S.sel], aim = [tg[0] * .7 + Math.sin(ts / 9000) * 14, tg[1] + 30 + Math.cos(ts / 11000) * 8, tg[2] - 330];
+  for (let k = 0; k < 3; k++) cam[k] += (aim[k] - cam[k]) * 0.028;
+  const f = Math.min(W, H) * 1.05, ox = W / 2, oy = H * .5;
+  const pr = (p) => { const dz = p[2] - cam[2]; if (dz < 20) return null; const s = f / dz; return [ox + (p[0] - cam[0]) * s, oy + (p[1] - cam[1]) * s, s, dz]; };
+  // background: deep blue at the bottom fading to black, warmer the further you have come
+  const g = cx.createRadialGradient(ox, H * 1.05, 0, ox, H * 1.05, H * 1.1);
+  const reach = Math.max(0, now() < 0 ? N : now()) / N;
+  g.addColorStop(0, `rgba(${40 + reach * 40},${22 + reach * 10},${80 - reach * 20},1)`); g.addColorStop(.55, '#0b0d1c'); g.addColorStop(1, '#05060c');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  // star field, with depth
+  for (const st of FIELD) {
+    const p = pr(st); if (!p || p[3] > 5000) continue;
+    const a = Math.min(1, (5000 - p[3]) / 2500) * st[3] * (.6 + .4 * Math.sin(ts / 900 + st[4]));
+    cx.fillStyle = `rgba(255,248,235,${a})`; cx.beginPath(); cx.arc(p[0], p[1], Math.max(.35, Math.min(2.2, 260 / p[3])), 0, 7); cx.fill();
+  }
+  // the path: stardust between the stars, warm where walked
+  const walked = now() < 0 ? N : now();
+  for (const d of DUST) {
+    const p = pr(d); if (!p || p[3] > 4200) continue;
+    const on = d[3] < walked; const a = Math.min(1, (4200 - p[3]) / 2000) * (on ? .55 : .18);
+    cx.fillStyle = on ? `rgba(255,220,170,${a})` : `rgba(200,190,255,${a})`;
+    cx.beginPath(); cx.arc(p[0], p[1], Math.max(.4, Math.min(2.4, 300 / p[3])), 0, 7); cx.fill();
+  }
+  // the twelve stars, far ones first
+  const order = P3.map((p, i) => i).sort((a, b) => P3[b][2] - P3[a][2]);
+  for (const i of order) {
+    const p = pr(P3[i]); if (!p || p[3] > 5200) continue;
+    const lit = S.lit[i], cur = i === now(), sel = i === S.sel, fade = Math.min(1, (5200 - p[3]) / 2400);
+    const b = sel && isOpen(i) ? breath(TECH[i].t, ts) : 0;
+    const R = 7 * p[2];
+    const fl = i === flashI ? Math.max(0, 1 - (ts - flashAt) / 1800) : 0;
+    if (lit || cur || fl) {
+      const hr = R * (5 + b * 5 + fl * 14), hg = cx.createRadialGradient(p[0], p[1], 0, p[0], p[1], hr);
+      const col = lit ? '255,214,160' : '205,184,255';
+      hg.addColorStop(0, `rgba(${col},${(.35 + b * .3 + fl * .6) * fade})`); hg.addColorStop(1, `rgba(${col},0)`);
+      cx.fillStyle = hg; cx.beginPath(); cx.arc(p[0], p[1], hr, 0, 7); cx.fill();
+    }
+    cx.fillStyle = lit || cur ? `rgba(255,246,230,${fade})` : `rgba(234,223,203,${.25 * fade})`;
+    cx.beginPath(); cx.arc(p[0], p[1], Math.max(1.2, R * (lit || cur ? 1 + b * .5 : .55)), 0, 7); cx.fill();
+    if (!sel && p[3] < 1800) {
+      cx.font = `italic 300 ${Math.max(11, Math.min(17, 15 * p[2]))}px Cormorant Garamond, serif`; cx.textAlign = 'center';
+      cx.fillStyle = `rgba(234,223,203,${(isOpen(i) ? .6 : .3) * fade})`;
+      cx.fillText(TECH[i].word, p[0], p[1] + R * 2 + 16);
+    }
+  }
+}
+requestAnimationFrame(frameV);
+// travel: wheel, swipe, arrow keys
+let wheelLock = 0;
+cv.addEventListener('wheel', (e) => { e.preventDefault(); const t = performance.now(); if (t < wheelLock) return; wheelLock = t + 650; select(S.sel + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
+let ty = null;
+cv.addEventListener('pointerdown', (e) => { ty = e.clientY; });
+cv.addEventListener('pointerup', (e) => { if (ty == null) return; const d = ty - e.clientY; ty = null; if (Math.abs(d) > 30) select(S.sel + (d > 0 ? 1 : -1)); });
+addEventListener('keydown', (e) => { if (view !== 'voyage') return; if (e.key === 'ArrowUp' || e.key === 'ArrowRight') select(S.sel + 1); if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') select(S.sel - 1); });
+
+/* ───────── 2 · Figures: each technique is its own constellation ───────── */
+// points in -1..1, and the lines between them
+const FIG = [
+  { p: [[0,-1],[0,-.45],[-1,-.45],[1,-.45],[-1,.25],[1,.25],[0,1]], e: [[0,1],[1,2],[1,3],[2,4],[3,5],[1,6]] }, // scales
+  { p: [[0,-1],[-.7,-.3],[.7,-.3],[0,.2],[0,1]], e: [[1,0],[0,2],[0,3],[3,4]] }, // rising arrow
+  { p: [[-.6,-1],[-.1,-.45],[.5,-.15],[.05,.4],[.7,.95]], e: [[0,1],[1,2],[2,3],[3,4]] }, // falling feather
+  { p: [[-.5,1],[.5,1],[-.85,.3],[.85,.3],[-.6,-.4],[.6,-.4],[-.3,-1],[.3,-1]], e: [[0,1],[0,2],[1,3],[2,4],[3,5],[4,6],[5,7]] }, // jar
+  { p: [[-1,.3],[-.6,-.35],[-.2,.2],[.2,-.5],[.6,.1],[1,-.25]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] }, // wave
+  { p: [[-.85,0],[-.2,-.32],[.45,-.25],[.95,0],[.45,.25],[-.2,.32],[-.1,-1],[.5,-.9]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[2,7]] }, // bee
+  { p: [[0,-1],[-.3,-.25],[.3,-.25],[0,.25],[-.85,.6],[.85,.6],[0,1]], e: [[0,1],[0,2],[1,3],[2,3],[4,6],[6,5],[4,5]] }, // lamp
+  { p: [[.35,-1],[-.2,-.75],[-.3,-.25],[.1,.1],[-1,.75],[0,.85],[1,.75]], e: [[0,1],[1,2],[2,3],[4,5],[5,6]] }, // moon over lake
+  { p: [[-.2,-1],[.45,-.4],[.45,.4],[-.2,1],[-.7,0],[1,0]], e: [[0,1],[1,2],[2,3],[0,3],[4,5]] }, // bow and arrow
+  { p: [[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]], e: [[0,1],[1,2],[2,3],[3,0]] }, // box
+  { p: [[-1,0],[-.1,-.7],[.55,-.3],[1,0],[.55,.3],[-.1,.7],[-.55,0]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,6]] }, // bellows
+  { p: [[-1,1],[-.45,-.05],[-.1,.35],[.3,-1],[1,1]], e: [[0,1],[1,2],[2,3],[3,4]] }, // mountain
+];
+const FW = 360, FH = 1250, FR = 34;
+const FPOS = TECH.map((T, i) => [i % 2 ? 250 : 110, FH - 120 - i * 92 - T.lvl * 40]);
+const fsvg = $('fig');
+let vb = null, drawnLines = new Set();
+function drawFigures(justLit = -1) {
+  let h = `<defs><radialGradient id="halo"><stop offset="0" stop-color="#cdb8ff" stop-opacity=".28"/><stop offset="1" stop-color="#cdb8ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="fsky" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#2a1b52"/><stop offset=".5" stop-color="#0b0d1c"/><stop offset="1" stop-color="#05060c"/></radialGradient></defs>
+    <rect width="${FW}" height="${FH}" fill="url(#fsky)"/>`;
+  for (let k = 0; k < 140; k++) h += `<circle cx="${(k * 97) % FW}" cy="${(k * 263) % FH}" r="${(k % 3) * .3 + .3}" fill="#fff" opacity="${.08 + (k % 5) * .05}"/>`;
+  [[0, 'Beginner'], [4, 'Intermediate'], [8, 'Expert']].forEach(([i, w]) => { h += `<text class="lvl-lab" x="180" y="${FPOS[i][1] + 78}">${w}</text>`; });
+  TECH.forEach((T, i) => {
+    const [x, y] = FPOS[i], F = FIG[i], lit = S.lit[i], open = isOpen(i);
+    const on = lit ? F.p.length : Math.floor((S.done[i] / NEED) * F.p.length);
+    const cls = ['fig', lit && 'lit', i === now() && 'now', i === S.sel && 'sel'].filter(Boolean).join(' ');
+    h += `<g class="${cls}" data-i="${i}" style="cursor:pointer"><circle class="fig-halo" cx="${x}" cy="${y}" r="${FR * 2}"/>`;
+    F.e.forEach(([a, b]) => {
+      const A = F.p[a], B = F.p[b], key = `${i}-${a}-${b}`, fresh = lit && !drawnLines.has(key);
+      if (lit) drawnLines.add(key);
+      h += `<line class="fig-line${lit ? (fresh && i === justLit ? ' draw' : '') : ' dim'}" x1="${x + A[0] * FR}" y1="${y + A[1] * FR}" x2="${x + B[0] * FR}" y2="${y + B[1] * FR}"/>`;
+    });
+    F.p.forEach((P, k) => { h += `<circle class="fig-pt${k < on ? ' on' : ''}" cx="${x + P[0] * FR}" cy="${y + P[1] * FR}" r="${k < on ? 2.3 : 1.6}"/>`; });
+    h += `<text class="fig-lab" x="${x}" y="${y + FR + 20}" opacity="${open ? 1 : .45}">${T.word}</text>
+      <rect x="${x - FR - 10}" y="${y - FR - 10}" width="${FR * 2 + 20}" height="${FR * 2 + 40}" fill="transparent"/></g>`;
+  });
+  fsvg.innerHTML = h;
+  fsvg.querySelectorAll('.fig').forEach((g) => g.onclick = () => select(+g.dataset.i));
+}
+// the camera glides to the chosen figure
+function frameF() {
+  requestAnimationFrame(frameF);
+  if (view !== 'figures') return;
+  const W = fsvg.clientWidth, H = fsvg.clientHeight, vw = FW, vh = Math.min(FH, vw * H / W * 1.0);
+  const [x, y] = FPOS[S.sel], tx = 0, ty = Math.max(0, Math.min(FH - vh, y - vh * .36));
+  if (!vb) vb = [tx, ty];
+  vb[0] += (tx - vb[0]) * .05; vb[1] += (ty - vb[1]) * .05;
+  fsvg.setAttribute('viewBox', `${vb[0]} ${vb[1]} ${vw} ${vh}`);
+  const sel = fsvg.querySelector('.fig.sel .fig-halo');
+  if (sel) { const b = breath(TECH[S.sel].t, performance.now()); sel.setAttribute('r', FR * (1.5 + b * .9)); }
+}
+requestAnimationFrame(frameF);
+fsvg.addEventListener('wheel', (e) => { e.preventDefault(); const t = performance.now(); if (t < wheelLock) return; wheelLock = t + 500; select(S.sel + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+
+/* ───────── 3 · Pond path: lily pads across the water, the koi waits at yours ───────── */
+const psvg = $('pond');
+const PH = 1000, PPOS = TECH.map((T, i) => [180 + 95 * Math.sin(i * 1.05 + .3), PH - 110 - i * 70]);
+let pvb = null;
+let koi = { x: PPOS[S.sel][0], y: PPOS[S.sel][1] + 30, a: 0 };
+function padPath(x, y, r) { // a round pad with a notch
+  return `M${x} ${y} L${x + r * Math.cos(-.35)} ${y + r * Math.sin(-.35)} A${r} ${r} 0 1 0 ${x + r * Math.cos(.35)} ${y + r * Math.sin(.35)} Z`;
+}
+function drawPond() {
+  let h = `<defs><radialGradient id="water" cx=".5" cy=".9" r="1"><stop offset="0" stop-color="#14403d"/><stop offset=".6" stop-color="#0a2524"/><stop offset="1" stop-color="#051111"/></radialGradient>
+    <radialGradient id="koiglow"><stop offset="0" stop-color="#ffb27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffb27a" stop-opacity="0"/></radialGradient></defs>
+    <rect width="360" height="${PH}" fill="url(#water)"/>`;
+  for (let k = 0; k < 60; k++) h += `<ellipse cx="${(k * 89) % 360}" cy="${(k * 151) % PH}" rx="${8 + (k % 4) * 6}" ry="1" fill="#bfe" opacity=".04"/>`;
+  h += `<g id="rings"></g>`;
+  TECH.forEach((T, i) => {
+    const [x, y] = PPOS[i], lit = S.lit[i], open = isOpen(i), r = 17 + (i % 3) * 2;
+    h += `<g class="pad${open ? '' : ' shut'}${i === S.sel ? ' sel' : ''}" data-i="${i}" style="cursor:pointer">
+      <path d="${padPath(x, y, r)}" fill="${lit ? '#2f6b48' : '#244f3b'}" stroke="#4f8f66" stroke-opacity=".5" stroke-width=".8" transform="rotate(${i * 47} ${x} ${y})"/>
+      <g class="lotus" style="transform: scale(${lit ? 1 : 0})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="${x}" cy="${y - 6}" rx="3.2" ry="7" fill="#f4c6d0" opacity=".9" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="2.6" fill="#ffe9a8"/></g>
+      <text class="pad-lab" x="${x + (x > 180 ? -r - 8 : r + 8)}" y="${y + 4}" text-anchor="${x > 180 ? 'end' : 'start'}">${T.word}</text>
+      <circle cx="${x}" cy="${y}" r="26" fill="transparent"/></g>`;
+  });
+  h += `<g id="koi"><circle r="22" fill="url(#koiglow)"/><path d="M-11 0 C-6 -5 6 -5 10 0 C6 5 -6 5 -11 0 Z" fill="#f08a4b"/><path d="M-10 0 L-17 -5 L-15 0 L-17 5 Z" fill="#f08a4b" opacity=".85"/><circle cx="3" cy="-1.5" r="2" fill="#fff" opacity=".8"/></g>`;
+  psvg.innerHTML = h;
+  psvg.querySelectorAll('.pad').forEach((g) => g.onclick = () => select(+g.dataset.i));
+}
+let lastB = 0, rings = [];
+function frameP(ts) {
+  requestAnimationFrame(frameP);
+  if (view !== 'pond') return;
+  const [px, py] = PPOS[S.sel];
+  const vh = Math.min(PH, 360 * psvg.clientHeight / psvg.clientWidth), ty = Math.max(0, Math.min(PH - vh, py - vh * .36));
+  if (pvb == null) pvb = ty; pvb += (ty - pvb) * .05; psvg.setAttribute('viewBox', `0 ${pvb} 360 ${vh}`);
+  // the koi circles the chosen pad, and swims there when it changes
+  const t = ts / 2600, R = 30, gx = px + Math.cos(t) * R, gy = py + Math.sin(t) * R * .8;
+  const dx = gx - koi.x, dy = gy - koi.y;
+  koi.x += dx * .035; koi.y += dy * .035;
+  if (Math.hypot(dx, dy) > .3) koi.a = Math.atan2(dy, dx);
+  const k = psvg.querySelector('#koi'); if (k) k.setAttribute('transform', `translate(${koi.x} ${koi.y}) rotate(${koi.a * 57.3})`);
+  // a ring spreads from the chosen pad as each breath in starts
+  const b = isOpen(S.sel) ? breath(TECH[S.sel].t, ts) : 0;
+  if (b > 0.02 && lastB <= 0.02) rings.push(ts);
+  lastB = b; rings = rings.filter((r0) => ts - r0 < 4000);
+  const g = psvg.querySelector('#rings');
+  if (g) g.innerHTML = rings.map((r0) => { const f = (ts - r0) / 4000; return `<ellipse cx="${px}" cy="${py}" rx="${20 + f * 90}" ry="${(20 + f * 90) * .8}" fill="none" stroke="#cfe" stroke-opacity="${.35 * (1 - f)}" stroke-width="1"/>`; }).join('');
+}
+requestAnimationFrame(frameP);
+psvg.addEventListener('wheel', (e) => { e.preventDefault(); const t = performance.now(); if (t < wheelLock) return; wheelLock = t + 500; select(S.sel + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+
+card(); redraw();
+</script>
+</body>
+</html>

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hush · program sketches, round 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #eadfcb; --soft: rgba(234,223,203,.75); --faint: rgba(234,223,203,.45); --line: rgba(234,223,203,.2);
+    --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Jost', system-ui, sans-serif; --gc: #9fc7ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060c; color: var(--ink); font: 300 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  .stage { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; overflow: hidden; }
+  .switch { position: absolute; top: 10px; left: 0; right: 0; z-index: 20; display: flex; gap: 6px; justify-content: center; }
+  .switch button { padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; font-size: 12.5px; color: var(--soft); background: rgba(5,6,12,.4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .switch button.on { background: rgba(234,223,203,.16); color: var(--ink); border-color: rgba(234,223,203,.4); }
+  .reset { position: absolute; top: 14px; right: 12px; z-index: 21; font-size: 11px; color: var(--faint); }
+  .hint { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 19; width: max-content; max-width: calc(100% - 32px); padding: 3px 10px; border-radius: 99px; background: rgba(5,6,12,.35);
+    text-align: center; font-size: 11.5px; color: var(--soft); letter-spacing: .03em; pointer-events: none; }
+  .view { position: absolute; inset: 0; display: none; } .view.on { display: block; }
+  canvas, .view > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .toast { position: absolute; top: 34%; left: 0; right: 0; z-index: 18; text-align: center; font: italic 300 30px var(--serif); opacity: 0; transition: opacity .8s; pointer-events: none; text-shadow: 0 0 24px rgba(0,0,0,.9); }
+  .toast.on { opacity: 1; }
+
+  /* the caption over Daylight and Garden: no box, just words over a dark fade */
+  .cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 15; padding: 70px 20px calc(18px + env(safe-area-inset-bottom)); text-align: center;
+    background: linear-gradient(transparent, rgba(3,4,8,.55) 40%, rgba(3,4,8,.8)); pointer-events: none; }
+  .cap > * { pointer-events: auto; }
+  .cap .k { font-size: 10.5px; letter-spacing: .3em; text-transform: uppercase; color: var(--faint); }
+  .cap .w { margin: 0; font: 300 44px/1.05 var(--serif); text-shadow: 0 0 30px rgba(0,0,0,.6); }
+  .cap .n { color: var(--soft); font-size: 13.5px; }
+  .cap .c { margin-top: 2px; font-size: 13px; color: var(--gc); }
+  .cap .dots { display: flex; gap: 7px; justify-content: center; margin: 8px 0 0; height: 7px; }
+  .cap .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(234,223,203,.4); }
+  .cap .dots i.on { background: var(--gc); border-color: var(--gc); }
+  .cap .row { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; }
+  .cap .row button { padding: 10px 18px; border-radius: 99px; font-size: 14px; }
+  .cap .go { background: var(--ink); color: #10121a; font-weight: 400; }
+  .cap .demo { border: 1px dashed var(--line); color: var(--soft); }
+  .cap .arrow { width: 42px; height: 42px; padding: 0 !important; border: 1px solid var(--line); color: var(--soft); font-size: 18px !important; }
+
+  /* 3 · Storybook */
+  #v-book { background: radial-gradient(120% 80% at 50% 30%, #2a1d16 0%, #140d09 60%, #080504 100%); }
+  .shelfwrap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: calc(26px + env(safe-area-inset-bottom)); transition: opacity .6s, transform .6s; }
+  .book.open .shelfwrap { opacity: 0; transform: scale(1.08); pointer-events: none; }
+  .tale-k { text-align: center; font-size: 10.5px; letter-spacing: .3em; text-transform: uppercase; color: var(--faint); }
+  .tale-t { margin: 4px 0 0; text-align: center; font: italic 300 40px/1.05 var(--serif); }
+  .tale-n { text-align: center; color: var(--soft); font-size: 13.5px; }
+  .tale-p { text-align: center; color: var(--gc); font-size: 13px; margin-top: 2px; }
+  .shelf { position: relative; display: flex; gap: 10px; justify-content: center; align-items: flex-end; height: 250px; margin-top: 26px; }
+  .shelf::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: -14px; height: 14px; border-radius: 2px; background: linear-gradient(#5a3a26, #2e1d12); box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+  .spine { position: relative; width: 52px; border-radius: 3px 3px 1px 1px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: inset -6px 0 10px rgba(0,0,0,.35), inset 3px 0 6px rgba(255,255,255,.08), 0 0 0 rgba(0,0,0,0); transition: transform .5s cubic-bezier(.3,.7,.2,1), box-shadow .5s, filter .5s; filter: brightness(.7) saturate(.8); }
+  .spine span { writing-mode: vertical-rl; transform: rotate(180deg); font: 500 17px var(--serif); letter-spacing: .08em; color: #f4e2b8; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+  .spine::before, .spine::after { content: ''; position: absolute; left: 6px; right: 6px; height: 2px; background: rgba(244,226,184,.55); }
+  .spine::before { top: 14px; } .spine::after { bottom: 14px; }
+  .spine.sel { transform: translateY(-22px); filter: none; box-shadow: inset -6px 0 10px rgba(0,0,0,.35), inset 3px 0 6px rgba(255,255,255,.1), 0 0 40px var(--glow); }
+  .openbtn { display: block; margin: 30px auto 0; padding: 10px 22px; border-radius: 99px; background: var(--ink); color: #10121a; font-size: 14px; font-weight: 400; }
+  .pagewrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 76px 16px calc(16px + env(safe-area-inset-bottom)); perspective: 1400px;
+    opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .book.open .pagewrap { opacity: 1; pointer-events: auto; }
+  .page { position: relative; width: 100%; max-width: 380px; height: 100%; max-height: 700px; border-radius: 4px 12px 12px 4px; padding: 22px 24px 18px; color: #2b241d;
+    background: radial-gradient(130% 90% at 30% 20%, #f6eedd 0%, #ecdfc4 70%, #dccba8 100%); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 10px 0 18px -10px rgba(0,0,0,.35);
+    transform-origin: left center; transition: transform .38s ease-in; display: flex; flex-direction: column; }
+  .page.turn { transform: rotateY(-92deg); }
+  .page .top { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase; color: rgba(43,36,29,.55); }
+  .page .top button { letter-spacing: .1em; color: rgba(43,36,29,.65); }
+  .page h2 { margin: 10px 0 0; font: italic 400 30px/1.05 var(--serif); text-align: center; }
+  .page .night { text-align: center; font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: rgba(43,36,29,.55); margin-top: 4px; }
+  .page svg { display: block; width: 100%; height: auto; margin: 12px 0 6px; }
+  .page .text { font: 400 21px/1.38 var(--serif); text-align: center; flex: 1; text-wrap: pretty; }
+  .page .text.blank { color: rgba(43,36,29,.4); font-style: italic; font-size: 17px; }
+  .page .text .ch { opacity: 0; animation: ink .5s ease-out forwards; }
+  @keyframes ink { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+  .page .breath { text-align: center; font-size: 13px; color: rgba(43,36,29,.75); }
+  .page .breath b { font-weight: 500; }
+  .page .pdots { display: flex; gap: 7px; justify-content: center; margin-top: 8px; }
+  .page .pdots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(43,36,29,.45); }
+  .page .pdots i.on { background: #2b241d; }
+  .page .prow { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; }
+  .page .prow button { padding: 9px 16px; border-radius: 99px; font-size: 14px; }
+  .page .pgo { background: #2b241d; color: #f3ead7; }
+  .page .pgo[disabled] { opacity: .25; }
+  .page .pdemo { border: 1px dashed rgba(43,36,29,.4); color: rgba(43,36,29,.7); }
+  .page .parrow { width: 38px; height: 38px; padding: 0 !important; border: 1px solid rgba(43,36,29,.25); color: rgba(43,36,29,.7); font-size: 17px !important; }
+  .page .parrow[disabled] { opacity: .25; }
+  .ill { fill: none; stroke: #2b241d; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <nav class="switch">
+    <button data-v="day" class="on">1 · Daylight</button>
+    <button data-v="garden">2 · Garden</button>
+    <button data-v="book">3 · Storybook</button>
+  </nav>
+  <button class="reset" id="reset">reset</button>
+  <p class="hint" id="hint"></p>
+
+  <section class="view on" id="v-day"><canvas id="day"></canvas></section>
+  <section class="view" id="v-garden"><svg id="garden" viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"></svg></section>
+  <section class="view book" id="v-book"></section>
+
+  <div class="toast" id="toast"></div>
+  <div class="cap" id="cap">
+    <div class="k" id="c-k"></div>
+    <div class="w" id="c-w"></div>
+    <div class="n" id="c-n"></div>
+    <div class="c" id="c-c"></div>
+    <div class="dots" id="c-d"></div>
+    <div class="row" id="c-row"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Programs by goal, round 2 (2026-11-27): three ways that each feel like a different world.
+     Daylight: one sky; drag the sun across it to choose. Your progress changes the weather.
+     Garden: each program is a plant; every step grows it a stage.
+     Storybook: each program is a short tale; every step is a page that writes itself.
+   Progress is made up and kept only in memory. "Finish a session" stands in for a whole
+   session; three of them light a step. Step lengths are left out until they're settled. */
+const ST = {
+  steady: { word: 'Steady', name: 'About six breaths a minute', t: [4,0,6,0] },
+  sigh: { word: 'Sigh', name: 'Cyclic sighing', t: [3,0,6,0], counts: '2 in · 1 more in · 6 out' },
+  recovery: { word: 'Recovery', name: 'Visama Vritti', t: [4,0,8,0] },
+  senses: { word: 'Senses', name: 'Bhramari', t: [4,0,8,0], counts: '4 in · 8 hum' },
+  long: { word: 'Long', name: 'The slowest pace', t: [5,0,8,0] },
+  balance: { word: 'Balance', name: 'Sama Vritti', t: [4,0,4,0] },
+  body: { word: 'Body', name: 'Dirga, three-part', t: [6,0,6,0], counts: '2 belly · 2 ribs · 2 chest · 6 out' },
+  movement: { word: 'Movement', name: 'Ujjayi', t: [5,0,5,0] },
+  concentration: { word: 'Concentration', name: 'Antara Kumbhaka', t: [4,2,4,0] },
+  stillness: { word: 'Stillness', name: 'Bahya Kumbhaka', t: [4,0,4,2] },
+  box: { word: 'Box', name: 'Box breathing', t: [4,4,4,4] },
+};
+const GOALS = [
+  { id: 'calm', name: 'Calm', when: 'For anxious moments', color: '#9fc7ff', steps: ['steady', 'sigh', 'recovery', 'senses', 'long'],
+    tale: 'The Lighthouse', cloth: '#2f4a6b', pages: [
+      'The wind came up at dusk. The keeper lit the lamp, sat down by the window and counted the waves.',
+      'Each wave came in twice, a big one and a small one, then ran a long way out. The keeper breathed the same way.',
+      'The rain thinned. The keeper let each breath out run longer than the one before.',
+      'She hummed an old tune to the lamp, and the glass hummed back.',
+      'By morning the sea lay flat and silver, and the keeper slept.'] },
+  { id: 'ready', name: 'Ready', when: 'Before a talk, an exam or a flight', color: '#ffc985', steps: ['sigh', 'steady', 'recovery', 'balance', 'box'],
+    tale: 'The Bell Ringer', cloth: '#7a4b22', pages: [
+      'Tomorrow the whole town would hear the great bell, and the ringer had never rung it alone.',
+      'That night he climbed the tower, one stair for each breath.',
+      'At the top the rope hung still in the dark. He breathed out twice as long as in.',
+      'In the morning the square filled up below. His breath went in and out as even as the clock.',
+      'At noon he took the rope. Four counts up, four still, four down, four still. The bell rang out over the roofs.'] },
+  { id: 'unwind', name: 'Unwind', when: 'At the end of the day', color: '#f4a9b4', steps: ['balance', 'body', 'movement', 'steady', 'long'],
+    tale: 'The Lantern Boat', cloth: '#6e3346', pages: [
+      'At the end of the day the boatman untied his boat and pushed off from the quay.',
+      'He filled his lungs the way a sail fills: low, then wide, then high.',
+      'The water made a hushing sound against the hull, and so did his breath.',
+      'One by one the lanterns came on along the canal.',
+      'He drifted home slower than the current, and tied up under the stars.'] },
+  { id: 'sleep', name: 'Sleep', when: 'In bed, lights off', color: '#b9a8ff', steps: ['steady', 'recovery', 'body', 'senses', 'long'],
+    tale: 'The Night Train', cloth: '#3a2f6b', pages: [
+      'The night train left the city at ten, and the lit streets slid away behind it.',
+      'Past the last station the snow began. Breathe out long, like the whistle.',
+      'In the sleeping car the blanket was heavy and warm. Belly, ribs, chest.',
+      'The wheels hummed on the rails, and you hummed with them.',
+      'Somewhere in the mountains the train slowed, and everyone aboard was asleep.'] },
+  { id: 'focus', name: 'Focus', when: 'Before you start work', color: '#fff0b8', steps: ['balance', 'steady', 'movement', 'concentration', 'stillness'],
+    tale: 'The Clockmaker', cloth: '#5d5a2a', pages: [
+      'Before the town woke, the clockmaker unlocked her shop and lit one lamp.',
+      'She laid out her tools in a row, one breath for each.',
+      'The ticking of a hundred clocks settled into one sound, and so did her breathing.',
+      'She held still at the top of a breath and set the smallest gear in place.',
+      'When the sun came in through the window, every clock in the shop struck the hour together.'] },
+];
+const NG = GOALS.length, NEED = 3, NS = 5;
+const fresh = () => ({ done: { calm: [3,3,1,0,0], ready: [0,0,0,0,0], unwind: [3,0,0,0,0], sleep: [3,3,3,0,0], focus: [0,0,0,0,0] }, g: 0, inside: false, s: 0 });
+let S = fresh();
+const G = (g = S.g) => GOALS[g];
+const doneOf = (g = S.g) => S.done[GOALS[g].id];
+const cur = (g = S.g) => doneOf(g).findIndex((d) => d < NEED);
+const litStep = (g, k) => doneOf(g)[k] >= NEED;
+const litCount = (g) => doneOf(g).filter((d) => d >= NEED).length;
+const openStep = (g, k) => litStep(g, k) || k === cur(g);
+const step = (g, k) => ST[GOALS[g].steps[k]];
+const growth = (g) => doneOf(g).reduce((a, d) => a + Math.min(d, NEED) / NEED, 0); // 0..5, partial steps count
+const disp = GOALS.map((g, i) => growth(i)); // shown growth, easing toward the real one
+const counts = (T) => T.counts || (() => { const t = T.t, o = [`${t[0]} in`]; if (t[1]) o.push(`${t[1]} hold`); o.push(`${t[2]} out`); if (t[3]) o.push(`${t[3]} hold`); return o.join(' · '); })();
+function breath(t, ms) {
+  const c = (t[0] + t[1] + t[2] + t[3]) * 1000; let x = ms % c; const s = (v) => (1 - Math.cos(Math.PI * v)) / 2;
+  if (x < t[0] * 1000) return s(x / (t[0] * 1000)); x -= t[0] * 1000;
+  if (x < t[1] * 1000) return 1; x -= t[1] * 1000;
+  if (x < t[2] * 1000) return 1 - s(x / (t[2] * 1000)); return 0;
+}
+const curBreath = (ts) => { const k = S.inside ? S.s : Math.max(0, cur()); return openStep(S.g, k) ? breath(step(S.g, k).t, ts) : 0; };
+const hex = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const mix = (a, b, f) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return `rgb(${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * f)).join(',')})`; };
+const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const $ = (id) => document.getElementById(id);
+let view = 'day', flash = { g: -1, k: -1, t: -1e9 };
+const HINTS = {
+  day: { out: 'drag the sun across the sky to choose', in: 'each step changes the weather' },
+  garden: { out: 'swipe along the sill', in: 'each step grows the plant a stage' },
+  book: { out: 'pick a book from the shelf', in: 'each night is a page · swipe to turn' },
+};
+
+/* ───────── state changes ───────── */
+function focusGoal(g) { S.g = (g + NG) % NG; update(); }
+function enter() { S.inside = true; const c = cur(); S.s = c < 0 ? NS - 1 : c; update(); }
+function leave() { S.inside = false; update(); }
+function pick(k) { if (k < 0 || k >= NS || k === S.s) return; S.s = k; update(); }
+function finish() {
+  const g = S.g, k = cur(g); if (k < 0) return;
+  doneOf(g)[k]++;
+  if (doneOf(g)[k] >= NEED) {
+    flash = { g, k, t: performance.now() };
+    toast(view === 'book' ? `Night ${k + 1} is done` : `${step(g, k).word} is done`);
+    const nx = cur(g);
+    setTimeout(() => {
+      if (nx < 0) toast(view === 'book' ? `The end` : `${G(g).name} is complete`);
+      else if (S.g === g && S.inside) { pick(nx); if (view !== 'book') toast(`${step(g, nx).word} opens`); }
+    }, 1900);
+  }
+  update();
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2100); }
+
+function caption() {
+  const g = G(), row = $('c-row');
+  document.documentElement.style.setProperty('--gc', g.color);
+  $('cap').style.display = view === 'book' ? 'none' : '';
+  if (!S.inside) {
+    const lit = litCount(S.g);
+    $('c-k').textContent = 'Choose a program';
+    $('c-w').textContent = g.name;
+    $('c-n').textContent = g.when;
+    $('c-c').textContent = lit === NS ? 'Complete' : lit || doneOf()[0] ? `${lit} of ${NS} steps done` : `${NS} steps`;
+    $('c-d').innerHTML = '';
+    row.innerHTML = `<button class="arrow" data-a="prev" aria-label="Previous">‹</button><button class="go" data-a="enter">${lit || doneOf()[0] ? 'Continue' : 'Start'}</button><button class="arrow" data-a="next" aria-label="Next">›</button>`;
+  } else {
+    const T = step(S.g, S.s), open = openStep(S.g, S.s);
+    $('c-k').textContent = `${g.name} · step ${S.s + 1} of ${NS}`;
+    $('c-w').textContent = T.word;
+    $('c-n').textContent = T.name;
+    $('c-c').textContent = open ? counts(T) : `Opens after ${step(S.g, S.s - 1).word}`;
+    $('c-d').innerHTML = Array.from({ length: NEED }, (_, k) => `<i class="${k < doneOf()[S.s] ? 'on' : ''}"></i>`).join('');
+    row.innerHTML = `<button class="arrow" data-a="back" aria-label="All programs">←</button><button class="go" data-a="begin"${open ? '' : ' disabled'}>Begin</button>${S.s === cur() ? '<button class="demo" data-a="finish">Finish a session</button>' : ''}`;
+  }
+  row.querySelectorAll('button').forEach((b) => b.onclick = () => actions[b.dataset.a]());
+  $('hint').textContent = HINTS[view][S.inside ? 'in' : 'out'];
+}
+const actions = { prev: () => focusGoal(S.g - 1), next: () => focusGoal(S.g + 1), enter, back: leave, begin: () => toast('In the room, this starts the session'), finish };
+function update() { caption(); if (view === 'garden') drawGarden(true); if (view === 'book') drawBook(); }
+$('reset').onclick = () => { S = fresh(); GOALS.forEach((g, i) => disp[i] = growth(i)); update(); };
+document.querySelectorAll('.switch button').forEach((b) => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll('.switch button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + view));
+  update();
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') leave();
+  if (e.key === 'Enter' && !S.inside) enter();
+  if (!S.inside && e.key === 'ArrowLeft') focusGoal(S.g - 1);
+  if (!S.inside && e.key === 'ArrowRight') focusGoal(S.g + 1);
+  if (S.inside && e.key === 'ArrowRight') pick(S.s + 1);
+  if (S.inside && e.key === 'ArrowLeft') pick(S.s - 1);
+});
+// the shown growth eases toward the real one, so each finished session visibly changes the world
+function ease() { for (let i = 0; i < NG; i++) disp[i] += (growth(i) - disp[i]) * .025; }
+
+/* ───────── 1 · Daylight: one sky; drag the sun to choose; progress changes the weather ─────────
+   Along the arc: Ready at dawn (the sun rises with each step), Focus in the morning (the fog
+   lifts off the mountains), Calm at midday in the rain (the rain stops, the clouds part),
+   Unwind at sunset (the sun sinks into the sea), Sleep at night (the stars come out). */
+const ARC = [1, 4, 0, 2, 3]; // goal index at each stop along the arc
+const arcOf = (g) => ARC.indexOf(g);
+const PAL = [ // sky top, horizon, water, land, sun
+  ['#2b2950', '#f3a56c', '#7a5a6a', '#241b2c', '#ffd7a0'],
+  ['#5d8ec4', '#dfe8ee', '#7f9fb3', '#2f403d', '#fff7e6'],
+  ['#4a5868', '#9ba7b2', '#5f6f7c', '#27323a', '#eef1f3'],
+  ['#3a2a58', '#f09a8a', '#8a5f7a', '#251a30', '#ffc59c'],
+  ['#04071a', '#1b2452', '#121a3d', '#090c1c', '#f3ecd4'],
+];
+const cv = $('day'), cx = cv.getContext('2d');
+let arcA = arcOf(S.g), drag = null;
+const R1 = rnd(3);
+const STARS = Array.from({ length: 420 }, () => [R1(), R1() * .62, .3 + R1() * 1.2, R1() * 6.28]);
+const DROPS = Array.from({ length: 260 }, () => [R1(), R1(), .6 + R1() * .6]);
+const CLOUDS = Array.from({ length: 7 }, (_, k) => [k / 6, .1 + R1() * .26, .28 + R1() * .2, R1()]);
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => {
+  if (!drag || S.inside) return;
+  if (Math.abs(e.clientX - drag.x) > 6) drag.moved = true;
+  if (!drag.moved) return;
+  const r = cv.getBoundingClientRect();
+  arcA = Math.max(0, Math.min(4, ((e.clientX - r.left) / r.width - .1) / .8 * 4));
+  const g = ARC[Math.round(arcA)]; if (g !== S.g) { S.g = g; caption(); }
+});
+cv.addEventListener('pointerup', () => { if (drag && !drag.moved && !S.inside) enter(); drag = null; });
+function frameDay(ts) {
+  requestAnimationFrame(frameDay);
+  ease();
+  if (view !== 'day') return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!drag || !drag.moved || S.inside) arcA += (arcOf(S.g) - arcA) * .06;
+  const a = arcA, i0 = Math.min(3, Math.floor(a)), f = a - i0;
+  const col = (j) => mix(PAL[i0][j], PAL[i0 + 1][j], f);
+  const w = (j) => Math.max(0, 1 - Math.abs(a - j)); // how much of each stop's weather shows
+  const P = (j) => disp[ARC[j]] / NS; // that program's progress, 0..1
+  const b = curBreath(ts), hor = H * .56;
+  // sky
+  let g = cx.createLinearGradient(0, 0, 0, hor);
+  g.addColorStop(0, col(0)); g.addColorStop(1, col(1)); cx.fillStyle = g; cx.fillRect(0, 0, W, hor + 1);
+  // stars: a few at dusk, more with each Sleep step
+  const night = w(4) * (.15 + .85 * P(4)) + w(3) * .06;
+  if (night > .01) for (const [x, y, r, ph] of STARS.slice(0, Math.round(STARS.length * Math.min(1, night)))) {
+    cx.fillStyle = `rgba(255,250,235,${Math.min(1, night * 1.5) * (.45 + .45 * Math.sin(ts / 800 + ph))})`;
+    cx.beginPath(); cx.arc(x * W, y * H, r, 0, 7); cx.fill();
+  }
+  // far mountains, clearer as Focus goes on
+  cx.fillStyle = mix(PAL[i0][3], PAL[i0 + 1][3], f); cx.globalAlpha = .55 + w(1) * P(1) * .3;
+  cx.beginPath(); cx.moveTo(0, hor);
+  [[0, .9], [.12, .8], [.25, .86], [.4, .7], [.55, .83], [.68, .74], [.82, .86], [1, .78], [1, 1]].forEach(([x, y]) => cx.lineTo(x * W, hor - (1 - y) * H * .9 * .3 - 4));
+  cx.lineTo(W, hor); cx.closePath(); cx.fill(); cx.globalAlpha = 1;
+  // the sun (or the moon) on its arc
+  let sx = W * (.1 + .8 * a / 4), sy = hor - Math.sin(Math.PI * (.12 + .76 * a / 4)) * H * .36;
+  sy += w(0) * (1 - P(0)) * H * .2;  // Ready: the sun is still below the hills; each step lifts it
+  sy += w(3) * P(3) * H * .13;       // Unwind: each step lowers the sun to the sea
+  const cloud = w(2) * (1 - P(2));   // Calm: the rain clears with each step
+  const moon = Math.max(0, Math.min(1, (a - 3.4) / .5)), sunR = 26 + moon * -4;
+  const glow = cx.createRadialGradient(sx, sy, 0, sx, sy, 150 * (1 + .25 * b));
+  glow.addColorStop(0, hex(PAL[Math.round(a)][4], (.55 - moon * .35) * (1 - cloud * .8))); glow.addColorStop(1, hex(PAL[Math.round(a)][4], 0));
+  cx.fillStyle = glow; cx.fillRect(0, 0, W, hor);
+  cx.save(); cx.beginPath(); cx.rect(0, 0, W, hor); cx.clip();
+  cx.fillStyle = col(4); cx.globalAlpha = 1 - cloud * .85; cx.beginPath(); cx.arc(sx, sy, sunR, 0, 7); cx.fill();
+  if (moon > 0) { // the moon fills out with each Sleep step
+    cx.globalAlpha = moon * (1 - P(4)) * .95; cx.fillStyle = col(0);
+    cx.beginPath(); cx.arc(sx + sunR * (.45 + P(4) * 1.6), sy - 3, sunR * .95, 0, 7); cx.fill();
+  }
+  cx.restore(); cx.globalAlpha = 1;
+  // fog over the mountains, lifting with Focus
+  const fog = w(1) * (1 - P(1));
+  for (let k = 0; k < 4; k++) {
+    const y = hor - H * (.03 + k * .045), x = ((ts / (40000 + k * 9000)) % 1) * W;
+    const fg = cx.createLinearGradient(0, y - 30, 0, y + 30); fg.addColorStop(0, 'rgba(240,244,246,0)'); fg.addColorStop(.5, `rgba(240,244,246,${fog * .6})`); fg.addColorStop(1, 'rgba(240,244,246,0)');
+    cx.fillStyle = fg; cx.fillRect(-W + x, y - 30, W * 3, 60);
+  }
+  // rain clouds, parting with Calm
+  if (cloud > .01) for (const [x, y, r, ph] of CLOUDS) {
+    const cxp = ((x + ts / 120000 * (1 + ph)) % 1.3 - .15) * W, part = (1 - cloud) * (x < .5 ? -1 : 1) * W * .4;
+    const cg = cx.createRadialGradient(cxp + part, y * H, 0, cxp + part, y * H, r * W);
+    cg.addColorStop(0, `rgba(70,80,92,${cloud * .85})`); cg.addColorStop(1, 'rgba(70,80,92,0)');
+    cx.fillStyle = cg; cx.fillRect(0, 0, W, hor);
+  }
+  // the sea
+  g = cx.createLinearGradient(0, hor, 0, H); g.addColorStop(0, col(2)); g.addColorStop(1, mix(PAL[i0][3], PAL[i0 + 1][3], f));
+  cx.fillStyle = g; cx.fillRect(0, hor, W, H - hor);
+  // the light's path on the water, breathing
+  for (let k = 0; k < 26; k++) {
+    const y = hor + 4 + k * k * .55, ww = (10 + k * 3) * (1 + .3 * b) * (1 + .3 * Math.sin(ts / 600 + k)), al = (1 - k / 26) * .5 * (1 - cloud * .8) * (sy < hor + 10 ? 1 : 0);
+    cx.fillStyle = hex(PAL[Math.round(a)][4], al); cx.fillRect(sx - ww / 2 + Math.sin(ts / 900 + k * 1.7) * 6, y, ww, 1.6);
+  }
+  // the near shore
+  cx.fillStyle = mix(PAL[i0][3], PAL[i0 + 1][3], f);
+  cx.beginPath(); cx.moveTo(0, H * .74);
+  for (let x = 0; x <= 1.001; x += .05) cx.lineTo(x * W, H * (.74 - .04 * Math.sin(x * 3.2 + .6) - .02 * Math.sin(x * 9)));
+  cx.lineTo(W, H); cx.lineTo(0, H); cx.closePath(); cx.fill();
+  // rain
+  if (cloud > .01) {
+    cx.strokeStyle = `rgba(210,220,230,${.35 * cloud})`; cx.lineWidth = 1; cx.beginPath();
+    for (const [x, y, s] of DROPS.slice(0, Math.round(DROPS.length * cloud))) {
+      const yy = ((y + ts / 900 * s) % 1) * H, xx = x * W - yy * .08;
+      cx.moveTo(xx, yy); cx.lineTo(xx - 2, yy + 12 * s);
+    }
+    cx.stroke();
+  }
+  // the stops along the arc, named, while choosing
+  if (!S.inside) {
+    for (let j = 0; j < 5; j++) {
+      const x = W * (.1 + .8 * j / 4), y = hor - Math.sin(Math.PI * (.12 + .76 * j / 4)) * H * .36, near = w(j);
+      cx.fillStyle = `rgba(255,248,235,${.25 + near * .5})`; cx.beginPath(); cx.arc(x, y + 44, 2, 0, 7); cx.fill();
+      cx.font = `italic 300 ${15 + near * 4}px Cormorant Garamond, serif`; cx.textAlign = 'center';
+      cx.fillStyle = `rgba(255,248,235,${.35 + near * .55})`; cx.fillText(GOALS[ARC[j]].name, x, y + 64);
+    }
+  }
+}
+requestAnimationFrame(frameDay);
+
+/* ───────── 2 · Garden: a plant for each program, on a sill at night; each step grows it ───────── */
+const gsv = $('garden');
+const SHELF = 470;
+let gcam = S.g, gzoom = 1, lastG = [], drops = [];
+const R2 = rnd(17);
+const GSTARS = Array.from({ length: 70 }, () => [40 + R2() * 280, 90 + R2() * 210, .4 + R2(), R2()]);
+// Each plant is drawn upward from the top of its pot at (0,0), at growth n (0..5).
+const PLANTS = [
+  (n) => { // Calm: a lotus in a bowl; pads, then a bud, then the flower
+    let h = `<path d="M-40 -2 Q-36 26 0 28 Q36 26 40 -2 Z" fill="#3d4a55"/><ellipse cx="0" cy="-2" rx="40" ry="7" fill="#1f3b47"/>`;
+    [[-16, -2, 11], [15, 0, 9], [2, -5, 8]].forEach(([x, y, r], k) => { const s = Math.max(0, Math.min(1, n - k)); if (s > 0) h += `<ellipse cx="${x}" cy="${y}" rx="${r * s}" ry="${r * s * .38}" fill="#3f7a52"/>`; });
+    if (n > 3) { const t = Math.min(1, n - 3), top = -6 - t * 34; h += `<path d="M2 -4 Q4 ${top / 2} 2 ${top}" stroke="#4f7d4a" stroke-width="2" fill="none"/>`;
+      const o = Math.max(0, n - 4); for (let k = 0; k < 7; k++) { const ang = (k - 3) * (.18 + o * .25); h += `<ellipse cx="2" cy="${top - 9}" rx="${4 + o * 2}" ry="${10 + o * 3}" fill="${k % 2 ? '#f6c9d4' : '#f1b3c3'}" transform="rotate(${ang * 57} 2 ${top})"/>`; }
+      if (o > .3) h += `<circle cx="2" cy="${top - 4}" r="${3 * o}" fill="#ffe29a"/>`; }
+    return h;
+  },
+  (n) => { // Ready: a sunflower; stem, leaves, a bud, then the face opens
+    const hgt = 22 + n * 30, top = -hgt; let h = `<path d="M0 0 Q6 ${top / 2} 0 ${top}" stroke="#5e8a46" stroke-width="3.2" fill="none"/>`;
+    [[.35, 1], [.6, -1], [.8, 1]].forEach(([p, sd], k) => { if (n > k + .6) h += `<path d="M${sd * 2} ${top * p} q${sd * 16} -10 ${sd * 26} 2 q${-sd * 12} 8 ${-sd * 26} -2Z" fill="#6c9a4f"/>`; });
+    if (n > 3) { const o = Math.max(0, n - 4); if (o > 0) for (let k = 0; k < 16; k++) h += `<ellipse cx="0" cy="${top - 6 - o * 9}" rx="3.2" ry="${4 + o * 9}" fill="#f2c14e" transform="rotate(${k * 22.5} 0 ${top})"/>`;
+      h += `<circle cx="0" cy="${top}" r="${5 + Math.min(1, n - 3) * 4 + o * 6}" fill="${o > 0 ? '#6b4a2b' : '#7aa05a'}"/>`; }
+    return h;
+  },
+  (n) => { // Unwind: lavender; stalks lengthen, purple buds climb them
+    let h = '';
+    for (let k = 0; k < 7; k++) { const ang = (k - 3) * .13, len = 14 + n * 24, x2 = Math.sin(ang) * len, y2 = -Math.cos(ang) * len;
+      h += `<line x1="${(k - 3) * 2}" y1="0" x2="${x2}" y2="${y2}" stroke="#6f8f63" stroke-width="1.6"/>`;
+      const buds = Math.max(0, Math.floor((n - 1.2) * 3)); for (let j = 0; j < buds; j++) { const t = 1 - j * .07; h += `<ellipse cx="${x2 * t}" cy="${y2 * t}" rx="2.6" ry="4" fill="${j % 2 ? '#9b86d6' : '#8a74c8'}" transform="rotate(${ang * 57} ${x2 * t} ${y2 * t})"/>`; } }
+    return h;
+  },
+  (n) => { // Sleep: a moonflower climbing a stake; it opens white at the top
+    const hgt = n * 34; let h = `<line x1="8" y1="2" x2="8" y2="-178" stroke="#6b5240" stroke-width="2.4"/>`;
+    let d = 'M0 0'; for (let y = 0; y <= hgt; y += 4) d += ` L${8 + Math.sin(y / 11) * 9} ${-y}`;
+    h += `<path d="${d}" stroke="#5e8a5c" stroke-width="2" fill="none"/>`;
+    for (let y = 20; y < hgt; y += 26) { const x = 8 + Math.sin(y / 11) * 9, sd = Math.sin(y / 11) > 0 ? 1 : -1; h += `<path d="M${x} ${-y} c${sd * 6} -10 ${sd * 20} -6 ${sd * 16} 4 c${-sd * 3} 6 ${-sd * 12} 4 ${-sd * 16} -4Z" fill="#6d9a62"/>`; }
+    if (n > 4) { const o = n - 4, x = 8 + Math.sin(hgt / 11) * 9; h += `<circle cx="${x}" cy="${-hgt - 6}" r="${30 * o}" fill="url(#moonglow)"/><circle cx="${x}" cy="${-hgt - 6}" r="${14 * o}" fill="#fbf7ec"/><path d="M${x} ${-hgt - 6 - 8 * o} L${x + 3 * o} ${-hgt - 6} L${x} ${-hgt - 6 + 8 * o} L${x - 3 * o} ${-hgt - 6}Z" fill="#e8eccf"/>`; }
+    else if (n > 3) { const x = 8 + Math.sin(hgt / 11) * 9; h += `<ellipse cx="${x}" cy="${-hgt - 6}" rx="3" ry="${6 + (n - 3) * 4}" fill="#e9e4d0"/>`; }
+    return h;
+  },
+  (n) => { // Focus: bamboo; one segment and a pair of leaves per step
+    let h = ''; const seg = 32;
+    for (let k = 0; k < Math.ceil(n); k++) { const t = Math.min(1, n - k), y = -(k * seg), hh = seg * t;
+      h += `<rect x="-4" y="${y - hh}" width="8" height="${hh}" rx="2" fill="${k % 2 ? '#86ad6f' : '#7ba366'}"/>`;
+      if (t === 1) { h += `<rect x="-5" y="${y - seg - 1}" width="10" height="2.4" rx="1" fill="#5f8550"/>`;
+        const sd = k % 2 ? 1 : -1; h += `<path d="M${sd * 4} ${y - seg + 2} q${sd * 18} -4 ${sd * 30} 8 q${-sd * 16} 0 ${-sd * 30} -8Z" fill="#8fbf74"/>`; } }
+    return h;
+  },
+];
+function pot(i) { return i === 0 ? '' : `<rect x="-27" y="-4" width="54" height="8" rx="2" fill="#9c6a50"/><path d="M-24 4 L24 4 L19 44 L-19 44 Z" fill="#875841"/><path d="M-24 4 L24 4 L23 10 L-23 10Z" fill="#000" opacity=".15"/>`; }
+function drawGarden(full) {
+  if (full || !gsv.firstChild) {
+    let h = `<defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16201b"/><stop offset="1" stop-color="#0b100d"/></linearGradient>
+      <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070b1f"/><stop offset="1" stop-color="#1d2a4f"/></linearGradient>
+      <radialGradient id="moonglow"><stop offset="0" stop-color="#fffbe8" stop-opacity=".55"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>
+      ${GOALS.map((g, i) => `<radialGradient id="pg${i}"><stop offset="0" stop-color="${g.color}" stop-opacity=".4"/><stop offset="1" stop-color="${g.color}" stop-opacity="0"/></radialGradient>`).join('')}</defs>
+      <rect width="360" height="780" fill="url(#wall)"/>
+      <rect x="30" y="80" width="300" height="230" rx="4" fill="url(#night)"/>
+      ${GSTARS.map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${.2 + o * .5}"/>`).join('')}
+      <circle cx="268" cy="140" r="16" fill="#f3ecd4"/><circle cx="268" cy="140" r="44" fill="url(#moonglow)"/>
+      <path d="M30 195 H330 M180 80 V310" stroke="#0e1511" stroke-width="7"/><rect x="30" y="80" width="300" height="230" rx="4" fill="none" stroke="#0e1511" stroke-width="10"/>
+      <g id="scene">${GOALS.map((g, i) => `<g id="gp${i}"><circle class="pglow" cx="0" cy="-70" r="90" fill="url(#pg${i})"/><g class="plant"></g>${pot(i)}
+        <text x="0" y="${i === 0 ? 70 : 82}" text-anchor="middle" font-family="Cormorant Garamond, serif" font-style="italic" font-size="19" fill="#eadfcb" class="pname">${g.name}</text></g>`).join('')}
+      <rect x="-400" y="${SHELF}" width="1200" height="16" fill="#4b3324"/><rect x="-400" y="${SHELF + 16}" width="1200" height="240" fill="#100b08"/></g>
+      <g id="drops"></g>`;
+    gsv.innerHTML = h; lastG = [];
+    // the pots sit on the shelf: move them to sit on top of it
+    gsv.querySelector('#scene').append(...[...gsv.querySelectorAll('#scene > g[id^=gp]')]);
+  }
+}
+let gdrag = null;
+gsv.addEventListener('pointerdown', (e) => { gdrag = [e.clientX, e.clientY]; });
+gsv.addEventListener('pointerup', (e) => {
+  if (!gdrag) return; const dx = e.clientX - gdrag[0], dy = e.clientY - gdrag[1]; gdrag = null;
+  if (Math.hypot(dx, dy) < 10) {
+    if (S.inside) return;
+    const r = gsv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 360, i = Math.round(gcam + (x - 180) / 140);
+    if (i === S.g) enter(); else if (i >= 0 && i < NG) focusGoal(i);
+  } else if (!S.inside && Math.abs(dx) > 35) focusGoal(Math.max(0, Math.min(NG - 1, S.g + (dx < 0 ? 1 : -1))));
+});
+function frameGarden(ts) {
+  requestAnimationFrame(frameGarden);
+  if (view !== 'garden') return;
+  drawGarden(false);
+  gcam += (S.g - gcam) * .07; gzoom += ((S.inside ? 1.75 : 1) - gzoom) * .06;
+  const b = curBreath(ts);
+  GOALS.forEach((g, i) => {
+    const el = $(`gp${i}`); if (!el) return;
+    const sel = i === S.g, s = sel ? 1.3 : .8, x = 180 + (i - gcam) * 140, y = SHELF - (i === 0 ? 26 : 44) * s;
+    el.setAttribute('transform', `translate(${x} ${y}) scale(${s})`);
+    el.style.opacity = S.inside && !sel ? .15 : sel ? 1 : .7;
+    const n = Math.round(disp[i] * 200) / 200;
+    if (lastG[i] !== n) { el.querySelector('.plant').innerHTML = PLANTS[i](n); lastG[i] = n; }
+    const sway = sel ? Math.sin(ts / 2400) * 1.2 + b * 1.5 : Math.sin(ts / 3000 + i) * .8;
+    el.querySelector('.plant').setAttribute('transform', `rotate(${sway}) scale(1 ${1 + (sel ? b * .03 : 0)})`);
+    const gl = el.querySelector('.pglow'); gl.setAttribute('r', sel ? 80 + b * 50 : 60); gl.setAttribute('cy', -40 - disp[i] * 18);
+    el.querySelector('.pname').style.opacity = S.inside || sel ? 0 : .55;
+  });
+  // zoom in on the chosen plant
+  const yb = SHELF + (gzoom - 1) / .75 * (545 - SHELF); // the shelf under the chosen plant moves down as it zooms in
+  $('scene').setAttribute('transform', `translate(180 ${yb}) scale(${gzoom}) translate(-180 ${-SHELF})`);
+  // water drops after a session
+  if (flash.t > ts - 1500 && !drops.length && flash.g === S.g) drops = Array.from({ length: 16 }, () => [150 + Math.random() * 60, -Math.random() * 120, 1 + Math.random()]);
+  if (flash.t < ts - 1600) drops = [];
+  $('drops').innerHTML = drops.map(([x, y0, sp]) => { const y = y0 + (ts - flash.t) * .45 * sp; return y < 520 ? `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="4" fill="#bfe3ff" opacity=".8"/>` : ''; }).join('');
+}
+requestAnimationFrame(frameGarden);
+
+/* ───────── 3 · Storybook: each program is a short tale; each step is a night, a page ───────── */
+const bk = $('v-book');
+let shownPage = null, inkFor = null;
+// a small ink drawing for each tale, changing with how far you are (lit = pages done)
+const ILL = [
+  (lit) => { let h = `<path class="ill" d="M120 150 L132 62 L152 62 L164 150 Z"/><path class="ill" d="M128 62 h28 v-14 h-28 z M134 48 l8 -10 l8 10"/>`;
+    h += `<path d="M156 55 L300 ${30 - lit * 4} L300 ${80 + lit * 4} Z" fill="#e2b04a" opacity="${.12 + lit * .1}"/>`;
+    for (let k = 0; k < 3; k++) { const amp = (5 - lit) * 1.6 + .6; let d = `M0 ${130 + k * 12}`; for (let x = 0; x <= 300; x += 15) d += ` Q${x + 7.5} ${130 + k * 12 - amp} ${x + 15} ${130 + k * 12}`; h += `<path class="ill" d="${d}" opacity="${.7 - k * .15}"/>`; }
+    return h; },
+  (lit) => { let h = `<path class="ill" d="M118 160 V50 L150 24 L182 50 V160"/><path class="ill" d="M134 86 q16 -26 32 0 v8 h-32 z"/><circle class="ill" cx="150" cy="98" r="3"/><path class="ill" d="M0 160 H300 M40 160 v-26 h30 v26 M220 160 v-34 h40 v34"/>`;
+    for (let k = 0; k < lit; k++) { const x = 60 + k * 44, y = 40 + (k % 2) * 16; h += `<path class="ill" d="M${x - 6} ${y} q6 -5 6 0 q0 -5 6 0"/>`; }
+    return h; },
+  (lit) => { let h = `<path class="ill" d="M0 120 H300 M0 150 H300"/><path class="ill" d="M110 120 q40 16 80 0 l-8 -10 h-64 z M150 110 V70 l22 34"/>`;
+    for (let k = 0; k < 5; k++) { const x = 30 + k * 60; h += `<path class="ill" d="M${x} 120 V60 h10"/><rect x="${x + 6}" y="60" width="8" height="12" rx="2" fill="${k < lit ? '#e2b04a' : 'none'}" stroke="#2b241d" stroke-width="1.2"/>`; if (k < lit) h += `<circle cx="${x + 10}" cy="66" r="14" fill="#e2b04a" opacity=".18"/><path d="M${x + 6} 128 h8" stroke="#e2b04a" stroke-width="2" opacity=".6"/>`; }
+    return h; },
+  (lit) => { let h = `<path class="ill" d="M0 140 Q60 110 120 128 T240 118 T300 124"/><path class="ill" d="M30 150 h220 M40 150 v-24 h60 v24 M106 150 v-24 h60 v24 M172 150 v-24 h60 v24 M232 150 v-30 h26 l10 14 v16"/>`;
+    for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) h += `<rect x="${46 + c * 66 + k * 17}" y="131" width="10" height="8" fill="${(c * 3 + k) < lit * 2 ? '#e2b04a' : 'none'}" stroke="#2b241d" stroke-width="1"/>`;
+    const r = rnd(5); for (let k = 0; k < lit * 7; k++) h += `<circle cx="${r() * 300}" cy="${8 + r() * 80}" r="${.8 + r()}" fill="#2b241d" opacity=".6"/>`;
+    h += `<circle class="ill" cx="250" cy="34" r="14"/>`; return h; },
+  (lit) => { let h = `<circle class="ill" cx="150" cy="86" r="62"/><circle class="ill" cx="150" cy="86" r="56" opacity=".5"/>`;
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; h += `<line class="ill" x1="${150 + Math.sin(a) * 50}" y1="${86 - Math.cos(a) * 50}" x2="${150 + Math.sin(a) * 56}" y2="${86 - Math.cos(a) * 56}"/>`; }
+    const ha = lit / 5 * Math.PI * 2; h += `<line class="ill" x1="150" y1="86" x2="${150 + Math.sin(ha) * 30}" y2="${86 - Math.cos(ha) * 30}" stroke-width="2"/><line class="ill" x1="150" y1="86" x2="150" y2="44"/>`;
+    for (let k = 0; k < lit; k++) { const x = k % 2 ? 262 : 38, y = 30 + k * 26; h += `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="#2b241d" stroke-width="1.2" stroke-dasharray="2.5 2"/><circle cx="${x}" cy="${y}" r="3" fill="#2b241d"/>`; }
+    return h; },
+];
+function drawBook() {
+  const g = G();
+  bk.classList.toggle('open', S.inside);
+  if (!bk.querySelector('.shelfwrap')) bk.innerHTML = `<div class="shelfwrap"></div><div class="pagewrap"><div class="page"></div></div>`;
+  // the shelf
+  const lit = litCount(S.g);
+  bk.querySelector('.shelfwrap').innerHTML = `
+    <div class="tale-k">${g.name} · ${g.when}</div>
+    <div class="tale-t">${g.tale}</div>
+    <div class="tale-p">${lit === NS ? 'Read to the end' : lit || doneOf()[0] ? `${lit} of ${NS} nights read` : 'A tale in five nights'}</div>
+    <div class="shelf">${GOALS.map((x, i) => `<div class="spine${i === S.g ? ' sel' : ''}" data-i="${i}" style="height:${[214, 236, 200, 228, 206][i]}px;background:linear-gradient(90deg, ${x.cloth}, ${mix(x.cloth, '#000000', .25)});--glow:${hex(x.color, .45)}"><span>${x.tale}</span></div>`).join('')}</div>
+    <button class="openbtn" data-a="open">${lit || doneOf()[0] ? 'Go on reading' : 'Open'}</button>`;
+  bk.querySelectorAll('.spine').forEach((el) => el.onclick = () => { const i = +el.dataset.i; if (i === S.g) enter(); else focusGoal(i); });
+  bk.querySelector('[data-a=open]').onclick = enter;
+  if (!S.inside) { shownPage = null; return; }
+  // the page; turning to a different one flips it
+  const key = `${S.g}-${S.s}`, page = bk.querySelector('.page');
+  const render = () => {
+    const T = step(S.g, S.s), open = openStep(S.g, S.s), text = g.pages[S.s], ink = inkFor === key;
+    page.innerHTML = `<div class="top"><button data-a="shelf">← Shelf</button><span>${g.name}</span></div>
+      <h2>${g.tale}</h2><div class="night">Night ${S.s + 1} of ${NS}</div>
+      <svg viewBox="0 0 300 170" style="opacity:${open ? 1 : .35}">${ILL[S.g](litCount(S.g))}</svg>
+      <div class="text${open ? '' : ' blank'}">${open ? (ink ? [...text].map((c, i) => `<span class="ch" style="animation-delay:${i * 22}ms">${c}</span>`).join('') : text) : `This page fills in after night ${S.s}.`}</div>
+      <div class="breath">${open ? `<b>${T.word}</b> · ${counts(T)}` : '&nbsp;'}</div>
+      <div class="pdots">${Array.from({ length: NEED }, (_, k) => `<i class="${k < doneOf()[S.s] ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="prow"><button class="parrow" data-a="pprev"${S.s ? '' : ' disabled'}>‹</button><button class="pgo" data-a="begin"${open ? '' : ' disabled'}>Begin</button>
+        ${S.s === cur() ? '<button class="pdemo" data-a="finish">Finish a session</button>' : ''}<button class="parrow" data-a="pnext"${S.s < NS - 1 ? '' : ' disabled'}>›</button></div>`;
+    if (ink) inkFor = null;
+    page.querySelectorAll('[data-a]').forEach((el) => el.onclick = () => ({ shelf: leave, pprev: () => pick(S.s - 1), pnext: () => pick(S.s + 1), begin: actions.begin, finish })[el.dataset.a]());
+  };
+  if (shownPage && shownPage !== key && shownPage.split('-')[0] === String(S.g)) {
+    page.classList.add('turn'); setTimeout(() => { render(); page.classList.remove('turn'); }, 380);
+  } else render();
+  shownPage = key;
+}
+// a page that has just opened writes itself in
+const _finish = finish;
+finish = function () { const g = S.g, k = cur(g); _finish(); if (k >= 0 && litStep(g, k) && k + 1 < NS) inkFor = `${g}-${k + 1}`; };
+actions.finish = finish;
+let bdrag = null;
+bk.addEventListener('pointerdown', (e) => { bdrag = [e.clientX, e.clientY]; });
+bk.addEventListener('pointerup', (e) => {
+  if (!bdrag) return; const dx = e.clientX - bdrag[0]; bdrag = null;
+  if (Math.abs(dx) < 40) return;
+  if (S.inside) pick(S.s + (dx < 0 ? 1 : -1)); else focusGoal(Math.max(0, Math.min(NG - 1, S.g + (dx < 0 ? 1 : -1))));
+});
+
+update();
+</script>
+</body>
+</html>

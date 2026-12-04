@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hush · program sketches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #eadfcb; --soft: rgba(234,223,203,.72); --faint: rgba(234,223,203,.42); --line: rgba(234,223,203,.16);
+    --serif: 'Cormorant Garamond', Georgia, serif; --sans: 'Jost', system-ui, sans-serif; --gc: #9fc7ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060c; color: var(--ink); font: 300 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  .stage { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; overflow: hidden; }
+  .switch { position: absolute; top: 10px; left: 0; right: 0; z-index: 9; display: flex; gap: 6px; justify-content: center; }
+  .switch button { padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; font-size: 12.5px; color: var(--soft); background: rgba(5,6,12,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .switch button.on { background: rgba(234,223,203,.14); color: var(--ink); border-color: rgba(234,223,203,.35); }
+  .view { position: absolute; inset: 0; display: none; } .view.on { display: block; }
+  canvas, .view svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hint { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 3px 10px; border-radius: 99px; background: rgba(5,6,12,.35); z-index: 7; text-align: center; font-size: 11.5px; color: var(--faint); letter-spacing: .04em; pointer-events: none; text-shadow: 0 0 8px #000; }
+  .reset { position: absolute; top: 14px; right: 12px; z-index: 10; font-size: 11px; color: var(--faint); }
+  .toast { position: absolute; top: 40%; left: 0; right: 0; z-index: 10; text-align: center; font: italic 300 28px var(--serif); opacity: 0; transition: opacity .8s; pointer-events: none; text-shadow: 0 0 22px rgba(0,0,0,.9); }
+  .toast.on { opacity: 1; }
+
+  /* the card at the bottom, shared by all three */
+  .card { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 8; padding: 15px 16px 13px; border-radius: 22px;
+    background: rgba(10,12,22,.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(234,223,203,.1); text-align: center; }
+  .card .k { font-size: 10.5px; letter-spacing: .3em; text-transform: uppercase; color: var(--faint); }
+  .card .w { margin: 2px 0 0; font: 300 38px/1.05 var(--serif); }
+  .card .n { color: var(--soft); font-size: 13px; }
+  .card .c { margin-top: 2px; font-size: 13px; color: var(--gc); }
+  .card .story { margin: 7px auto 0; max-width: 34ch; color: var(--faint); font: italic 300 16px/1.3 var(--serif); text-wrap: balance; min-height: 2.6em; }
+  .card .dots { display: flex; gap: 7px; justify-content: center; margin: 8px 0 0; height: 7px; }
+  .card .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(234,223,203,.35); }
+  .card .dots i.on { background: var(--gc); border-color: var(--gc); }
+  .card .row { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 11px; }
+  .card .row button { padding: 10px 18px; border-radius: 99px; font-size: 14px; }
+  .card .go { background: var(--ink); color: #10121a; font-weight: 400; }
+  .card .go[disabled] { opacity: .3; cursor: default; }
+  .card .demo { border: 1px dashed var(--line); color: var(--faint); }
+  .card .arrow { width: 42px; height: 42px; padding: 0 !important; border: 1px solid var(--line); color: var(--soft); font-size: 18px !important; }
+
+  /* 1 · Sky */
+  .g-name { font: italic 300 50px var(--serif); text-anchor: middle; transition: opacity .8s; }
+  .s-lab { font: italic 300 25px var(--serif); fill: var(--soft); transition: opacity .8s; }
+  .s-lab.sel { fill: var(--ink); }
+  .edge { stroke-width: 2.4; fill: none; stroke-linecap: round; }
+  .edge.dim { stroke: rgba(234,223,203,.1); stroke-dasharray: 3 9; }
+  .edge.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .fade { transition: opacity .8s; }
+
+  /* 2 · Places */
+  .places { position: absolute; inset: 0; transition: transform .8s cubic-bezier(.3,.7,.2,1); }
+  .places svg { position: absolute; top: 0; height: 100%; width: 100%; }
+  .wlab { font: italic 300 13px var(--serif); fill: #fff6e6; opacity: 0; transition: opacity .8s; paint-order: stroke; stroke: rgba(0,0,0,.18); stroke-width: 2px; }
+  .inside .wlab { opacity: .85; }
+  .ptitle { font: italic 300 46px var(--serif); text-anchor: middle; fill: #fff6e6; transition: opacity .8s; }
+  .inside .ptitle { opacity: 0; }
+  .mist { animation: drift 26s ease-in-out infinite alternate; }
+  .mist.b { animation-duration: 34s; animation-direction: alternate-reverse; }
+  @keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+  .wave { animation: wave 7s ease-in-out infinite; }
+  @keyframes wave { 0%,100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+  .fly { animation: fly 5s ease-in-out infinite; }
+  @keyframes fly { 0%,100% { opacity: .15; } 50% { opacity: .9; } }
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flick 2.4s ease-in-out infinite; }
+  @keyframes flick { 0%,100% { transform: scale(1, 1); } 40% { transform: scale(.92, 1.08); } 70% { transform: scale(1.05, .95); } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <nav class="switch">
+    <button data-v="sky" class="on">1 · Sky</button>
+    <button data-v="places">2 · Places</button>
+    <button data-v="cross">3 · Crossroads</button>
+  </nav>
+  <button class="reset" id="reset">reset</button>
+  <p class="hint" id="hint"></p>
+
+  <section class="view on" id="v-sky"><svg id="sky"></svg></section>
+  <section class="view" id="v-places"><div class="places" id="places"></div></section>
+  <section class="view" id="v-cross"><canvas id="cv"></canvas></section>
+
+  <div class="toast" id="toast"></div>
+  <div class="card" id="card">
+    <div class="k" id="c-k"></div>
+    <div class="w" id="c-w"></div>
+    <div class="n" id="c-n"></div>
+    <div class="c" id="c-c"></div>
+    <p class="story" id="c-s"></p>
+    <div class="dots" id="c-d"></div>
+    <div class="row" id="c-row"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Programs by goal, three ways to choose one and go through it (sketch, 2026-11-27).
+   Progress is made up and kept only in memory. "Finish a session" stands in for a whole
+   session; three of them light a step. Step lengths are left out until they're settled. */
+const ST = {
+  steady: { word: 'Steady', name: 'About six breaths a minute', t: [4,0,6,0], line: 'Four in, six out.' },
+  sigh: { word: 'Sigh', name: 'Cyclic sighing', t: [3,0,6,0], counts: '2 in · 1 more in · 6 out', line: 'Two breaths in through the nose, the second a short top-up, then a long breath out through the mouth.' },
+  recovery: { word: 'Recovery', name: 'Visama Vritti', t: [4,0,8,0], line: 'Twice as long out as in.' },
+  senses: { word: 'Senses', name: 'Bhramari', t: [4,0,8,0], counts: '4 in · 8 hum', line: 'Breathe in, then hum on the long breath out.' },
+  long: { word: 'Long', name: 'The slowest pace', t: [5,0,8,0], line: 'Five in, eight out.' },
+  balance: { word: 'Balance', name: 'Sama Vritti', t: [4,0,4,0], line: 'In and out the same length.' },
+  body: { word: 'Body', name: 'Dirga, three-part', t: [6,0,6,0], counts: '2 belly · 2 ribs · 2 chest · 6 out', line: 'Fill the belly, then the ribs, then the chest. One smooth breath out.' },
+  movement: { word: 'Movement', name: 'Ujjayi', t: [5,0,5,0], line: 'Narrow the throat a little so the breath makes a sound like the sea.' },
+  concentration: { word: 'Concentration', name: 'Antara Kumbhaka', t: [4,2,4,0], line: 'A short pause at the top of each breath.' },
+  stillness: { word: 'Stillness', name: 'Bahya Kumbhaka', t: [4,0,4,2], line: 'A short pause when the breath is out.' },
+  box: { word: 'Box', name: 'Box breathing', t: [4,4,4,4], line: 'In, hold, out, hold. Four counts each.' },
+};
+const GOALS = [
+  { id: 'calm', name: 'Calm', when: 'For anxious moments', about: 'Slow breaths with a long breath out. No holds, nothing fast.', color: '#9fc7ff', steps: ['steady', 'sigh', 'recovery', 'senses', 'long'] },
+  { id: 'ready', name: 'Ready', when: 'Before a talk, an exam or a flight', about: 'A few minutes to settle the nerves before something big.', color: '#ffc985', steps: ['sigh', 'steady', 'recovery', 'balance', 'box'] },
+  { id: 'unwind', name: 'Unwind', when: 'At the end of the day', about: 'The breath slows a little more with each step.', color: '#f4a9b4', steps: ['balance', 'body', 'movement', 'steady', 'long'] },
+  { id: 'sleep', name: 'Sleep', when: 'In bed, lights off', about: 'Long breaths out. It ends without a bell.', color: '#b9a8ff', steps: ['steady', 'recovery', 'body', 'senses', 'long'] },
+  { id: 'focus', name: 'Focus', when: 'Before you start work', about: 'Even breaths and short pauses, to begin with a clear head.', color: '#fff0b8', steps: ['balance', 'steady', 'movement', 'concentration', 'stillness'] },
+];
+const NG = GOALS.length, NEED = 3;
+const fresh = () => ({ done: { calm: [3,3,1,0,0], ready: [0,0,0,0,0], unwind: [3,0,0,0,0], sleep: [0,0,0,0,0], focus: [0,0,0,0,0] }, g: 0, inside: false, s: 0 });
+let S = fresh();
+const G = (g = S.g) => GOALS[g];
+const doneOf = (g = S.g) => S.done[GOALS[g].id];
+const cur = (g = S.g) => doneOf(g).findIndex((d) => d < NEED);
+const litStep = (g, k) => doneOf(g)[k] >= NEED;
+const openStep = (g, k) => litStep(g, k) || k === cur(g);
+const step = (g, k) => ST[GOALS[g].steps[k]];
+const counts = (T) => T.counts || (() => { const t = T.t, o = [`${t[0]} in`]; if (t[1]) o.push(`${t[1]} hold`); o.push(`${t[2]} out`); if (t[3]) o.push(`${t[3]} hold`); return o.join(' · '); })();
+function breath(t, ms) { // 0..1, how full the breath is
+  const c = (t[0] + t[1] + t[2] + t[3]) * 1000; let x = ms % c; const s = (v) => (1 - Math.cos(Math.PI * v)) / 2;
+  if (x < t[0] * 1000) return s(x / (t[0] * 1000)); x -= t[0] * 1000;
+  if (x < t[1] * 1000) return 1; x -= t[1] * 1000;
+  if (x < t[2] * 1000) return 1 - s(x / (t[2] * 1000)); return 0;
+}
+const hex = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const $ = (id) => document.getElementById(id);
+let view = 'sky', flash = { g: -1, k: -1, t: -1e9 };
+const HINTS = {
+  sky: { out: 'five constellations, one per program · tap one to look closer', in: 'each session lights part of a star · tap a lit star to go back to it' },
+  places: { out: 'swipe between the places', in: 'walk the path · tap a lit light to go back to it' },
+  cross: { out: 'swipe left or right to turn toward a path · tap to walk it', in: 'swipe up or down to move along the path' },
+};
+
+/* ───────── state changes ───────── */
+function focusGoal(g) { S.g = (g + NG) % NG; update(); }
+function enter() { S.inside = true; const c = cur(); S.s = c < 0 ? G().steps.length - 1 : c; update(); }
+function leave() { S.inside = false; update(); }
+function pick(k) { if (k < 0 || k >= G().steps.length) return; S.s = k; update(); }
+function finish() {
+  const g = S.g, k = cur(g); if (k < 0) return;
+  doneOf(g)[k]++;
+  if (doneOf(g)[k] >= NEED) {
+    flash = { g, k, t: performance.now() };
+    toast(`${step(g, k).word} is lit`);
+    const nx = cur(g);
+    setTimeout(() => {
+      if (nx < 0) toast(`${G(g).name} is complete`);
+      else if (S.g === g && S.inside) { S.s = nx; update(); toast(`${step(g, nx).word} opens`); }
+    }, 1900);
+  }
+  update();
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2100); }
+
+function card() {
+  const g = G(), row = $('c-row');
+  document.documentElement.style.setProperty('--gc', g.color);
+  if (!S.inside) {
+    const lit = doneOf().filter((d) => d >= NEED).length, n = g.steps.length;
+    $('c-k').textContent = 'Choose a program';
+    $('c-w').textContent = g.name;
+    $('c-n').textContent = g.when;
+    $('c-c').textContent = lit === n ? 'Complete' : lit || doneOf()[0] ? `${lit} of ${n} steps lit` : `${n} steps`;
+    $('c-s').textContent = g.about;
+    $('c-d').innerHTML = '';
+    row.innerHTML = `<button class="arrow" data-a="prev" aria-label="Previous">‹</button><button class="go" data-a="enter">${lit || doneOf()[0] ? 'Continue' : 'Start'}</button><button class="arrow" data-a="next" aria-label="Next">›</button>`;
+  } else {
+    const T = step(S.g, S.s), open = openStep(S.g, S.s);
+    $('c-k').textContent = `${g.name} · step ${S.s + 1} of ${g.steps.length}`;
+    $('c-w').textContent = T.word;
+    $('c-n').textContent = T.name;
+    $('c-c').textContent = counts(T);
+    $('c-s').textContent = open ? T.line : `Opens after ${step(S.g, S.s - 1).word}.`;
+    $('c-d').innerHTML = Array.from({ length: NEED }, (_, k) => `<i class="${k < doneOf()[S.s] ? 'on' : ''}"></i>`).join('');
+    row.innerHTML = `<button class="arrow" data-a="back" aria-label="All programs">←</button><button class="go" data-a="begin"${open ? '' : ' disabled'}>Begin</button>${S.s === cur() ? '<button class="demo" data-a="finish">Finish a session</button>' : ''}`;
+  }
+  row.querySelectorAll('button').forEach((b) => b.onclick = () => ({
+    prev: () => focusGoal(S.g - 1), next: () => focusGoal(S.g + 1), enter, back: leave,
+    begin: () => toast('In the room, this starts the session'), finish,
+  })[b.dataset.a]());
+  $('hint').textContent = HINTS[view][S.inside ? 'in' : 'out'];
+}
+function update() { card(); if (view === 'sky') drawSky(); if (view === 'places') drawPlaces(); }
+$('reset').onclick = () => { S = fresh(); drawnEdges.clear(); update(); };
+document.querySelectorAll('.switch button').forEach((b) => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll('.switch button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + view));
+  update();
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') leave();
+  if (e.key === 'Enter' && !S.inside) enter();
+  if (!S.inside && e.key === 'ArrowLeft') focusGoal(S.g - 1);
+  if (!S.inside && e.key === 'ArrowRight') focusGoal(S.g + 1);
+  if (S.inside && (e.key === 'ArrowUp' || e.key === 'ArrowRight')) pick(S.s + 1);
+  if (S.inside && (e.key === 'ArrowDown' || e.key === 'ArrowLeft')) pick(S.s - 1);
+});
+// a swipe on any view: horizontal changes program, vertical moves along the steps
+function swipes(el, onTap) {
+  let p = null;
+  el.addEventListener('pointerdown', (e) => { p = [e.clientX, e.clientY]; });
+  el.addEventListener('pointerup', (e) => {
+    if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return onTap && onTap(e);
+    if (!S.inside && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 35) focusGoal(S.g + (dx < 0 ? 1 : -1));
+    else if (S.inside && Math.abs(dy) > 35) pick(S.s + (dy < 0 ? 1 : -1));
+  });
+  let lock = 0;
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault(); const t = performance.now(); if (t < lock) return; lock = t + 600;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (S.inside) pick(S.s + (d < 0 ? 1 : -1)); else focusGoal(S.g + (d > 0 ? 1 : -1));
+  }, { passive: false });
+}
+const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+/* ───────── 1 · Sky: each program is a constellation; zoom in to walk its stars ───────── */
+const W1 = 1000, H1 = 1500, FR = 130;
+const SKYPOS = [[300, 1200], [720, 960], [290, 730], [710, 480], [320, 240]];
+const FIGS = [
+  [[-1, .1], [-.5, -.14], [0, .1], [.5, -.14], [1, .1]], // a still wave
+  [[-1, .9], [-.45, .35], [.15, -.2], [.75, -.8], [.15, -.9]], // an arrow
+  [[-.2, -1], [.5, -.5], [-.35, 0], [.4, .5], [-.1, 1]], // a falling leaf
+  [-115, -58, 0, 58, 115].map((d) => { const a = d * Math.PI / 180; return [-Math.cos(a) * .9 + .25, Math.sin(a)]; }), // a crescent moon
+  [[0, 1], [-.5, .35], [-.15, -.35], [0, -1], [.45, .2]], // a flame
+];
+const fpt = (g, k) => [SKYPOS[g][0] + FIGS[g][k][0] * FR, SKYPOS[g][1] + FIGS[g][k][1] * FR];
+const drawnEdges = new Set();
+const sky = $('sky');
+let vb = null;
+function drawSky() {
+  const r = rnd(5);
+  let h = `<defs><radialGradient id="sbg" cx=".5" cy="1" r="1.1"><stop offset="0" stop-color="#1d1840"/><stop offset=".55" stop-color="#0a0c1b"/><stop offset="1" stop-color="#04050b"/></radialGradient>
+    ${GOALS.map((g, i) => `<radialGradient id="gh${i}"><stop offset="0" stop-color="${g.color}" stop-opacity=".32"/><stop offset="1" stop-color="${g.color}" stop-opacity="0"/></radialGradient>`).join('')}</defs>
+    <rect x="-600" y="-600" width="${W1 + 1200}" height="${H1 + 1600}" fill="url(#sbg)"/>`;
+  for (let k = 0; k < 260; k++) h += `<circle cx="${r() * W1}" cy="${r() * H1}" r="${.8 + r() * 1.6}" fill="#fff" opacity="${.08 + r() * .3}"/>`;
+  GOALS.forEach((g, gi) => {
+    const focused = gi === S.g, mine = S.inside && focused, other = S.inside && !focused;
+    const [cx, cy] = SKYPOS[gi], n = g.steps.length, complete = cur(gi) < 0;
+    h += `<g class="fade" data-g="${gi}" opacity="${other ? .22 : 1}" style="cursor:pointer">
+      <circle cx="${cx}" cy="${cy}" r="${FR * 1.9}" fill="url(#gh${gi})" opacity="${focused ? 1 : .35}"/>`;
+    for (let k = 0; k < n - 1; k++) {
+      const [a, b] = [fpt(gi, k), fpt(gi, k + 1)], on = litStep(gi, k) && litStep(gi, k + 1), key = `${gi}-${k}`;
+      const fresh = on && !drawnEdges.has(key) && flash.g === gi; if (on) drawnEdges.add(key);
+      h += `<line class="edge${on ? (fresh ? ' draw' : '') : ' dim'}" pathLength="1" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on ? hex(g.color, .8) : ''}"/>`;
+    }
+    if (gi === 4 && complete) { const [a, b] = [fpt(gi, 4), fpt(gi, 0)]; h += `<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${hex(g.color, .8)}"/>`; }
+    for (let k = 0; k < n; k++) {
+      const [x, y] = fpt(gi, k), lit = litStep(gi, k), now = k === cur(gi), sel = mine && k === S.s;
+      h += `<g data-k="${k}">${lit || now ? `<circle id="halo-${gi}-${k}" cx="${x}" cy="${y}" r="${lit ? 26 : 20}" fill="url(#gh${gi})" opacity="${lit ? 1 : .8}"/>` : ''}
+        <circle cx="${x}" cy="${y}" r="${lit ? 8 : now ? 7 : 4.5}" fill="${lit || now ? '#fff6e6' : 'rgba(234,223,203,.3)'}"/>
+        ${now && !lit ? `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${hex(g.color, .7)}" stroke-width="1.5"/>` : ''}
+        ${sel ? `<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="#fff6e6" stroke-opacity=".7" stroke-width="1.2"/>` : ''}
+        <text class="s-lab${sel ? ' sel' : ''}" x="${x + 26}" y="${y + 8}" opacity="${mine ? (openStep(gi, k) ? 1 : .45) : 0}">${ST[g.steps[k]].word}</text>
+        ${mine ? `<circle cx="${x}" cy="${y}" r="44" fill="transparent"/>` : ''}</g>`;
+    }
+    h += `<text class="g-name" x="${cx}" y="${cy + FR + 74}" fill="${focused ? '#fff6e6' : 'rgba(234,223,203,.5)'}" opacity="${S.inside ? 0 : 1}">${g.name}</text>
+      ${S.inside ? '' : `<circle cx="${cx}" cy="${cy + 20}" r="${FR * 1.5}" fill="transparent"/>`}</g>`;
+  });
+  sky.innerHTML = h;
+  sky.querySelectorAll('[data-g]').forEach((el) => el.addEventListener('click', (e) => {
+    const gi = +el.dataset.g;
+    if (!S.inside) { if (gi === S.g) enter(); else focusGoal(gi); return; }
+    const k = e.target.closest('[data-k]'); if (gi === S.g && k && openStep(gi, +k.dataset.k)) pick(+k.dataset.k);
+  }));
+}
+swipes(sky);
+function frameSky(ts) {
+  requestAnimationFrame(frameSky);
+  if (view !== 'sky') return;
+  const W = sky.clientWidth, H = sky.clientHeight, asp = H / W;
+  let t;
+  if (!S.inside) { const top = 70, avail = $('card').offsetTop - 10 - top, sc = Math.min(W / (W1 + 80), avail / (H1 + 40)), w = W / sc; t = [W1 / 2 - w / 2, 20 - top / sc, w]; }
+  else { const w = 560, [x, y] = fpt(S.g, S.s); t = [x - w * .46, y - w * asp * .3, w]; }
+  if (!vb) vb = t.slice();
+  for (let k = 0; k < 3; k++) vb[k] += (t[k] - vb[k]) * .05;
+  sky.setAttribute('viewBox', `${vb[0]} ${vb[1]} ${vb[2]} ${vb[2] * asp}`);
+  // the chosen star breathes its own pattern; a lit star flares
+  const k = S.inside ? S.s : cur(), el = k >= 0 && sky.querySelector(`#halo-${S.g}-${k}`);
+  if (el && openStep(S.g, k)) el.setAttribute('r', 22 + breath(step(S.g, k).t, ts) * 30);
+  const fl = flash.g >= 0 && sky.querySelector(`#halo-${flash.g}-${flash.k}`), f = Math.max(0, 1 - (ts - flash.t) / 1800);
+  if (fl && f > 0) fl.setAttribute('r', 26 + f * 90);
+}
+requestAnimationFrame(frameSky);
+
+/* ───────── 2 · Places: each program is a place, with a path of lights through it ───────── */
+const PW = 360, PH = 780;
+const SCENES = [
+  { // Calm: a lake at dawn, stepping stones out across the water
+    wp: [[190, 470], [128, 402], [205, 338], [150, 282], [192, 232]],
+    bg: () => `<defs><linearGradient id="c-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f7896"/><stop offset=".8" stop-color="#e8d3c4"/></linearGradient>
+      <linearGradient id="c-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb2c4"/><stop offset=".45" stop-color="#3e5a72"/><stop offset="1" stop-color="#14222f"/></linearGradient></defs>
+      <rect width="360" height="200" fill="url(#c-sky)"/><rect y="200" width="360" height="580" fill="url(#c-water)"/>
+      <path d="M0 200 Q60 182 120 192 T240 186 T360 194 L360 202 L0 202Z" fill="#4a5f73" opacity=".7"/>
+      <circle cx="250" cy="178" r="18" fill="#fff1dc" opacity=".8"/>
+      <rect x="236" y="206" width="28" height="140" fill="#fff1dc" opacity=".12"/>
+      <ellipse class="mist" cx="120" cy="215" rx="160" ry="14" fill="#fff" opacity=".18"/><ellipse class="mist b" cx="260" cy="250" rx="140" ry="12" fill="#fff" opacity=".12"/>`,
+    obj: (x, y, s) => `<ellipse cx="${x}" cy="${y + 3 * s}" rx="${17 * s}" ry="${6 * s}" fill="#2b3a46"/><ellipse cx="${x}" cy="${y}" rx="${15 * s}" ry="${5.5 * s}" fill="#56697a"/>`,
+  },
+  { // Ready: a ridge at sunrise, a path up to the top
+    wp: [[92, 482], [168, 424], [118, 356], [190, 290], [214, 206]],
+    bg: () => `<defs><linearGradient id="r-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241c3a"/><stop offset=".55" stop-color="#b8636a"/><stop offset=".8" stop-color="#f3b06b"/></linearGradient></defs>
+      <rect width="360" height="780" fill="url(#r-sky)"/>
+      <circle cx="268" cy="300" r="40" fill="#ffd9a0" opacity=".9"/>
+      <path d="M0 360 L70 300 L130 330 L214 196 L280 268 L360 230 L360 780 L0 780Z" fill="#3b2a3e"/>
+      <path d="M0 520 L90 470 L180 500 L260 440 L360 470 L360 780 L0 780Z" fill="#241a2b"/>
+      <path d="M-20 640 L120 600 L240 640 L380 590 L380 780 L-20 780Z" fill="#160f1b"/>`,
+    obj: (x, y, s) => `<path d="M${x - 7 * s} ${y + 6 * s} L${x + 7 * s} ${y + 6 * s} L${x + 4 * s} ${y} L${x - 4 * s} ${y}Z M${x - 4 * s} ${y} L${x + 4 * s} ${y} L${x + 2 * s} ${y - 5 * s} L${x - 2 * s} ${y - 5 * s}Z" fill="#6d5466"/>`,
+  },
+  { // Unwind: a beach at dusk, shells along the shore
+    wp: [[70, 492], [140, 452], [208, 418], [262, 380], [300, 336]],
+    bg: () => `<defs><linearGradient id="u-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d2347"/><stop offset=".7" stop-color="#e59a8f"/></linearGradient>
+      <linearGradient id="u-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c88a95"/><stop offset="1" stop-color="#3c4770"/></linearGradient>
+      <linearGradient id="u-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b99189"/><stop offset="1" stop-color="#3b2a33"/></linearGradient></defs>
+      <rect width="360" height="260" fill="url(#u-sky)"/><circle cx="170" cy="252" r="34" fill="#ffd3b0" opacity=".85"/>
+      <rect y="256" width="360" height="300" fill="url(#u-sea)"/>
+      <path class="wave" d="M0 300 Q90 292 180 300 T360 298" stroke="#fde3dc" stroke-opacity=".25" fill="none"/>
+      <path class="wave" style="animation-delay:-3s" d="M0 340 Q90 332 180 342 T360 336" stroke="#fde3dc" stroke-opacity=".2" fill="none"/>
+      <path d="M0 540 C120 500 220 440 380 300 L380 780 L0 780Z" fill="url(#u-sand)"/>
+      <path class="wave" d="M0 536 C120 496 220 436 380 296" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>`,
+    obj: (x, y, s) => `<path d="M${x - 7 * s} ${y + 4 * s} Q${x} ${y - 9 * s} ${x + 7 * s} ${y + 4 * s} Z" fill="#e9cfc4" opacity=".8"/>`,
+  },
+  { // Sleep: a meadow at night, lanterns up the hill toward the moon
+    wp: [[68, 488], [130, 430], [182, 372], [222, 312], [250, 256]],
+    bg: () => { const r = rnd(9); let f = ''; for (let k = 0; k < 14; k++) f += `<circle class="fly" style="animation-delay:-${(r() * 5).toFixed(1)}s" cx="${r() * 360}" cy="${380 + r() * 300}" r="1.6" fill="#fff2b0"/>`;
+      let st = ''; for (let k = 0; k < 60; k++) st += `<circle cx="${r() * 360}" cy="${r() * 330}" r="${.4 + r()}" fill="#fff" opacity="${.2 + r() * .5}"/>`;
+      return `<defs><linearGradient id="s-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a1e"/><stop offset="1" stop-color="#26305e"/></linearGradient></defs>
+      <rect width="360" height="780" fill="url(#s-sky)"/>${st}
+      <circle cx="282" cy="150" r="40" fill="#fff6dc" opacity=".1"/><circle cx="282" cy="150" r="28" fill="#f4ecd6"/><circle cx="270" cy="144" r="26" fill="#0d1230" opacity=".0"/>
+      <path d="M0 470 C90 420 200 300 360 250 L360 780 L0 780Z" fill="#141a36"/>
+      <path d="M0 600 C120 560 260 560 380 520 L380 780 L0 780Z" fill="#0b0f24"/>${f}`; },
+    obj: (x, y, s) => `<line x1="${x}" y1="${y + 12 * s}" x2="${x}" y2="${y + 2 * s}" stroke="#3a4066" stroke-width="${1.4 * s}"/><rect x="${x - 4 * s}" y="${y - 6 * s}" width="${8 * s}" height="${9 * s}" rx="${2 * s}" fill="#3a4066"/>`,
+  },
+  { // Focus: candles on rising steps
+    wp: [[70, 470], [126, 410], [180, 350], [234, 290], [290, 230]],
+    bg: () => `<defs><radialGradient id="f-bg" cx=".55" cy=".4" r=".9"><stop offset="0" stop-color="#3a2516"/><stop offset=".6" stop-color="#160d08"/><stop offset="1" stop-color="#080504"/></radialGradient></defs>
+      <rect width="360" height="780" fill="url(#f-bg)"/>
+      ${[0, 1, 2, 3, 4].map((k) => `<rect x="${40 + k * 56}" y="${492 - k * 60}" width="${360 - (40 + k * 56) + 20}" height="14" fill="#2a1a10"/><rect x="${40 + k * 56}" y="${506 - k * 60}" width="${360 - (40 + k * 56) + 20}" height="${60}" fill="#1c120b"/>`).join('')}`,
+    obj: (x, y, s) => `<rect x="${x - 4 * s}" y="${y - 2 * s}" width="${8 * s}" height="${22 * s}" rx="${1.5 * s}" fill="#e9dcc4" opacity=".85"/>`,
+    flame: true,
+  },
+];
+const places = $('places');
+const pvb = SCENES.map(() => null);
+function drawPlaces() {
+  places.classList.toggle('inside', S.inside);
+  places.style.transform = `translateX(${-S.g * 100}%)`;
+  places.innerHTML = GOALS.map((g, gi) => {
+    const sc = SCENES[gi], n = g.steps.length, wp = sc.wp, k0 = cur(gi), reach = k0 < 0 ? n - 1 : k0;
+    const pts = wp.map((p) => p.join(',')).join(' '), walked = wp.slice(0, reach + 1).map((p) => p.join(',')).join(' ');
+    let h = `<svg id="pl-${gi}" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMidYMid slice" style="left:${gi * 100}%">${sc.bg()}
+      <defs><radialGradient id="pg${gi}"><stop offset="0" stop-color="${g.color}" stop-opacity=".75"/><stop offset=".4" stop-color="${g.color}" stop-opacity=".25"/><stop offset="1" stop-color="${g.color}" stop-opacity="0"/></radialGradient></defs>
+      <polyline points="${pts}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="2 6"/>
+      ${reach > 0 ? `<polyline points="${walked}" fill="none" stroke="${g.color}" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="2 4"/>` : ''}
+      <text class="ptitle" x="180" y="130" opacity="${gi === S.g ? .9 : 0}">${g.name}</text>`;
+    wp.forEach(([x, y], k) => {
+      const lit = litStep(gi, k), now = k === k0, s = 1.25 - k * .1, sel = S.inside && gi === S.g && k === S.s;
+      h += `<g data-k="${k}" style="cursor:pointer">
+        <circle id="pw-${gi}-${k}" cx="${x}" cy="${y - 4 * s}" r="${lit ? 34 * s : now ? 26 * s : 0}" fill="url(#pg${gi})"/>
+        ${sc.obj(x, y, s)}
+        ${sc.flame && (lit || now) ? `<path class="flame" d="M${x} ${y - 14 * s} q${4 * s} ${6 * s} 0 ${10 * s} q${-4 * s} ${-4 * s} 0 ${-10 * s}Z" fill="${lit ? '#ffe2a0' : '#ffe2a0aa'}"/>` : ''}
+        ${!sc.flame && (lit || now) ? `<circle cx="${x}" cy="${y - 4 * s}" r="${(lit ? 3.4 : 2.4) * s}" fill="#fff6e6"/>` : ''}
+        ${sel ? `<circle cx="${x}" cy="${y - 4 * s}" r="${16 * s}" fill="none" stroke="#fff6e6" stroke-opacity=".7"/>` : ''}
+        <text class="wlab" x="${x + (x > 180 ? -22 : 22)}" y="${y + 2}" text-anchor="${x > 180 ? 'end' : 'start'}" opacity="${S.inside && gi === S.g ? (openStep(gi, k) ? .9 : .4) : 0}">${ST[g.steps[k]].word}</text>
+        <circle cx="${x}" cy="${y}" r="28" fill="transparent"/></g>`;
+    });
+    return h + '</svg>';
+  }).join('');
+  places.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('click', (e) => {
+    if (!S.inside) return; e.stopPropagation(); const k = +el.dataset.k; if (openStep(S.g, k)) pick(k);
+  }));
+}
+swipes(places, () => { if (!S.inside) enter(); });
+function framePlaces(ts) {
+  requestAnimationFrame(framePlaces);
+  if (view !== 'places') return;
+  const svg = $(`pl-${S.g}`); if (!svg) return;
+  let t;
+  if (!S.inside) t = [0, 0, PW];
+  else { const w = 250, h = w * PH / PW, [x, y] = SCENES[S.g].wp[S.s]; t = [Math.max(0, Math.min(PW - w, x - w / 2)), Math.max(0, Math.min(PH - h, y - h * .3)), w]; }
+  const v = pvb[S.g] || (pvb[S.g] = [0, 0, PW]);
+  for (let k = 0; k < 3; k++) v[k] += (t[k] - v[k]) * .05;
+  svg.setAttribute('viewBox', `${v[0]} ${v[1]} ${v[2]} ${v[2] * PH / PW}`);
+  const k = S.inside ? S.s : cur(), s = 1.25 - k * .1, el = k >= 0 && $(`pw-${S.g}-${k}`);
+  if (el && openStep(S.g, k)) el.setAttribute('r', (20 + breath(step(S.g, k).t, ts) * 26) * s);
+  const f = Math.max(0, 1 - (ts - flash.t) / 1800), fl = f > 0 && $(`pw-${flash.g}-${flash.k}`);
+  if (fl) fl.setAttribute('r', 34 + f * 110);
+}
+requestAnimationFrame(framePlaces);
+
+/* ───────── 3 · Crossroads: five paths of light fan out ahead; walk one ───────── */
+const cv = $('cv'), cx = cv.getContext('2d');
+const theta = (g) => (g - 2) * 0.42;
+const D0 = 700, DS = 520;
+function p3(g, k) { // where step k of program g stands; k may be fractional
+  const th = theta(g), d = D0 + k * DS, w = Math.sin(k * 1.3 + g) * 70;
+  return [Math.sin(th) * d + Math.cos(th) * w, -k * 55 - 10, Math.cos(th) * d - Math.sin(th) * w];
+}
+const R3 = rnd(21);
+const FIELD = Array.from({ length: 700 }, () => { const a = R3() * 6.28, d = 400 + R3() * 5200; return [Math.sin(a) * d, (R3() - .7) * 2600, Math.cos(a) * d, .3 + R3() * .7, R3() * 6.28]; });
+const DUST = GOALS.map((g, gi) => Array.from({ length: 460 }, () => { const k = -.85 + R3() * (g.steps.length - .15 + .85), p = p3(gi, k); return [p[0] + (R3() - .5) * 70, p[1] + (R3() - .5) * 40, p[2] + (R3() - .5) * 70, k, R3() * 6.28]; }));
+let cam = null;
+function frameCross(ts) {
+  requestAnimationFrame(frameCross);
+  if (view !== 'cross') return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const th = theta(S.g);
+  let aim;
+  if (!S.inside) aim = [0, -240, -620, th * .5];
+  else { const p = p3(S.g, S.s); aim = [p[0] - Math.sin(th) * 360, p[1] - 30, p[2] - Math.cos(th) * 360, th]; }
+  if (!cam) cam = aim.slice();
+  for (let k = 0; k < 4; k++) cam[k] += (aim[k] - cam[k]) * .03;
+  const cs = Math.cos(cam[3]), sn = Math.sin(cam[3]), f = Math.min(W, H) * 1.0, ox = W / 2, oy = H * (S.inside ? .44 : .3);
+  const pr = (p) => { const x = p[0] - cam[0], y = p[1] - cam[1], z = p[2] - cam[2]; const X = x * cs - z * sn, Z = x * sn + z * cs; if (Z < 30) return null; const s = f / Z; return [ox + X * s, oy + y * s, s, Z]; };
+  const col = G().color;
+  const g0 = cx.createLinearGradient(0, 0, 0, H);
+  g0.addColorStop(0, '#04050b'); g0.addColorStop(.55, '#0a0c1b'); g0.addColorStop(1, hex(col, .22));
+  cx.fillStyle = '#05060c'; cx.fillRect(0, 0, W, H); cx.fillStyle = g0; cx.fillRect(0, 0, W, H);
+  for (const st of FIELD) {
+    const p = pr(st); if (!p || p[3] > 6000) continue;
+    cx.fillStyle = `rgba(255,248,235,${st[3] * (.55 + .45 * Math.sin(ts / 900 + st[4])) * .8})`;
+    cx.beginPath(); cx.arc(p[0], p[1], Math.max(.35, Math.min(1.8, 300 / p[3])), 0, 7); cx.fill();
+  }
+  GOALS.forEach((g, gi) => {
+    const focused = gi === S.g, dim = S.inside && !focused ? .12 : focused ? 1 : .45, reach = cur(gi) < 0 ? g.steps.length : cur(gi);
+    for (const d of DUST[gi]) {
+      const p = pr(d); if (!p || p[3] > 5200) continue;
+      const walked = d[3] < reach - .02, a = Math.min(1, (5200 - p[3]) / 2200) * dim * (walked ? .75 : .3) * (.7 + .3 * Math.sin(ts / 700 + d[4]));
+      cx.fillStyle = hex(walked ? g.color : '#d8d0ff', a);
+      cx.beginPath(); cx.arc(p[0], p[1], Math.max(.5, Math.min(2.6, 380 / p[3])), 0, 7); cx.fill();
+    }
+    // the steps along it, far ones first
+    for (let k = g.steps.length - 1; k >= 0; k--) {
+      const p = pr(p3(gi, k)); if (!p || p[3] > 5200) continue;
+      const lit = litStep(gi, k), now = k === cur(gi), sel = S.inside && focused && k === S.s;
+      const b = (sel || (!S.inside && focused && now)) && openStep(gi, k) ? breath(step(gi, k).t, ts) : 0;
+      const fl = flash.g === gi && flash.k === k ? Math.max(0, 1 - (ts - flash.t) / 1800) : 0;
+      const R = 9 * p[2], fade = Math.min(1, (5200 - p[3]) / 2200) * dim;
+      if (lit || now || fl) {
+        const hr = R * (4 + b * 5 + fl * 14), hg = cx.createRadialGradient(p[0], p[1], 0, p[0], p[1], hr);
+        hg.addColorStop(0, hex(g.color, (.4 + b * .3 + fl * .6) * fade)); hg.addColorStop(1, hex(g.color, 0));
+        cx.fillStyle = hg; cx.beginPath(); cx.arc(p[0], p[1], hr, 0, 7); cx.fill();
+      }
+      cx.fillStyle = lit || now ? `rgba(255,246,230,${fade})` : `rgba(234,223,203,${.3 * fade})`;
+      cx.beginPath(); cx.arc(p[0], p[1], Math.max(1.3, R * (lit || now ? 1 + b * .4 : .5)), 0, 7); cx.fill();
+      if (S.inside && focused && !sel && p[3] < 2400) {
+        cx.font = `italic 300 ${Math.max(12, Math.min(18, 16 * p[2] * 1.4))}px Cormorant Garamond, serif`; cx.textAlign = 'center';
+        cx.fillStyle = `rgba(234,223,203,${(openStep(gi, k) ? .7 : .35) * fade})`; cx.fillText(ST[g.steps[k]].word, p[0], p[1] + R * 2 + 16);
+      }
+    }
+    // the program's name where its path begins
+    if (!S.inside) {
+      const p = pr(p3(gi, -.55)); if (p) {
+        cx.font = `italic 300 ${focused ? 30 : 19}px Cormorant Garamond, serif`; cx.textAlign = 'center';
+        cx.fillStyle = focused ? '#fff6e6' : 'rgba(234,223,203,.45)'; cx.fillText(g.name, p[0], p[1] + 34);
+      }
+    }
+  });
+}
+requestAnimationFrame(frameCross);
+swipes(cv, () => { if (!S.inside) enter(); });
+
+update();
+</script>
+</body>
+</html>

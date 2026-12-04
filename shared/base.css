@@ -533,6 +533,32 @@ main.muted .ctrl .i-off { display: block; }
 .face-capsule { min-height: 36px; margin-top: 4px; padding: 0 10px 0 12px; border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent); background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent); }
 .face-capsule .hl { width: 132px; }
 @media (hover: hover) { .face-capsule:hover { border-color: color-mix(in srgb, var(--ink) 45%, transparent); background: color-mix(in srgb, var(--ink) 10%, transparent); } }
+/* The pill as a way to "What do you need?" (trial, 2026-12-03; see program.js). */
+.go-face { text-decoration: none; color: var(--ink-soft); cursor: pointer; opacity: 1; transition: transform 0.2s ease, background 0.3s, border-color 0.3s; }
+.go-face:active { transform: scale(0.96); }
+.go-face .hl-chev { flex: none; }
+/* Strip: six chips, the six cards' skies, each with its dark hills along the bottom. They breathe in turn. */
+.go-chips { display: flex; gap: 4px; }
+.go-chips i { width: 16px; height: 12px; border-radius: 3.5px; background: linear-gradient(180deg, var(--a), var(--b) 60%, var(--s) 62%);
+  box-shadow: 0 0 0 0.5px rgba(255, 240, 225, 0.18); animation: go-chip 6s ease-in-out var(--d) infinite; }
+@keyframes go-chip { 0%, 100% { filter: brightness(0.85); } 50% { filter: brightness(1.2); } }
+/* Window: a small painted window, the six skies taking turns, the question on it. */
+.go-win { position: relative; min-height: 40px; margin-top: 4px; padding: 0 12px 0 18px; gap: 10px; border-radius: 999px; overflow: hidden; isolation: isolate;
+  color: #fffaf0; box-shadow: 0 0 0 1px rgba(255, 240, 225, 0.16), 0 10px 30px -16px rgba(0, 0, 0, 0.8); }
+.gw-scene { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; background: #2f2a40; }
+.gw-scene i { position: absolute; inset: 0; background: linear-gradient(180deg, var(--a), var(--b)); opacity: 0; animation: go-sky 30s linear var(--d) infinite; }
+.gw-scene i:first-child { opacity: 1; }
+@keyframes go-sky { 0% { opacity: 0; } 4%, 18% { opacity: 1; } 22%, 100% { opacity: 0; } }
+.gw-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 55%; }
+.gw-hills .h1 { fill: rgba(60, 40, 60, 0.55); } .gw-hills .h2 { fill: rgba(36, 26, 40, 0.7); } .gw-hills .h3 { fill: rgba(18, 12, 22, 0.85); }
+.go-win .go-q { text-shadow: 0 1px 8px rgba(20, 10, 14, 0.6); }
+.go-q { font: italic 300 18px/1 var(--serif); letter-spacing: 0.01em; white-space: nowrap; }
+/* Words: just the question in the capsule. */
+.go-words { gap: 8px; padding: 0 10px 0 16px; color: var(--ink); }
+/* Where the page can't morph: the room fades out before the home page comes. */
+body.go-leaving > * { transition: opacity 0.35s ease; opacity: 0; }
+/* The letters that switch between the looks (trial only). */
+
 /* On tap: Glint's light runs along the dots and the current dot sends out a ring, then the trail opens. */
 .hl-shine { pointer-events: none; }
 .hl-ping { fill: none; stroke: var(--ink); stroke-width: 0.8; opacity: 0; transform-box: fill-box; transform-origin: center; }
@@ -669,3 +695,16 @@ main.muted .ctrl .i-off { display: block; }
   transition: opacity 0.8s ease;
 }
 body[data-phase="setup"] .back, body[data-phase="complete"] .back { opacity: 1; pointer-events: auto; }
+
+/* ───────── A card's session in a room (opened from "What do you need?", shared/needs.js, 2026-12-03) ───────── */
+.journey .mode, .journey .prog, .journey .breath-open, .journey .session-pace { display: none !important; }
+.journey-steps { margin: 8px 0 0; font: italic 300 17px/1.35 var(--serif); letter-spacing: 0.02em; color: var(--ink-soft, rgba(241, 226, 204, 0.74)); text-align: center; }
+.journey-step { position: fixed; left: 0; right: 0; top: calc(60px + env(safe-area-inset-top, 0px)); margin: 0; text-align: center; z-index: 4; pointer-events: none;
+  font: 300 15px/1.3 var(--sans); letter-spacing: 0.03em; color: var(--ink); opacity: 0; transition: opacity 1.2s ease; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45); }
+.journey-step b { font-weight: 400; }
+.journey-step.on { opacity: 0.9; }
+
+.autostart .screen.setup { visibility: hidden; } /* opened from a card: the session starts at once */
+.sound-nudge { position: fixed; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); margin: 0; text-align: center; z-index: 6; pointer-events: none;
+  font: italic 300 17px/1.3 var(--serif); color: var(--ink); opacity: 0.85; animation: nudge 2.4s ease-in-out infinite alternate; }
+@keyframes nudge { from { opacity: 0.45; } to { opacity: 0.9; } }

@@ -13,7 +13,8 @@
 @media (max-height: 760px) { :root { --dial: min(72vw, 29vh, 340px); } .dial-hint { display: none; } .setup { gap: 10px; } }
 
 body {
-  background: radial-gradient(80% 46% at 50% 42%, #3d22a8 0%, #1a0f58 34%, #07051a 62%, #020106 85%);
+  /* --g1..--g3: a card's colours when the room is opened from "What do you need?" (shared/needs.js) */
+  background: radial-gradient(80% 46% at 50% 42%, var(--g1, #3d22a8) 0%, var(--g2, #1a0f58) 34%, var(--g3, #07051a) 62%, #020106 85%);
   background-color: #020106;
 }
 

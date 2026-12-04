@@ -182,7 +182,7 @@
 <script>
 (() => {
   const SITE = 'https://tinyavocado.goatcounter.com';
-  const ROOMS = { orbit: 'Orbit', ember: 'Ember', pond: 'Pond' };
+  const ROOMS = { orbit: 'Orbit', ember: 'Ember', pond: 'Pond', needs: 'What do you need' }; // needs: the home page's six cards (events begin/needs/silence/<journey>/<n>m)
   const $ = (id) => document.getElementById(id);
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },

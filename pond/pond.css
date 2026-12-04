@@ -19,7 +19,7 @@
   --dust: #d2efe2;
 }
 body {
-  background: radial-gradient(90% 70% at 50% 45%, #1d4a42 0%, #0a1f1d 85%);
+  background: radial-gradient(90% 70% at 50% 45%, var(--g1, #1d4a42) 0%, var(--g3, #0a1f1d) 85%); /* --g1..--g3: a card's colours (shared/needs.js) */
   background-color: #0f2a27;
 }
 
