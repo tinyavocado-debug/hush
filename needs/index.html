@@ -2970,7 +2970,7 @@ const Pull = (() => {
       const qq = (u) => { u = clamp(u); return .5 * u + .5 * u * u * (3 - 2 * u); }, sg = live && SESS.cur?.split ? SESS.cur.split : 0;
       const gG = !live ? 0 : B.ph === 0 ? (sg ? (B.f < sg ? GLIDE_SIP * qq(B.f / sg) : GLIDE_SIP + (1 - GLIDE_SIP) * qq((B.f - sg) / (1 - sg))) : qq(B.f)) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - qq(B.f) : 0;
       const gx = (g) => x0 + 20 + (x1 - x0 - 20) * g, fx = gx(gG), soft = 90 / s, kL = glide ? kS : 0;
-      const glideLit = (ax) => .28 + .72 * (1 - smooth(fx - soft, fx, ax)) + (live && gG > 0 && gG < .995 ? .5 * Math.exp(-(((ax - fx + soft * .4) / (soft * .45)) ** 2)) * Math.min(1, gG * 8) : 0);
+      const glideLit = (ax) => .28 + .72 * (1 - smooth(fx - soft, fx, ax)) + (live ? .5 * Math.exp(-(((ax - fx + soft * .4) / (soft * .45)) ** 2)) * Math.min(1, gG * 8) * (1 - smooth(.8, 1, gG)) : 0); // the bright front fades out as it nears the far side (it used to switch off in one frame there, a flicker at the top of the breath)
       const ribbon = (col, baseF, amp, hr, sp, ph) => { const al = glide ? lerp(ka, smooth(.35, 1, p), kL) : ka * (1 - kS); if (al <= .003) return; c.globalCompositeOperation = 'lighter';
         for (let ax = x0; ax <= x1; ax += 3 / s) { const xs = ax * s, base = baseF(ax) - (Math.sin(xs * .011 + t * sp + ph) * amp + Math.sin(xs * .027 - t * sp * 1.6) * amp * .45) / s;
           const lit = kL > 0 ? lerp(1, glideLit(ax), kL) : 1, below = 10 / s;
