@@ -378,6 +378,8 @@
   .info .warn::before { background: #f2b66d; } .info .warn h3 { color: #f2b66d; }
   .info .tip { margin: 0; font: italic 400 22px/1.32 var(--serif); color: #fbf7ee; text-wrap: pretty; }
   .info .src { display: block; margin-top: 4px; font-size: 11px; color: var(--faint); }
+  .info .src a { color: inherit; text-decoration: underline; text-decoration-color: rgba(246,234,214,.3); text-underline-offset: 3px; }
+  .info .src a:hover { color: var(--soft); text-decoration-color: currentColor; }
   .info ul { list-style: none; margin: 0; padding: 0; }
   .info .also li { padding: 10px 0; border-bottom: 1px solid rgba(246,234,214,.1); font-size: 15px; line-height: 1.45; color: var(--ink); }
   .info .warn .mine { margin: 0 0 10px; font-size: 15px; line-height: 1.45; font-weight: 400; color: #fbf7ee; }
@@ -2528,7 +2530,7 @@ function showInfo() {
       <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${d.tip[1]}</span></section>
       <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${s}</span></li>`).join('')}</ul></section>
       <section class="sec warn"><h3>Weather warnings</h3><p class="mine">${d.care}</p><ul>${CARE.map((t) => `<li>${t}</li>`).join('')}</ul>
-        <span class="src">NHS Inform · NCCIH · breathwork safety guides</span></section>
+        <span class="src"><a href="https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/tips-for-doing-breathing-and-relaxation-exercises" target="_blank" rel="noopener">NHS Inform</a> · <a href="https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know" target="_blank" rel="noopener">NCCIH</a> · <a href="https://casrai.org/salud/en/guides/breathwork" target="_blank" rel="noopener">breathwork safety guides</a></span></section>
       <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li><b>${w} <i>${y}</i></b><p>${f}</p></li>`).join('')}</ul></section>
       <button type="button" class="ghost up" data-act="up">Back up</button>
     </div></div>`;
