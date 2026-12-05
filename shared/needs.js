@@ -10,28 +10,28 @@
     steady: { w: 'Steady', c: '4 in · 6 out' },
     sigh: { w: 'Sigh', c: '2 in · 1 more · 6 out', how: ['In through your nose, then a little more. A long breath out through your mouth.'] },
     recovery: { w: 'Long out', c: '4 in · 8 out' }, hum: { w: 'Hum', c: '4 in · 8 hum', how: ['Lips closed. Hum as you breathe out.'] },
-    balance: { w: 'Balance', c: '4 in · 4 out' }, body: { w: 'Body', c: 'belly · ribs · chest' },
+    balance: { w: 'Balance', c: '4 in · 4 out' }, body: { w: 'Fill', c: '6 in · 6 out' }, // was Body, belly · ribs · chest, until 2026-12-05 (Ingrid: no body-part cues)
     ocean: { w: 'Ocean', c: '5 in · 5 out' }, lift: { w: 'Lift', c: '6 in · 4 out' },
     slow: { w: 'Slow', c: '5 in · 8 out' }, pause: { w: 'Pause', c: '4 in · 2 hold · 4 out' }, box: { w: 'Box', c: '4 · 4 · 4 · 4' },
     lengthen: { w: 'Lengthen', c: '4 in · 6 to 8 out', how: ['Normal-sized breaths through your nose. Each breath out grows a little longer. Watch the light.',
       'When a worry pulls you away, notice it, and come back to the breath out.'] },
     free: { w: 'Free', c: 'your own pace' },
     heavy: { w: 'Heavy', c: '4 in · 6 out' }, count: { w: 'Count', c: 'ten to one' }, drift: { w: 'Let go', c: 'your own pace' }, // Sleepy
-    low: { w: 'Low', c: 'belly · ribs' }, // At ease: Body without the chest, at 5 · 5, so the breaths stay small
+    low: { w: 'Even', c: '5 in · 5 out' }, // At ease: small breaths at 5 · 5 (was Low, belly · ribs, until 2026-12-05)
     rise: { w: 'Lift', c: '4 in · 3 out' }, // Lighter's last step since 2026-12-03: quicker than the old Lift (6 · 4), sitting up
     even: { w: 'Even', c: '5 in · 5 out' }, tally: { w: 'Count', c: 'one to ten' }, // Focused (2026-12-03)
   };
   const STEP_P = {
     steady: { t: [4, 0, 6, 0] }, sigh: { t: [3, 0, 6, 0], split: 2 / 3 }, recovery: { t: [4, 0, 8, 0] }, hum: { t: [4, 0, 8, 0], out: 'hum' },
-    balance: { t: [4, 0, 4, 0] }, body: { t: [6, 0, 6, 0], parts: ['belly', 'ribs', 'chest'] }, ocean: { t: [5, 0, 5, 0] }, lift: { t: [6, 0, 4, 0] },
+    balance: { t: [4, 0, 4, 0] }, body: { t: [6, 0, 6, 0] }, ocean: { t: [5, 0, 5, 0] }, lift: { t: [6, 0, 4, 0] },
     slow: { t: [5, 0, 8, 0] }, pause: { t: [4, 2, 4, 0] }, box: { t: [4, 4, 4, 4] },
     lengthen: { t: [4, 0, 6, 0], grow: { to: 8, by: 0.5, every: 3 } }, // the breath out grows half a second every three breaths, up to 8
     free: { t: [4, 0, 7, 0], free: true }, // no counts: the scene keeps a slow rhythm while you breathe your own way
-    low: { t: [5, 0, 5, 0], parts: ['belly', 'ribs'] },
+    low: { t: [5, 0, 5, 0] },
     rise: { t: [4, 0, 3, 0], inw: 'sit up tall', out: 'let go' }, // about 8.5 breaths a minute, the breath in a little longer
     // Sleepy (2026-12-03): `outs` gives each breath out its own word, going round; `count` counts the breaths out down to one;
     // `words` is how many breaths of a step show their words (one round here, then you carry on in your head).
-    heavy: { t: [4, 0, 6, 0] }, // the body parts on each breath out (jaw loose, shoulders down…) were taken off the screen 2026-12-05 (Ingrid); the how line still names them
+    heavy: { t: [4, 0, 6, 0] }, // the body parts on each breath out (jaw loose, shoulders down…) were taken off the screen 2026-12-05 (Ingrid), and later that day out of the how line too
     count: { t: [4, 0, 8, 0], count: 10, words: 10 },
     even: { t: [5, 0, 5, 0] }, // Focused: Ocean's counts without the throat sound it never asked for
     tally: { t: [5, 0, 5, 0], count: 10, up: true, words: 3 }, // Focused: the first three breaths out are counted for you, then you count on in your head

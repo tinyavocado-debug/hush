@@ -422,8 +422,8 @@ const J = [
     // small breaths, the breath-out word back about every minute and a half, free breathing to close. ?easeseq=old for the version before.
     steps: ['sigh', 'low', 'steady', 'recovery', 'free'], share: [12, 12, 48, 18, 10], least: [5], nudge: 90000,
     how: {
-      sigh: ['In through your nose, then a little more. A long breath out through your mouth, and let your shoulders drop.'],
-      low: ['A hand on your belly, if you like. Fill the belly, then the ribs. Normal-sized breaths, not big ones.',
+      sigh: ['In through your nose, then a little more. A long breath out through your mouth.'],
+      low: ['Through your nose. Normal-sized breaths, not big ones.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
       steady: ['In and out through your nose. If a count feels long, take a shorter one.',
         'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
@@ -446,16 +446,16 @@ const J = [
     how: {
       sigh: ['In through your nose, then a little more. Let it all out through your mouth, a big heavy sigh.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
-      body: ['Fill the belly, then the ribs, then the chest. Let it all go in one breath out.'],
-      hum: ['Lips closed. Hum as you breathe out, and feel it buzz in your face and chest.'],
-      rise: ['Sit up tall as you breathe in. Let your shoulders drop as you breathe out.', 'A little quicker now, with normal-sized breaths.'],
+      body: ['Slow, full breaths through your nose. Let it all go in one breath out.'],
+      hum: ['Lips closed. Hum as you breathe out, and feel it buzz.'],
+      rise: ['Sit up tall as you breathe in, and stay tall as you breathe out.', 'A little quicker now, with normal-sized breaths.'],
     },
     hereHow: { // Budding fireworks' lines (here only; the rooms keep the lines above)
       sigh: ['In through your nose as the bubbles swell, then a little more. Let it all out through your mouth, a big heavy sigh, and set them off one by one.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
-      body: ['Fill the belly, then the ribs, then the chest, as the bubbles swell. Let it all go in one breath out.'],
-      hum: ['Lips closed. Hum as they go off, one each second, and feel it buzz in your face and chest.'],
-      rise: ['Sit up tall as three bubbles swell. Let your shoulders drop and set them off.', 'A little quicker now, with normal-sized breaths.'],
+      body: ['A slow, full breath in through your nose as the bubbles swell. Let it all go in one breath out.'],
+      hum: ['Lips closed. Hum as they go off, one each second, and feel it buzz.'],
+      rise: ['Sit up tall as three bubbles swell, and stay tall as you set them off.', 'A little quicker now, with normal-sized breaths.'],
     },
     after: 'If you can, stand up and get some daylight, even for a minute.',
     type: 'fog', word: 'Grey',
@@ -468,7 +468,7 @@ const J = [
     steps: ['sigh', 'heavy', 'lengthen', 'count', 'drift'], share: [8, 22, 30, 25, 15], least: [3], len: 15, quiet: true, sound: 'ocean', dark: true,
     how: {
       sigh: ['In through your nose, then a little more. A long, quiet breath out.'],
-      heavy: ['On each breath out, let one part go heavy, from your jaw down to your feet.', 'Close your eyes when you know the way round. The waves rise as you breathe in.'],
+      heavy: ['On each breath out, let your body go a little heavier.', 'Close your eyes when you know the way round. The waves rise as you breathe in.'],
       lengthen: ['Small breaths through your nose. Each breath out grows a little longer.', 'If a breath out feels long, take a shorter one. Nothing here needs to be done right.'],
       count: ['Count each breath out in your head, from ten down to one.', 'Lost count? Start again at ten.'],
       drift: ['Stop counting. Breathe your own way and let the waves carry on.'],
@@ -483,10 +483,10 @@ const J = [
     steps: ['balance', 'even', 'pause', 'tally'], share: [10, 35, 20, 35], least: [4],
     how: { balance: ['In and out through your nose.', 'Keep your eyes open, on the bird.'],
       even: ['Normal-sized breaths through your nose. Watch the bird.'],
-      pause: ['A short, easy hold after each breath in. Keep your throat loose.'],
+      pause: ['A short, easy hold after each breath in. If it feels tight, make it shorter.'],
       tally: ['Count each breath out in your head, up to ten, then start again at one.', 'Lost count? Start again at one. Noticing you drifted and coming back is the practice.'] },
     hereHow: { balance: ['In and out through your nose.', 'Keep your eyes open, on the hills.'], even: ['Normal-sized breaths through your nose. Breathe in as the sun lights the hills, out as the mist comes in.'],
-      pause: ['A short, easy hold while the hills are lit. Keep your throat loose.'] }, // Mist's lines (here only)
+      pause: ['A short, easy hold while the hills are lit. If it feels tight, make it shorter.'] }, // Mist's lines (here only)
     after: 'Pick the one thing you will start with, and start it now while your head is clear.', type: 'snow', word: 'Flurries',
     feel: "I can't concentrate", forLine: "for when you can't concentrate", line: 'when your head is in a flurry', ask: 'Head in a flurry?',
     from: ['#5e6084', '#b8a8bc', '#4e5470'], to: ['#86b6dc', '#fbe4d2', '#5a86a8'], cc: 'rgba(150,146,176,.85)', sp: '35s' },
