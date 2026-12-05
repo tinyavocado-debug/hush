@@ -270,6 +270,14 @@
   .sess.st-title .s-how { margin: 0; max-width: 26ch; font: italic 300 21px/1.35 var(--serif); color: rgba(255,250,240,.94); }
   .sess.st-glass .s-step { padding: 12px 20px 14px; border-radius: 18px; background: rgba(255,250,240,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,250,240,.22); box-shadow: 0 8px 30px rgba(20,16,30,.12); text-shadow: 0 1px 6px rgba(10,10,20,.25); }
   .sess.st-glass .s-how { margin-top: 7px; max-width: 30ch; font-size: 15px; letter-spacing: 0; text-transform: none; }
+  /* On a wide screen the step and its lines sit at the top right, level with the card's name and its line (2026-12-05); --tt and --th come from where the title is */
+  @media (min-width: 760px) {
+    .sess .s-step { position: fixed; top: var(--tt, 28px); right: max(64px, 5vw); min-height: var(--th, 110px); max-width: min(360px, calc(50vw - 110px)); display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; }
+    .sess .s-step > * { flex: none; display: block; }
+    .sess .s-how { margin-left: auto; margin-right: 0; }
+    .sess.st-title .s-step { justify-content: center; align-items: flex-end; }
+    .sess.st-glass .s-step { align-items: flex-end; min-height: 0; top: calc(var(--tt, 28px) + var(--th, 110px) / 2); transform: translateY(-50%); }
+  }
   .st-try { position: absolute; z-index: 9; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; }
   .sess[hidden] ~ .st-try { display: none; }
   .st-try button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; font-size: 11px; color: rgba(255,250,240,.6); background: rgba(18,14,22,.35); }
@@ -380,7 +388,8 @@ const J = [
     // Reworked 2026-12-03 from the research on worry: ease in, sighs first, one long main step, attention brought back, free breathing to close.
     steps: ['sigh', 'lengthen', 'hum', 'free'], share: [17, 55, 20, 8], least: [6], nudge: 60000, // at least six sighs, even in five minutes
     lead: { w: 'Settle', c: 'slower with each breath', how: ['Through your nose. Normal-sized breaths, just slower.'], from: [3, 0, 4, 0], to: [3, 0, 6, 0], breaths: 4 },
-    hereHow: { lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
+    hereHow: { sigh: [`In through your nose as the water comes up to the ${new URLSearchParams(location.search).get('sighmark') === 'line' ? 'dotted line' : 'shells'}, then a small sip more up to the pebbles. A long breath out through your mouth.`],
+      lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
       'When a worry pulls you away, notice it, and come back to the water.'], hum: ['Lips closed. Hum as the water slides back.'] }, // Tide's lines (here only; the rooms keep "watch the light")
     after: 'If a worry is still there, write it down and choose a time later today to look at it.', type: 'storm', rain: 1, rainKind: 'glints', word: 'Stormy',
     feel: "I can't stop worrying", forLine: "for when you can't stop worrying", line: 'for stormy days', ask: 'Feeling stormy?',
@@ -2455,8 +2464,10 @@ stepsLook(STEPS_LOOK);
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
   showStep.n = n;
+  const ti = list.children[SESS.i], ta = ti?.querySelector('.a'), tf = ti?.querySelector('.f'); // the card's name and line, to line the step up with
+  if (ta && tf) { const a = ta.getBoundingClientRect(), f = tf.getBoundingClientRect(); sess.style.setProperty('--tt', `${Math.round(a.top)}px`); sess.style.setProperty('--th', `${Math.round(f.bottom - a.top)}px`); }
   const T = STEPS_LOOK === 'title'; // Title: the step's name alone first, then each line alone
-  const head = `<b class="s-name">${s.w}</b>${s.c ? `<span class="s-sep"> · </span><span class="s-c">${s.c}</span>` : ''}`;
+  const head = `<span class="s-head"><b class="s-name">${s.w}</b>${s.c ? `<span class="s-sep"> · </span><span class="s-c">${s.c}</span>` : ''}</span>`;
   const put = (q) => { sStep.innerHTML = `${T && q >= 0 ? '' : head}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
   clearTimeout(showStep.t);
   let q = T ? -1 : 0; put(q);
@@ -3180,6 +3191,11 @@ const Pull = (() => {
   }
   function tideStep() { tideK = guideStep(0); }
   const PEBBLES = (() => { const r = seed(23); return Array.from({ length: 9 }, (_, n) => ({ u: (n + .2 + r() * .6) / 9, rx: 3 + r() * 4, ry: 2 + r() * 1.6, dy: r() * 6 })); })();
+  // Sigh in the Tide (2026-12-05): a first mark on the sand for the breath in, the pebbles for the small sip more (like the inner ring in
+  // Ready's Sunrise). The water comes up in two pushes: to the mark over the first part of the breath in, then the sip up to the pebbles.
+  // ?sighmark=shells (a row of small shells, the default) or ?sighmark=line (a faint dotted line in the sand).
+  const SIGH_MARK = new URLSearchParams(location.search).get('sighmark') === 'line' ? 'line' : 'shells', SIGH_M = .7;
+  const SHELLS = (() => { const r = seed(31); return Array.from({ length: 8 }, (_, n) => ({ u: (n + .25 + r() * .5) / 8, s: 3.6 + r() * 1.6, rot: (r() - .5) * .9, dy: r() * 5 })); })();
   const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
   function tide(c, w, h, H0, t, B) {
     const k = ease3(tideK), band = h - H0, top = H0 + band * .36, rest = top + band * .05, peak = h - Math.max(52, band * .15);
@@ -3188,11 +3204,21 @@ const Pull = (() => {
     const sandTop = (x) => top + 6 * Math.sin(x / (w / 4.3) + .6) + 3 * Math.sin(x / (w / 11) + 2);
     const sand = c.createLinearGradient(0, top, 0, h); sand.addColorStop(0, '#e6d2ae'); sand.addColorStop(1, '#d6bb90');
     c.fillStyle = sand; c.beginPath(); c.moveTo(0, h + 30); for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, sandTop(x)); c.lineTo(w, h + 30); c.closePath(); c.fill();
-    const b = B.k, out = B.ph === 2 || B.ph === 3, wave = (x, y0) => y0 + 5 * Math.sin(x / 40 + t * 1.1) + 3 * Math.sin(x / 17 - t * 1.6);
+    const sigh = SESS.on && SESS.cur?.split ? SESS.cur.split : 0;
+    let b = B.k; if (sigh && B.ph === 0) b = B.f < sigh ? SIGH_M * Spa.ease(B.f / sigh) : SIGH_M + (1 - SIGH_M) * Spa.ease((B.f - sigh) / (1 - sigh));
+    const out = B.ph === 2 || B.ph === 3, wave = (x, y0) => y0 + 5 * Math.sin(x / 40 + t * 1.1) + 3 * Math.sin(x / 17 - t * 1.6);
     const y0 = rest + (peak - rest) * b;
     if (out && B.f < 1) { // wet sand where the water reached, drying as it slides back
       c.fillStyle = `rgba(168,139,98,${(.3 * (1 - B.f)).toFixed(3)})`; c.beginPath(); c.moveTo(0, y0);
       for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, wave(x, peak)); c.lineTo(w, y0); c.closePath(); c.fill();
+    }
+    if (sigh) { const my = rest + (peak - rest) * SIGH_M; // the first mark, under the water once it gets there
+      if (SIGH_MARK === 'line') { c.setLineDash([2, 6]); c.strokeStyle = 'rgba(120,96,66,.5)'; c.lineWidth = 1.2; c.beginPath();
+        for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, my + 9 + 2 * Math.sin(x / (w / 5) + 1)); c.stroke(); c.setLineDash([]); }
+      else SHELLS.forEach((q) => { const x = q.u * w, y = my + 9 + q.dy; c.save(); c.translate(x, y); c.rotate(q.rot);
+        c.fillStyle = '#f6ecdf'; c.beginPath(); c.moveTo(0, q.s * .5); c.arc(0, q.s * .5, q.s, Math.PI * 1.1, Math.PI * 1.9); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(176,146,110,.7)'; c.lineWidth = .7; c.beginPath();
+        for (let r2 = -2; r2 <= 2; r2++) { const a = Math.PI * 1.5 + r2 * .17; c.moveTo(0, q.s * .5); c.lineTo(Math.cos(a) * q.s * .92, q.s * .5 + Math.sin(a) * q.s * .92); } c.stroke(); c.restore(); });
     }
     c.fillStyle = '#9c8462'; PEBBLES.forEach((q) => { c.beginPath(); c.ellipse(q.u * w, peak + 12 + q.dy, q.rx, q.ry, 0, 0, 7); c.fill(); });
     const wash = c.createLinearGradient(0, top - 8, 0, y0 + 4); // deep by the sea, shallow and see-through near the edge, so the sand shows
