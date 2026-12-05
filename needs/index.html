@@ -2736,13 +2736,14 @@ const PULL = new URLSearchParams(location.search).get('pull') !== '0';
 const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
 const SLEEP_FX = { dance: 0, n: null, cur: null, prev: null };
 // Sleepy's Dance: a different dance for each breath, from the breath's number, so it is the same if you pause
-function danceOf(n) {
+function danceOf(n) { // calm and slow; mostly greens, as real northern lights are, with teal, yellow-green and now and then violet, and a pink, crimson or violet fringe on top
   let a = (Math.abs(n) * 2654435761 + 977) % 2147483647 || 1; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
-  const PAL = [[95, 208, 184], [180, 156, 240], [120, 220, 150], [150, 170, 250], [200, 150, 230], [110, 200, 220]];
+  const BODY = [[110, 230, 150], [110, 230, 150], [80, 210, 140], [95, 208, 184], [150, 228, 120], [160, 140, 235]], TOPS = [[230, 140, 190], [200, 100, 130], [170, 140, 230], [230, 160, 200]];
   const lead = Math.floor(r() * 4), dir = r() < .5 ? -1 : 1;
   return { sx: dir > 0 ? -60 + r() * 120 : 340 + r() * 120, sd: dir,
-    c: [0, 1, 2, 3].map((q) => { const sgn = r() < .5 ? -1 : 1; return { wl1: 45 + r() * 75, wl2: 18 + r() * 24, v1: sgn * (.3 + r() * .5), v2: -sgn * (.6 + r() * .9), ph: r() * 6.28,
-      dy: (r() - .5) * 50, tall: q === lead ? 1.25 + r() * .3 : .7 + r() * .45, br: q === lead ? 1.25 : .65 + r() * .5, su: q === lead ? 1 : .3 + r() * .5, rgb: PAL[Math.floor(r() * PAL.length)] }; }) };
+    c: [0, 1, 2, 3].map((q) => { const sgn = r() < .5 ? -1 : 1; return { wl1: 90 + r() * 70, wl2: 40 + r() * 30, v1: sgn * (.12 + r() * .13), v2: -sgn * (.2 + r() * .2), ph: r() * 6.28,
+      dy: (r() - .5) * 36, tall: q === lead ? 1.15 + r() * .2 : .75 + r() * .35, br: q === lead ? 1.15 : .7 + r() * .4, su: q === lead ? .8 : .25 + r() * .35,
+      rgb: BODY[Math.floor(r() * BODY.length)], top: TOPS[Math.floor(r() * TOPS.length)], fr: .4 + r() * .8 }; }) };
 }
 const Pull = (() => {
   const CARDS = [ // [sky top, horizon, far ridge, second ridge, middle hills, near hills, trees] at dusk (the card at rest) and in the better hour
@@ -2912,17 +2913,19 @@ const Pull = (() => {
           c.restore();
           const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
           c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
-        } else { // dance: each breath in gets its own dance (Ingrid, 2026-12-05: more random, different each time, still flowing)
-          const sp = .3 + 1.7 * bk; SLEEP_FX.dance += (dt || .016) * sp; const T = SLEEP_FX.dance, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
+        } else { // dance: each breath in gets its own look (2026-12-05); then calmer and slower, in natural colours (Ingrid: too dancy)
+          const sp = .12 + .38 * bk; SLEEP_FX.dance += (dt || .016) * sp; const T = SLEEP_FX.dance, amp = 5 + 26 * bk, tall = 90 + 110 * bk;
           const nB = SESS.bAll || 0; if (SLEEP_FX.n !== nB) { SLEEP_FX.prev = SLEEP_FX.cur || danceOf(nB - 1); SLEEP_FX.cur = danceOf(nB); SLEEP_FX.n = nB; }
-          const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .35)) : 1, P0 = SLEEP_FX.prev, P1 = SLEEP_FX.cur, L = (a, b2) => a + (b2 - a) * mixK; // the new dance blends in while the lights are still faint
-          const sx = L(P0.sx, P1.sx) + (B.ph === 0 ? B.f : 1) * L(P0.sd, P1.sd) * (x1 - x0) * .8; // a surge of light rolls across as you breathe in
+          const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .5)) : 1, P0 = SLEEP_FX.prev, P1 = SLEEP_FX.cur, L = (a, b2) => a + (b2 - a) * mixK; // the new look blends in while the lights are still faint
+          const sx = L(P0.sx, P1.sx) + (B.ph === 0 ? B.f : 1) * L(P0.sd, P1.sd) * (x1 - x0) * .6; // a soft swell of light drifts across as you breathe in
           [110, 190, 270, 350].forEach((base, q) => { const A = P0.c[q], C = P1.c[q], y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240 + L(A.dy, C.dy);
-            const wl1 = L(A.wl1, C.wl1), wl2 = L(A.wl2, C.wl2), v1 = L(A.v1, C.v1), v2 = L(A.v2, C.v2), ph = L(A.ph, C.ph), ta = L(A.tall, C.tall), br = L(A.br, C.br), su = L(A.su, C.su);
-            const rgb3 = [0, 1, 2].map((m) => Math.round(L(A.rgb[m], C.rgb[m]))).join(',');
-            const surge = (ax) => Math.exp(-(((ax - sx) / 70) ** 2)) * bk * su;
-            strips(rgb3, (ax) => y0 + amp * Math.sin(ax / wl1 + T * v1 + ph) + amp * .35 * Math.sin(ax / wl2 + T * v2 + ph * 1.7) - 60 * surge(ax),
-              (ax) => tall * ta * (1 + .4 * surge(ax)), (ax) => (.08 + .22 * bk) * br * (.5 + .5 * Math.sin(ax / 23 + T * .9 * Math.sign(v1) + ph)) * (1 + 1.2 * surge(ax)), kS); });
+            const wl1 = L(A.wl1, C.wl1), wl2 = L(A.wl2, C.wl2), v1 = L(A.v1, C.v1), v2 = L(A.v2, C.v2), ph = L(A.ph, C.ph), ta = L(A.tall, C.tall), br = L(A.br, C.br), su = L(A.su, C.su), fr = L(A.fr, C.fr);
+            const rgb = (k2) => [0, 1, 2].map((m) => Math.round(L(A[k2][m], C[k2][m]))).join(',');
+            const surge = (ax) => Math.exp(-(((ax - sx) / 120) ** 2)) * bk * su;
+            const topF = (ax) => y0 + amp * Math.sin(ax / wl1 + T * v1 + ph) + amp * .3 * Math.sin(ax / wl2 + T * v2 + ph * 1.7) - 25 * surge(ax);
+            const lum = (ax) => .55 + .45 * Math.sin(ax / 31 + T * .4 * Math.sign(v1) + ph);
+            strips(rgb('top'), (ax) => topF(ax) - tall * ta * .42, (ax) => tall * ta * .55, (ax) => (.05 + .1 * bk) * br * fr * lum(ax) * (1 + .5 * surge(ax)), kS); // a faint fringe above, as real ones have
+            strips(rgb('rgb'), topF, (ax) => tall * ta * (1 + .25 * surge(ax)), (ax) => (.08 + .18 * bk) * br * lum(ax) * (1 + .5 * surge(ax)), kS); });
         }
       }
       const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
