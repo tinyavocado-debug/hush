@@ -2733,7 +2733,8 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 // The sun comes in from the right and rises as the view settles. In a session the scene follows the session's breath.
 // The old open scenes (Glow, Formation, Meadow, Bubbles, Aurora, One bird) are still at ?pull=0.
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
-const SLEEP_GUIDE = ['rise', 'sweep', 'folds'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'rise'; // Sleepy's trial
+const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'bloom'; // Sleepy's trial
+const SLEEP_FX = { dance: 0 };
 const Pull = (() => {
   const CARDS = [ // [sky top, horizon, far ridge, second ridge, middle hills, near hills, trees] at dusk (the card at rest) and in the better hour
     { pace: [4, 0, 8, 0], dusk: ['#b9806e', '#f4cf9e', '#c99278', '#a06a5e', '#6e4448', '#4e2e36', '#3a2228'], day: ['#5c7fb8', '#f6cfae', '#a7b5c4', '#8597ab', '#61788f', '#45607a', '#2f4558'],
@@ -2873,25 +2874,42 @@ const Pull = (() => {
     if (i === 4) { // Sleepy: stars fill the widening sky, the northern lights come up, the moon rises and its glow breathes
       W.stars.forEach((st) => { c.fillStyle = `rgba(255,244,220,${(.35 + .35 * Math.sin(t * 1.2 + st.ph)) * (.55 + .45 * kc)})`; c.fillRect(st.x, st.y, st.r, st.r); });
       const ka = smooth(.35, 1, p) * (.55 + .45 * b);
-      // In a session here the northern lights guide the breath (trial 2026-12-05, ?sleepguide=rise|sweep|folds): Rise, the curtains climb and
-      // brighten on each breath in and sink and dim on the breath out; Sweep, a brighter glow runs along them left to right as you breathe in
-      // and back as you breathe out; Folds, one fold of light for each second of the breath out, lighting together on the breath in and going
-      // out one a second on the breath out.
-      const kS = ease3(guideStep(4)), gv = SLEEP_GUIDE, bk = B.k, out = B.ph === 2 || B.ph === 3;
-      const gx = x0 + (x1 - x0) * bk, nF = Math.max(1, Math.round(((SESS.cur && SESS.cur.exhale) || 6000) / 1000)), fw = (x1 - x0) / nF;
-      const foldQ = (j) => { if (!out) { const W = nF > 1 ? .55 : 1, s0 = nF > 1 ? (j / (nF - 1)) * (1 - W) : 0; return Spa.ease(clamp((bk - s0) / W)); }
-        const popAt = (j + .75) / nF, pt = ((B.ph === 3 ? 1 : B.f) - popAt) * (((SESS.cur && SESS.cur.exhale) || 6000) / 1000); return pt < 0 ? 1 : Math.max(0, 1 - pt / .9); };
-      if (ka > 0) [['95,208,184', 190, 0, 1], ['180,156,240', 250, 2.1, .75]].forEach(([rgb3, base, ph, amt]) => {
-        for (let ax = x0; ax < x1; ax += 3) { let top = base + 36 * Math.sin(ax / 80 + t * .18 + ph) + 12 * Math.sin(ax / 31 + t * .4), hh = 120 + 30 * Math.sin(ax / 47 + ph), lum = .5 + .5 * Math.sin(ax / 23 + t * .5 + ph), boost = 1;
-          if (kS > 0) {
-            if (gv === 'rise') { top -= 55 * bk * amt * kS; hh += 70 * bk * kS; boost = 1 + kS * (1.8 * bk - .35); }
-            else if (gv === 'sweep') { const g = Math.exp(-(((ax - gx) / 42) ** 2)); boost = 1 + kS * (2.4 * g - .3); top -= 22 * g * kS * amt; }
-            else { const j = Math.min(nF - 1, Math.floor((ax - x0) / fw)), u = (ax - x0 - j * fw) / fw, q = foldQ(j), edge = Math.pow(Math.sin(Math.PI * u), .6);
-              boost = 1 + kS * ((.15 + 1.9 * q) * edge - 1); top -= 30 * q * amt * kS * edge; }
-          }
-          const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${Math.min(.75, .22 * ka * lum * Math.max(0, boost))})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
-          c.fillStyle = ag; c.fillRect(ax, top, 3.2, hh); }
-      });
+      // In a session here the northern lights fill the sky as you breathe in and quiet down as you breathe out (trial 2026-12-05,
+      // ?sleepguide=bloom|fan|dance; Rise, Sweep and Folds before it are in git): Bloom, curtains appear one above another from the hills
+      // up until the whole sky glows, and go out from the top down; Fan, a glow on the horizon opens into a fan of light across the sky and
+      // folds back to one quiet thread; Dance, curtains fill the sky and sway tall and lively, then flatten and still to faint bands.
+      const kS = ease3(guideStep(4)), bk = B.k;
+      const strips = (rgb3, topF, hhF, alF, al) => { if (al <= .003) return;
+        for (let ax = x0; ax < x1; ax += 3) { const top = topF(ax), hh = hhF(ax), a = Math.min(.8, alF(ax) * al); if (a <= .003) continue;
+          const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${a})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
+          c.fillStyle = ag; c.fillRect(ax, top, 3.2, hh); } };
+      const lumOf = (ax, ph) => .5 + .5 * Math.sin(ax / 23 + t * .5 + ph);
+      if (ka > 0 && kS < 1) [['95,208,184', 190, 0], ['180,156,240', 250, 2.1]].forEach(([rgb3, base, ph]) => // the card's own two curtains
+        strips(rgb3, (ax) => base + 36 * Math.sin(ax / 80 + t * .18 + ph) + 12 * Math.sin(ax / 31 + t * .4), (ax) => 120 + 30 * Math.sin(ax / 47 + ph), (ax) => .22 * ka * lumOf(ax, ph), 1 - kS));
+      if (kS > 0) {
+        const COLS = ['95,208,184', '180,156,240', '120,220,150', '150,170,250', '95,208,184', '200,150,230'], top0 = cy - h / s / 2; // top0: the top of the sky in view
+        if (SLEEP_GUIDE === 'bloom') {
+          const L = 6;
+          for (let q = 0; q < L; q++) { const base = 440 - (440 - top0 - 30) * q / (L - 1), v = Spa.ease(clamp(bk * L - q * .85)), ph = q * 1.7;
+            strips(COLS[q], (ax) => base - 40 + 26 * Math.sin(ax / 70 + t * .16 + ph) + 10 * Math.sin(ax / 29 + t * .35), () => 150, (ax) => .26 * lumOf(ax, ph) * v, kS); }
+          strips('95,208,184', (ax) => 405 + 8 * Math.sin(ax / 60 + t * .2), () => 70, (ax) => .12 * lumOf(ax, 1), kS); // a low glow stays on the hills
+        } else if (SLEEP_GUIDE === 'fan') {
+          const ox = cx + 30, oy = 452, spread = .25 + 2.6 * bk, len = 90 + (oy - top0 + 40) * bk * 1.05, N = 46;
+          c.save(); c.translate(ox, oy);
+          for (let q = 0; q < N; q++) { const u = q / (N - 1) - .5, a = u * spread + .04 * Math.sin(t * .4 + q), L2 = len * (.75 + .25 * Math.sin(q * 2.3 + t * .3)), col = COLS[q % 2];
+            c.save(); c.rotate(a); const g = c.createLinearGradient(0, 0, 0, -L2);
+            g.addColorStop(0, `rgba(${col},${.05 * kS})`); g.addColorStop(.45, `rgba(${col},${(.08 + .14 * bk) * kS})`); g.addColorStop(1, `rgba(${col},0)`);
+            c.fillStyle = g; c.fillRect(-4, -L2, 8, L2); c.restore(); }
+          c.restore();
+          const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
+          c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
+        } else { // dance
+          const sp = .3 + 1.7 * bk; SLEEP_FX.dance += (dt || .016) * sp; const T = SLEEP_FX.dance, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
+          [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].forEach(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
+            strips(COLS[q], (ax) => y0 + amp * Math.sin(ax / 70 + T * .5 + ph) + amp * .35 * Math.sin(ax / 27 + T * 1.1 + ph), () => tall,
+              (ax) => (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + T * .9 + ph)), kS); });
+        }
+      }
       const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
       const mgr = c.createRadialGradient(mx, my, 0, mx, my, mg); mgr.addColorStop(0, `rgba(244,234,210,${.25 + .25 * ks})`); mgr.addColorStop(1, 'rgba(244,234,210,0)'); c.fillStyle = mgr; c.fillRect(mx - mg, my - mg, mg * 2, mg * 2);
       c.fillStyle = '#f4ead2'; c.beginPath(); c.arc(mx, my, 7, 0, 7); c.fill(); c.fillStyle = col(0); c.beginPath(); c.arc(mx - 3, my - 2.2, 6.3, 0, 7); c.fill();
