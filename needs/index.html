@@ -160,6 +160,7 @@
   .big .q { opacity: 0; transform: translateY(-14px); transition-duration: .5s; }
   .big .a { opacity: 1; transform: none; transition-delay: .25s; }
   .big .f { opacity: 1; transform: none; transition-delay: .7s; }
+  body:has(#sess:not([hidden])) .big .f { opacity: 0; transform: translateY(10px); transition-delay: 0s; } /* in a session only the card's name stays (2026-12-05) */
   .big .hills { height: 52%; }
   .big .sun { bottom: 56%; }
   .sun { transition: opacity 1.4s, transform 1.6s ease-out, bottom 1.1s cubic-bezier(.3, 0, .2, 1) !important; }
@@ -2638,8 +2639,8 @@ stepsLook(STEPS_LOOK);
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
   showStep.n = n;
-  const ti = list.children[SESS.i], ta = ti?.querySelector('.a'), tf = ti?.querySelector('.f'); // the card's name and line, to line the step up with
-  if (ta && tf) { const a = ta.getBoundingClientRect(), f = tf.getBoundingClientRect(); sess.style.setProperty('--tt', `${Math.round(a.top)}px`); sess.style.setProperty('--th', `${Math.round(f.bottom - a.top)}px`); }
+  const ta = list.children[SESS.i]?.querySelector('.a'); // the card's name, to line the step up with (its line under it is hidden in a session)
+  if (ta) { const a = ta.getBoundingClientRect(); sess.style.setProperty('--tt', `${Math.round(a.top)}px`); sess.style.setProperty('--th', `${Math.round(a.height)}px`); }
   const T = STEPS_LOOK === 'title'; // Title: the step's name alone first, then each line alone
   const head = `<span class="s-head"><b class="s-name">${s.w}</b>${s.c ? `<span class="s-sep"> · </span><span class="s-c">${s.c}</span>` : ''}</span>`;
   const put = (q) => { sStep.innerHTML = `${T && q >= 0 ? '' : head}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
