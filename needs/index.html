@@ -3511,7 +3511,8 @@ const Pull = (() => {
     const sky = c.createLinearGradient(0, 0, 0, Math.max(10, oy + Hf * .53 * S)); sky.addColorStop(0, mixA(LD.sky[0], '#7fb6e6', kc)); sky.addColorStop(1, mixA(LD.sky[1], '#fff0c8', kc)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
     c.setTransform(DPR * S, 0, 0, DPR * S, DPR * ox, DPR * oy);
     const kF = ease3(guideStep(3)); // Lighter's session under way
-    const ks = smooth(.45, 1, p) * (1 - kF), es = ease3((p - .14) / .86), sx = Wf * .64 + (1 - es) * Wf * .6, sy = Hf * .4 + (1 - smooth(.45, 1, p)) * Hf * .06; // the sun comes in from the right and rises; it fades out in a session (2026-12-05)
+    const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86); let sx = Wf * .64 + (1 - es) * Wf * .6, sy = Hf * .4 + (1 - smooth(.45, 1, p)) * Hf * .06; // the sun comes in from the right and rises
+    if (kF > 0) { const tx = (w - Math.min(w * .1, 110) - ox) / S, ty = (h * .22 - oy) / S; sx = lerp(sx, tx, kF); sy = lerp(sy, ty, kF); } // in a session it moves to the top-right corner, clear of the fireworks, and back after (Ingrid 2026-12-05; it faded out before)
     if (ks > 0) { const gl = (60 + 6 * b * settle) * u, hg = c.createRadialGradient(sx, sy, 0, sx, sy, gl); hg.addColorStop(0, `rgba(255,240,205,${.8 * ks})`); hg.addColorStop(.3, `rgba(255,232,190,${.3 * ks})`); hg.addColorStop(1, 'rgba(255,230,190,0)');
       c.fillStyle = hg; c.fillRect(sx - gl, sy - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,228,170,${ks})`; c.beginPath(); c.arc(sx, sy, 14 * u, 0, 7); c.fill(); }
     c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
