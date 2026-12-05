@@ -2784,7 +2784,11 @@ const PULL = new URLSearchParams(location.search).get('pull') !== '0';
 const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
 const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null };
 let SLEEPY_RIB = null;
-const FOCUS_GUIDE = ['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
+// Focused on a wide screen (Ingrid 2026-12-05: not enough of the trees and valleys on a laptop). vh: at least this much of the world's
+// height in view (the width follows the screen); f: where the horizon sits, from the top. Phones and tall screens are unchanged.
+const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
+const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
+const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0, sun: null }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
 const DANCE_DIRS = [[1, 1, 1, 1], [-1, -1, -1, -1], [1, -1, 1, -1], [-1, 1, -1, 1], [1, 1, -1, -1], [-1, -1, 1, 1]];
@@ -2852,7 +2856,7 @@ const Pull = (() => {
     if (i === 4) W.near = [[22, 150], [54, 110], [356, 130], [384, 176]].map(([x2, h]) => ({ x: x2, h }));
     if (i === 5) {
       W.pines = []; for (let px = -220; px < 640; px += 3 + r() * 5) W.pines.push({ x: px, h: r() < .15 ? 3 : 5 + r() * 9 });
-      W.near = [[14, 190], [46, 140], [340, 150], [374, 210]].map(([x2, h]) => ({ x: x2, h }));
+      W.near = [[14, 190], [46, 140], [340, 150], [374, 210], [-62, 160], [-150, 205], [-232, 150], [448, 175], [522, 140], [606, 200]].map(([x2, h]) => ({ x: x2, h })); // the last six only show in the wider view on a wide screen
     }
     const rs = seed(31 + i);
     W.stars = Array.from({ length: 110 }, () => ({ x: -40 + rs() * 480, y: 20 + rs() * 430, r: .5 + rs() * 1.1, ph: rs() * 7 }));
@@ -2904,7 +2908,10 @@ const Pull = (() => {
     const kc = smooth(.3, 1, p), col = (n) => mix(cd.dusk[n], cd.day[n], kc);
     const kz = ease3((p - .06) / .88), vw = 260 * Math.pow(400 / 260, kz);
     let s = w / vw; if (h / s > 900) s = h / 900;
+    let fv = null; // Focused on a wide screen (2026-12-05, ?focusview=): the view widens and/or tilts down as the card opens, so the valleys and near hills show
+    if (i === 5 && FOCUS_VIEW !== 'off' && w > h) { fv = FOCUS_VIEWS[FOCUS_VIEW]; const vhT = lerp(h / s, Math.max(h / s, fv.vh), kz); s = h / vhT; }
     const vh = h / s, cx = 200; let cy = Math.min(900 - vh / 2, Math.max(vh / 2, lerp(455, 450, kz)));
+    if (fv) cy = Math.min(900 - vh / 2, Math.max(cy, lerp(cy, 462 + (.5 - fv.f) * vh, kz))); // the horizon (y 462) at fv.f of the screen's height
     if (i === 0) { tideStep(); if (tideK > 0) { const cyT = SEA - (.55 * h - h / 2) / s; if (cyT > cy) cy = lerp(cy, cyT, ease3(tideK)); } } // Tide: on a wide screen the view eases down so the beach has room
     const settle = smooth(.85, 1, p), B = breathOf(i, t), b = B.k * settle + .5 * (1 - settle);
     const world = () => c.setTransform(DPR * s, 0, 0, DPR * s, DPR * (w / 2 - cx * s), DPR * (h / 2 - cy * s));
@@ -2923,7 +2930,7 @@ const Pull = (() => {
       if (i === 5 && (FOCUS_GUIDE === 'trace' || FOCUS_GUIDE === 'mist')) { // Trace and Mist (Ingrid 2026-12-05): in a session the sun climbs to the middle of the sky and grows (Trace then draws a circle round it)
         // It rises along a gentle arc (up first, then across, as the sun climbs the sky), over about five seconds, growing as it goes.
         const kG5 = guideStep(5), live = SESS.on && SESS.i === 5, m = live ? clamp(elapsedNow() / 5000) : ease3(kG5), kT = live ? .5 - .5 * Math.cos(Math.PI * m) : m;
-        const u = Math.min(1.4, Math.max(.9, h / 844)), hy = h / 2 + (H[0](cx) - cy) * s, tx = cx, ty = cy + (hy * .5 - h / 2) / s; // halfway between the top of the screen and the horizon
+        const u = Math.min(1.4, Math.max(.9, h / 844)), hy = h / 2 + (H[0](cx) - cy) * s, tx = cx, ty = cy + (hy * (fv ? fv.sun : .5) - h / 2) / s; // halfway between the top of the screen and the horizon (lower in the wide framings, where the sky is smaller, to stay clear of the title)
         const ux = 1 - kT, sx0 = sunX, sy0 = sunY; // a quadratic arc from the low sun, its bend straight above where it starts
         sunX = ux * ux * sx0 + 2 * ux * kT * sx0 + kT * kT * tx; sunY = ux * ux * sy0 + 2 * ux * kT * ty + kT * kT * ty;
         const g = Spa.ease(clamp(kT * 1.1)); sunR = lerp(13, 30 * u / s, g); glow = lerp(glow, (150 + 20 * b) * u / s, g);
@@ -3121,7 +3128,7 @@ const Pull = (() => {
     }
   }
   // Tide (chosen 2026-12-05 from the "Hush · Calm session guides" canvas over Swell and Sunrise): in a Calm session a beach slides up
-  // over the bottom of the sea. On each breath in the water comes up the sand to a row of pebbles; on each breath out it slides back
+  // over the bottom of the sea. On each breath in the water comes up the sand (the row of pebbles it came up to was taken out 2026-12-05); on each breath out it slides back
   // and leaves wet sand behind; on Hum's breath out the foam fizzes. A sailboat crosses the horizon over the session with the time
   // above it, passing a buoy where each step is due. Drawn in screen space, so it reads the same on a phone and a wide screen.
   let tideK = 0;
@@ -3222,10 +3229,9 @@ const Pull = (() => {
     c.fillStyle = `rgba(255,250,240,${((.55 + .45 * g) * kW).toFixed(3)})`; c.beginPath();
     [[0, -L], [w, -w], [L, 0], [w, w], [0, L], [-w, w], [-L, 0], [-w, -w]].forEach(([x, y], n) => (n ? c.lineTo(sx + x, sy + y) : c.moveTo(sx + x, sy + y))); c.closePath(); c.fill();
   }
-  const PEBBLES = (() => { const r = seed(23); return Array.from({ length: 9 }, (_, n) => ({ u: (n + .2 + r() * .6) / 9, rx: 3 + r() * 4, ry: 2 + r() * 1.6, dy: r() * 6 })); })();
   // Sigh in the Tide: Strand line (chosen 2026-12-05 from the "Hush · Calm sigh cue" canvas over Second wave and Sandpiper; shells and a
   // dotted line were tried in the page first). During the sighs the beach is damp sand up to a faint broken strand line and paler dry sand
-  // beyond it. The water comes up in two pushes, to the strand line, then the small sip more onto the dry sand up to the pebbles; it slows
+  // beyond it. The water comes up in two pushes, to the strand line, then the small sip more onto the dry sand; it slows
   // there without stopping dead, the boundary is feathered, and the line fades as the water covers it, so the crossing stays soft.
   const SIGH_M = .7; let strandA = 0, strandT = 0, wetT = 0;
   const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
@@ -3254,15 +3260,12 @@ const Pull = (() => {
       c.beginPath(); for (let x = -6; x <= w + 6; x += 6) (x < 0 ? c.moveTo(x, sy(x)) : c.lineTo(x, sy(x))); c.stroke(); c.setLineDash([]);
     }
     if (out && !wetT) wetT = t; else if (!out) wetT = 0; // the moment the water turned back
-    if (out && B.f < 1) { // wet sand where the water reached, held still where it turned (it used to keep moving with the waves), with a soft
-      // edge (Ingrid 2026-12-05: the hard wavy edge on the breath out); it dries from its far edge back, as the water slides away
-      const reach = (x) => peak + 5 * Math.sin(x / 40 + wetT * 1.1) + 3 * Math.sin(x / 17 - wetT * 1.6), dry = Spa.ease(B.f);
-      for (let n = 0; n < 5; n++) {
-        const d = -14 * dry - n * 2.6; c.fillStyle = `rgba(168,139,98,${(.06 * (1 - dry)).toFixed(3)})`; c.beginPath(); c.moveTo(-6, y0);
-        for (let x = -6; x <= w + 10; x += 10) c.lineTo(x, Math.max(y0, reach(x) + d)); c.lineTo(w + 10, y0); c.closePath(); c.fill();
-      }
+    if (out && B.f < 1) { // wet sand where the water reached, drying as it slides back; its far edge holds still where the water turned
+      // (Ingrid 2026-12-05: it used to move with the waves, so the sand looked as if it wiggled)
+      const reach = (x) => peak + 5 * Math.sin(x / 40 + wetT * 1.1) + 3 * Math.sin(x / 17 - wetT * 1.6);
+      c.fillStyle = `rgba(168,139,98,${(.3 * (1 - B.f)).toFixed(3)})`; c.beginPath(); c.moveTo(0, y0);
+      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, reach(x)); c.lineTo(w, y0); c.closePath(); c.fill();
     }
-    c.fillStyle = '#9c8462'; PEBBLES.forEach((q) => { c.beginPath(); c.ellipse(q.u * w, peak + 12 + q.dy, q.rx, q.ry, 0, 0, 7); c.fill(); });
     const wash = c.createLinearGradient(0, top - 8, 0, y0 + 4); // deep by the sea, shallow and see-through near the edge, so the sand shows
     wash.addColorStop(0, 'rgba(92,136,171,.95)'); wash.addColorStop(.55, 'rgba(126,170,196,.62)'); wash.addColorStop(1, 'rgba(196,222,226,.28)');
     c.fillStyle = wash; c.beginPath(); c.moveTo(0, top - 8); c.lineTo(w, top - 8);
