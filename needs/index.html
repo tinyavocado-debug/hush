@@ -3195,7 +3195,7 @@ const Pull = (() => {
   // Ready's Sunrise). The water comes up in two pushes: to the mark over the first part of the breath in, then the sip up to the pebbles.
   // ?sighmark=shells (a row of small shells, the default) or ?sighmark=line (a faint dotted line in the sand).
   const SIGH_MARK = new URLSearchParams(location.search).get('sighmark') === 'line' ? 'line' : 'shells', SIGH_M = .7;
-  const SHELLS = (() => { const r = seed(31); return Array.from({ length: 8 }, (_, n) => ({ u: (n + .25 + r() * .5) / 8, s: 3.6 + r() * 1.6, rot: (r() - .5) * .9, dy: r() * 5 })); })();
+  const SHELLS = (() => { const r = seed(31); return Array.from({ length: 8 }, (_, n) => ({ u: (n + .25 + r() * .5) / 8, s: 6.5 + r() * 2.5, rot: (r() - .5) * .9, dy: r() * 5 })); })();
   const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
   function tide(c, w, h, H0, t, B) {
     const k = ease3(tideK), band = h - H0, top = H0 + band * .36, rest = top + band * .05, peak = h - Math.max(52, band * .15);
@@ -3216,8 +3216,8 @@ const Pull = (() => {
       if (SIGH_MARK === 'line') { c.setLineDash([2, 6]); c.strokeStyle = 'rgba(120,96,66,.5)'; c.lineWidth = 1.2; c.beginPath();
         for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, my + 9 + 2 * Math.sin(x / (w / 5) + 1)); c.stroke(); c.setLineDash([]); }
       else SHELLS.forEach((q) => { const x = q.u * w, y = my + 9 + q.dy; c.save(); c.translate(x, y); c.rotate(q.rot);
-        c.fillStyle = '#f6ecdf'; c.beginPath(); c.moveTo(0, q.s * .5); c.arc(0, q.s * .5, q.s, Math.PI * 1.1, Math.PI * 1.9); c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(176,146,110,.7)'; c.lineWidth = .7; c.beginPath();
+        c.fillStyle = '#fbf2e8'; c.strokeStyle = 'rgba(160,126,92,.8)'; c.lineWidth = .9; c.beginPath(); c.moveTo(0, q.s * .5); c.arc(0, q.s * .5, q.s, Math.PI * 1.1, Math.PI * 1.9); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.beginPath();
         for (let r2 = -2; r2 <= 2; r2++) { const a = Math.PI * 1.5 + r2 * .17; c.moveTo(0, q.s * .5); c.lineTo(Math.cos(a) * q.s * .92, q.s * .5 + Math.sin(a) * q.s * .92); } c.stroke(); c.restore(); });
     }
     c.fillStyle = '#9c8462'; PEBBLES.forEach((q) => { c.beginPath(); c.ellipse(q.u * w, peak + 12 + q.dy, q.rx, q.ry, 0, 0, 7); c.fill(); });
