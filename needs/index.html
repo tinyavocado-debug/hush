@@ -261,6 +261,7 @@
   .sess.sunrise .s-time { display: none; }
   .sess.sunrise.rs-caravan .s-dots { display: none; }
   .sess.budding.ls-on .s-dots { display: none; }
+  .sess.budding.ls-barge .s-time { display: none; } /* Barge carries the time, like Calm's boat */
   .sess.sl-on .s-dots { display: none; }
   .sess.sway.es-on .s-dots { display: none; }
   .sess.fmist.fs-on .s-dots { display: none; }
@@ -2436,7 +2437,7 @@ function startSession() {
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, stepT: [0], bN: 0, bAll: 0, bStart: 0,
     wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '', pre: false });
   SESS.cur = breathPattern();
-  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('rs-caravan', PULL && i === 1 && READY_STEPS === 'caravan'); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('es-on', PULL && i === 2 && EASE_STEPS !== 'off'); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('ls-on', PULL && i === 3 && LIGHT_STEPS !== 'off'); sess.classList.toggle('sl-on', PULL && i === 4 && SLEEP_STEPS !== 'off'); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sess.classList.toggle('fs-on', PULL && i === 5 && FOCUS_GUIDE === 'mist' && FOCUS_STEPS !== 'off'); sPause.textContent = 'Pause';
+  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('rs-caravan', PULL && i === 1 && READY_STEPS === 'caravan'); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('es-on', PULL && i === 2 && EASE_STEPS !== 'off'); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('ls-on', PULL && i === 3 && LIGHT_STEPS !== 'off'); sess.classList.toggle('ls-barge', PULL && i === 3 && LIGHT_STEPS === 'barge'); sess.classList.toggle('sl-on', PULL && i === 4 && SLEEP_STEPS !== 'off'); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sess.classList.toggle('fs-on', PULL && i === 5 && FOCUS_GUIDE === 'mist' && FOCUS_STEPS !== 'off'); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
@@ -2799,7 +2800,7 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
-const LIGHT_STEPS = ['thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'thread'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Thread (chosen 2026-12-05); freewheel, balloon, bike or off
+const LIGHT_STEPS = ['barge', 'thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'barge'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Barge (chosen 2026-12-05, after Thread); thread, freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
 const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (like Calm's boat): Stars (chosen 2026-12-05); sheep, lights or off
 const EASE_STEPS = ['walk', 'town', 'off'].includes(new URLSearchParams(location.search).get('easesteps')) ? new URLSearchParams(location.search).get('easesteps') : 'walk'; // At ease's Sway: how the steps show (like Calm's boat): Walk home (chosen 2026-12-05); town (Lights out) or off
@@ -3519,6 +3520,7 @@ const Pull = (() => {
     c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
     if (kF > 0 && LIGHT_STEPS === 'freewheel') freewheel(c, t, kF, Wf, u, TH.R.top, B);
     if (kF > 0 && LIGHT_STEPS === 'thread') thread(c, t, kF, Wf, u, TH.R.top, B);
+    if (kF > 0 && LIGHT_STEPS === 'barge') barge(c, t, kF, Wf, Hf, u, TH.R.top, B);
     if (kF > 0 && LIGHT_STEPS === 'bike') bikeRide(c, t, kF, Wf, u, TH.R.top);
     const kl = smooth(.06, .75, p); // the low cloud lifts and clears
     if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
@@ -3716,6 +3718,34 @@ const Pull = (() => {
     if ('letterSpacing' in c) c.letterSpacing = '0px';
     c.fillStyle = `rgba(255,255,255,${kF})`; c.beginPath(); c.arc(x, ry(x), (1.6 + 1.2 * B.k) * u, 0, 7); c.fill(); // the tip, breathing
     c.restore();
+  }
+  // Barge (chosen 2026-12-05 from the canvas "Hush · Lighter thread", over Stork and Seed; like Calm's boat): a canal runs across the fields on the
+  // second hill (the hill in front hides it where it rises), and a small Dutch boat with a pink pennant goes along it over the session, rising a little
+  // on each breath in, the time above it. A dot on the water with the step's name under it where each step starts, filled once reached. The marks
+  // and the waiting are Thread's: evenly across, Lift just right of the windmill, and the boat waits at a mark until its step starts (SESS.stepT).
+  function barge(c, t, kF, W, H, u, top, B) {
+    const N = SESS.j.steps.length, XA = .04 * W, XB = .96 * W, C = H * .59 + 8 * u, cw = 6 * u, by = C - .5 * u - 1.6 * u * B.k;
+    const marks = [XA]; for (let n = 1; n < N; n++) marks.push(lerp(XA, XB, n / N)); marks[N - 1] = Math.max(marks[N - 1], W * .72 + 42 * u); marks.push(XB);
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
+    const x = SESS.on ? lerp(marks[st], marks[st + 1], clamp((el - T0) / Math.max(1, end - T0))) : XB;
+    c.save(); c.globalAlpha = kF;
+    c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); for (let q = W; q >= 0; q -= 3) c.lineTo(q, top(2, q)); c.closePath(); c.clip(); // the canal, behind the third hill
+    c.fillStyle = '#a9d2e6'; c.fillRect(0, C, W, cw); c.fillStyle = 'rgba(238,247,251,.9)'; c.fillRect(0, C - .5 * u, W, u);
+    c.textAlign = 'center'; c.font = `400 ${10.5 * u}px Jost, system-ui, sans-serif`;
+    for (let n = 1; n < N; n++) { const mx = marks[n], passed = SESS.step >= n; // a dot on the water, the step's name under it
+      c.fillStyle = passed ? '#2c4a2a' : '#f6efe0'; c.strokeStyle = '#2c4a2a'; c.lineWidth = u; c.beginPath(); c.arc(mx, C + 3 * u, 3 * u, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = `rgba(44,74,42,${passed ? 1 : .75})`; c.fillText(ST[SESS.j.steps[n]].w, mx, C + 18 * u); }
+    c.restore();
+    const P = (pts) => { c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(x + px * u, by + py * u) : c.moveTo(x + px * u, by + py * u))); c.closePath(); c.fill(); };
+    c.fillStyle = '#2f3d4c'; P([[-13, 0], [13, 0], [10, 4.5], [-11, 4.5]]); // the hull
+    c.fillStyle = '#fdf8ee'; P([[-8, 0], [-8, -5.5], [1, -5.5], [1, 0]]); // the cabin, a window in it
+    c.fillStyle = '#2f3d4c'; P([[-7, -4.2], [-5, -4.2], [-5, -2.6], [-7, -2.6]]);
+    c.strokeStyle = '#2f3d4c'; c.lineWidth = u; c.beginPath(); c.moveTo(x + 5 * u, by); c.lineTo(x + 5 * u, by - 16 * u); c.stroke(); // the mast and its pennant
+    const fl = Math.sin(t * 4) * 1.5; c.fillStyle = '#e8628a'; P([[5, -16], [12, -14 + fl], [5, -12]]);
+    if (SESS.on) { c.fillStyle = '#1f3524'; c.font = `400 ${16 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
+      c.fillText(Spa.fmtClock(Math.ceil(Math.max(0, SESS.total - el) / 1000)), Math.min(W - 30 * u, Math.max(30 * u, x)), by - 26 * u); }
+    c.restore(); c.textAlign = 'start';
   }
   function freewheel(c, t, kF, W, u, top, B) {
     const N = SESS.j.steps.length, xAt = (f) => lerp(-.06 * W, .98 * W, f), ry = (x) => top(0, x) + 4 * u;
