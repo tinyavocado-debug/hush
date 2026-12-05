@@ -279,6 +279,10 @@
   .pal-try { position: fixed; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 50; display: flex; gap: 4px; }
   .pal-try button { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; color: var(--faint); background: rgba(10,10,16,.6); border: 1px solid var(--line); }
   .stage:has(.float) ~ .pal-try { display: none; }
+  .bub-try { position: fixed; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 65; display: none; gap: 4px; }
+  .bub-try.show { display: flex; }
+  .bub-try button { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; color: rgba(246,234,214,.7); background: rgba(10,10,16,.45); border: 1px solid rgba(246,234,214,.2); }
+  .bub-try button.on { color: #f6ead6; border-color: rgba(246,234,214,.6); }
   .pal-try button.on { color: var(--ink); border-color: rgba(246,234,214,.5); }
 
   /* ---------- Cards at rest, round 13 (2026-12-03): each card its own landscape, one palette per look. Prints, Afterglow, Evening; Before is round 12. ---------- */
@@ -769,6 +773,7 @@ function breathV(t, p) {
   if (x < p[0]) return ease(x / p[0]); x -= p[0]; if (x < p[1]) return 1; x -= p[1]; if (x < p[2]) return 1 - ease(x / p[2]); return 0;
 }
 function clearLook() {
+  document.querySelector('.bub-try')?.classList.remove('show');
   cancelAnimationFrame(lookRaf); lookRaf = 0; cancelAnimationFrame(birdRaf); birdRaf = 0;
   if (floating) floating.querySelectorAll('.lk').forEach((n) => n.remove());
 }
@@ -1443,6 +1448,15 @@ let farTrees = new URLSearchParams(location.search).get('far') || 'treeline'; //
 //   until the sky is clear, the sun brightens, and small white clouds sail by.
 const LIFT = [4, 0, 3, 0], LIFT_C = LIFT[0] + LIFT[2];
 const LIGHT_PAL = { '--ca': '#7fb6e6', '--cb': '#fff0c8', '--cs': '#8fbf74', '--h1c': '#c8d89a', '--h2c': '#9cc27a', '--h3c': '#6e9a5a' };
+// The bubbles themselves (trial 2026-12-05, Ingrid: the first ones look too fake): First (as they were), Film (a soap film: colours
+// swirling over a clear skin, strongest at the rim, a soft window of light, pops as a spray of drops), Depth (Film, with far bubbles
+// small and faint and a few near ones big and out of focus). ?bub=first|film|depth, or the buttons at the bottom left while Lighter is open.
+let bubLook = ['first', 'film', 'depth'].includes(new URLSearchParams(location.search).get('bub')) ? new URLSearchParams(location.search).get('bub') : 'film';
+const bubTry = document.createElement('div'); bubTry.className = 'bub-try';
+bubTry.innerHTML = ['first', 'film', 'depth'].map((k) => `<button data-b="${k}" class="${k === bubLook ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
+bubTry.addEventListener('click', (ev) => { const bt = ev.target.closest('button'); if (!bt) return; ev.stopPropagation(); bubLook = bt.dataset.b;
+  bubTry.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === bt)); const q = new URLSearchParams(location.search); q.set('bub', bubLook); history.replaceState(null, '', `?${q}${location.hash}`); });
+document.body.appendChild(bubTry);
 let lightLook = new URLSearchParams(location.search).get('light') || 'bubbles'; // Bubbles is chosen (2026-12-03); ?light=blossom or ?light=clouds shows the others
 function applyLighter() {
   const el = floating; if (!el || open !== 3) return;
@@ -1460,13 +1474,51 @@ function applyLighter() {
   let draw;
   if (lightLook === 'bubbles') {
     const top0 = topOf(HP[0]);
-    const bubble = (fresh) => { const x = rnd(.04, .96) * W; return { x, y: fresh ? rnd(H * .25, H * .7) : top0[Math.round(x)] + rnd(0, 30), r: rnd(6, 17), ph: rnd(0, 6), sp: rnd(.8, 1.2), life: rnd(.18, .4) * H, born: 0, hue: rnd(0, 6) }; };
+    const bubble = (fresh) => { const x = rnd(.04, .96) * W; return { x, y: fresh ? rnd(H * .25, H * .7) : top0[Math.round(x)] + rnd(0, 30), r: rnd(6, 17), z: Math.random(), ph: rnd(0, 6), sp: rnd(.8, 1.2), life: rnd(.18, .4) * H, born: 0, hue: rnd(0, 6), spin: rnd(.12, .3) * (Math.random() < .5 ? -1 : 1) }; };
     const bubbles = Array.from({ length: 15 }, () => bubble(true)), pops = [];
+    // Depth: far bubbles small, slow and faint, a few near ones big and out of focus
+    const size = (b) => (bubLook !== 'depth' ? b.r : b.z < .72 ? 3 + b.z * 12 : 22 + (b.z - .72) * 110), pace = (b) => (bubLook !== 'depth' ? 1 : .45 + b.z * .9);
+    const fog = (b) => (bubLook !== 'depth' ? 1 : b.z < .72 ? .55 + .6 * b.z : .85);
+    const tmp = document.createElement('canvas'); tmp.width = tmp.height = Math.ceil(140 * DPR); const tg = tmp.getContext('2d');
+    const film = (b, x, y, r, t, a) => { // a soap film: colours swirl over a clear skin, strongest at the rim, the land below and the sky above caught faintly, a soft window of light
+      const S = r + 3; tg.setTransform(DPR, 0, 0, DPR, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, S * 2 + 2, S * 2 + 2);
+      const rot = t * b.spin + b.hue, cg = tg.createConicGradient(rot, S, S);
+      [[0, '255,80,190'], [.17, '255,200,80'], [.34, '110,225,150'], [.5, '80,190,255'], [.67, '170,110,255'], [.84, '255,120,150'], [1, '255,80,190']].forEach(([k, col]) => cg.addColorStop(k, `rgb(${col})`));
+      tg.fillStyle = cg; tg.beginPath(); tg.arc(S, S, r, 0, 7); tg.fill();
+      const cg2 = tg.createConicGradient(-rot * 1.7 + 2, S + r * .2, S + r * .25); // a second swirl turning the other way, so the colours marble
+      [[0, 'rgba(90,220,255,.8)'], [.3, 'rgba(255,90,200,0)'], [.55, 'rgba(255,220,90,.8)'], [.8, 'rgba(120,255,160,0)'], [1, 'rgba(90,220,255,.8)']].forEach(([k, col]) => cg2.addColorStop(k, col));
+      tg.fillStyle = cg2; tg.beginPath(); tg.arc(S, S, r, 0, 7); tg.fill();
+      tg.globalCompositeOperation = 'destination-in'; const m = tg.createRadialGradient(S, S - r * .1, 0, S, S, r);
+      m.addColorStop(0, 'rgba(0,0,0,.06)'); m.addColorStop(.6, 'rgba(0,0,0,.12)'); m.addColorStop(.88, 'rgba(0,0,0,.55)'); m.addColorStop(.97, 'rgba(0,0,0,.95)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+      tg.fillStyle = m; tg.fillRect(0, 0, S * 2, S * 2);
+      const wob = 1 + .03 * Math.sin(t * 2.2 + b.ph);
+      c.save(); c.translate(x, y); c.scale(wob, 2 - wob);
+      c.globalAlpha = .6 * a; c.globalCompositeOperation = 'screen'; c.drawImage(tmp, 0, 0, S * 2 * DPR, S * 2 * DPR, -S, -S, S * 2, S * 2);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
+      if (r > 9) { c.save(); c.beginPath(); c.arc(0, 0, r * .97, 0, 7); c.clip();
+        const lg = c.createLinearGradient(0, r * .25, 0, r); lg.addColorStop(0, 'rgba(80,130,70,0)'); lg.addColorStop(1, 'rgba(80,130,70,.13)'); c.fillStyle = lg; c.fillRect(-r, r * .25, r * 2, r);
+        const sg = c.createLinearGradient(0, -r, 0, -r * .4); sg.addColorStop(0, 'rgba(255,255,255,.12)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(-r, -r, r * 2, r * .6); c.restore(); }
+      c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .6; c.beginPath(); c.arc(0, 0, r - .3, 0, 7); c.stroke(); // the edge, faint all round
+      c.strokeStyle = 'rgba(255,252,240,.5)'; c.lineWidth = Math.max(.7, r * .05); c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, r * .9, -1.35, -.1); c.stroke(); // brighter on the side facing the sun
+      c.save(); c.translate(r * .4, -r * .42); c.rotate(.75); c.scale(1, .5); // the window of light, soft edged
+      const hg = c.createRadialGradient(0, 0, 0, 0, 0, r * .24); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.5, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * .24, 0, 7); c.fill(); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-r * .5, r * .52, r * .08, r * .04, .75, 0, 7); c.fill();
+      c.restore(); c.globalAlpha = 1;
+    };
     draw = (t, dt) => {
-      const v = breathV(t, LIFT);
+      const v = breathV(t, LIFT), real = bubLook !== 'first';
+      if (real && bubLook === 'depth') bubbles.sort((p1, q1) => p1.z - q1.z); // far ones first
       bubbles.forEach((b, n) => {
-        b.y -= (10 + 34 * v) * b.sp * dt; b.x += Math.sin(t * .9 + b.ph) * 9 * dt; b.born += (10 + 34 * v) * b.sp * dt;
-        if (b.y < H * .1 || (b.born > b.life && Math.random() < dt * .25)) { pops.push({ x: b.x, y: b.y, r: b.r, t: 0 }); bubbles[n] = bubble(false); return; }
+        const r = size(b), sp = (10 + 34 * v) * b.sp * pace(b);
+        b.y -= sp * dt; b.x += Math.sin(t * .9 + b.ph) * 9 * dt * pace(b); b.born += sp * dt;
+        if (b.y < -r || (b.born > b.life * (r > 20 ? 2.5 : 1) && Math.random() < dt * .25)) { if (b.y > 0) pops.push({ x: b.x, y: b.y, r, t: 0, z: b.z, real, drops: Array.from({ length: 8 + Math.round(r / 3) }, () => { const an = rnd(0, 6.28), s2 = rnd(.6, 1.6); return { an, vx: Math.cos(an) * r * 3 * s2, vy: Math.sin(an) * r * 3 * s2 - r, s: rnd(.5, 1.1) }; }) }); bubbles[n] = bubble(false); return; }
+        if (real) {
+          const blur = bubLook === 'depth' && b.z > .86 ? (b.z - .86) * 22 : 0;
+          if (blur) c.filter = `blur(${blur.toFixed(1)}px)`;
+          film(b, b.x, b.y, r, t, fog(b) * Math.min(1, b.born / 25)); if (blur) c.filter = 'none';
+          return;
+        }
         const wob = 1 + .05 * Math.sin(t * 3 + b.ph);
         c.save(); c.translate(b.x, b.y); c.scale(wob, 2 - wob);
         const g = c.createRadialGradient(0, 0, b.r * .55, 0, 0, b.r); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.85, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,.32)');
@@ -1476,7 +1528,13 @@ function applyLighter() {
         c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-b.r * .38, -b.r * .42, b.r * .2, b.r * .11, -.7, 0, 7); c.fill();
         c.restore();
       });
-      for (let n = pops.length - 1; n >= 0; n--) { const p = pops[n]; p.t += dt; const k = p.t / .45; if (k >= 1) { pops.splice(n, 1); continue; }
+      for (let n = pops.length - 1; n >= 0; n--) { const p = pops[n]; p.t += dt;
+        if (p.real) { // a pop: the skin is gone at once, a spray of tiny drops flies out and falls
+          const k = p.t / .5; if (k >= 1) { pops.splice(n, 1); continue; }
+          c.fillStyle = `rgba(255,255,255,${.7 * (1 - k) * fog(p)})`;
+          p.drops.forEach((d) => { const x = p.x + Math.cos(d.an) * p.r * .9 + d.vx * p.t * .4, y = p.y + Math.sin(d.an) * p.r * .9 + d.vy * p.t * .4 + 160 * p.t * p.t; c.beginPath(); c.arc(x, y, d.s * (p.r > 20 ? 1.4 : 1), 0, 7); c.fill(); });
+          continue; }
+        const k = p.t / .45; if (k >= 1) { pops.splice(n, 1); continue; }
         c.strokeStyle = `rgba(255,255,255,${.6 * (1 - k)})`; c.lineWidth = 1; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + k * .6), 0, 7); c.stroke();
         c.fillStyle = `rgba(255,250,230,${1 - k})`; for (let q = 0; q < 6; q++) { const a = q / 6 * 6.28 + .3; c.beginPath(); c.arc(p.x + Math.cos(a) * p.r * (1 + k * 1.4), p.y + Math.sin(a) * p.r * (1 + k * 1.4), 1.1, 0, 7); c.fill(); } }
     };
@@ -1545,6 +1603,7 @@ function applyLighter() {
     const t = (now - lookT0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
     draw(t, dt);
+    const sh = open === 3 && lightLook === 'bubbles'; if (bubTry.classList.contains('show') !== sh) bubTry.classList.toggle('show', sh);
     lookRaf = requestAnimationFrame(loop);
   };
   lookRaf = requestAnimationFrame(loop);
