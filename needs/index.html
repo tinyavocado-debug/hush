@@ -258,7 +258,12 @@
   .sess.tide .s-word { margin-top: 2vh; }
   .sess.tide .s-dots, .sess.tide .s-time { display: none; }
   .sess.tide .s-ctl { margin-top: auto; }
-  .sess.sunrise .s-time { display: none; } /* Ready's Sunrise: the time is in the sun */
+  .sess.sunrise .s-time { display: none; }
+  /* At ease's Sway: the time, dots, step and words up in the sky under the title, so the pines have the lower screen */
+  .sess.sway { top: calc(168px + env(safe-area-inset-top, 0px)); }
+  .sess.sway .s-time { order: -2; font: 300 44px/1 var(--serif); letter-spacing: 0; color: #fffaf0; }
+  .sess.sway .s-dots { order: -1; }
+  .sess.sway .s-ctl { margin-top: auto; } /* Ready's Sunrise: the time is in the sun */
   .where-rooms, .where-sounds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
   .where-sounds:empty { display: none; }
   .where-rooms button, .where-sounds button { min-height: 40px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); font-size: 14px; }
@@ -397,6 +402,11 @@ const J = [
         'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
       recovery: ['A longer breath out. If it runs out early, rest until the next breath in.'],
       free: ['Breathe your own way. Notice how you feel now.'],
+    },
+    hereHow: { // Sway's lines (here only; the rooms keep the lines above)
+      steady: ['In through your nose as the gust bends the pines, out as they settle back. If a count feels long, take a shorter one.',
+        'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
+      recovery: ['A longer breath out, as the pines take their time to straighten. If it runs out early, rest until the next breath in.'],
     },
     after: 'If something from today is still on your mind, write it down for tomorrow.',
     type: 'gust', word: 'Gusty',
@@ -2026,7 +2036,7 @@ function startSession() {
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
     wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
   SESS.cur = breathPattern();
-  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sPause.textContent = 'Pause';
+  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('sway', PULL && i === 2); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
@@ -2046,7 +2056,7 @@ function veil(o, night = false) {
 veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
 // The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
 function showStep(n) {
-  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && (((sess.classList.contains('tide') || sess.classList.contains('sunrise')) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
+  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
   const put = (q) => { sStep.innerHTML = `<b>${s.w}</b> · ${s.c}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
   clearTimeout(showStep.t); put(0);
   let q = 0;
@@ -2382,11 +2392,11 @@ const Pull = (() => {
   const seed = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const hillFn = (h) => (x) => h[0] - h[1] * Math.sin(x / h[2] + h[3]) - h[1] * .4 * Math.sin(x / (h[2] * .37) + h[3] * 2);
   function band(c, f, x0, x1, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x0, 1000); for (let x = x0; x <= x1; x += 5) c.lineTo(x, f(x)); c.lineTo(x1, f(x1)); c.lineTo(x1, 1000); c.closePath(); c.fill(); }
-  function tree(c, x, base, h, lean) {
-    const w = h * .44;
+  function tree(c, x, base, h, lean, bendy) { // bendy (At ease's Sway): the top pushed over more than the foot, as in a gust
+    const w = h * .44, off = (u) => lean * h * (bendy ? Math.pow(u, 1.6) : u);
     c.fillRect(x - h * .02, base - h * .1, h * .04, h * .12);
-    [[1, .52, .55], [.74, .3, .78], [.5, .06, 1]].forEach(([a, b2, k]) => { const top = base - h * a, bot = base - h * b2, hw = w * k / 2, lx = lean * h * a;
-      c.beginPath(); c.moveTo(x + lx, top); c.lineTo(x + hw + lx * .3, bot); c.lineTo(x - hw + lx * .3, bot); c.closePath(); c.fill(); });
+    [[1, .52, .55], [.74, .3, .78], [.5, .06, 1]].forEach(([a, b2, k]) => { const top = base - h * a, bot = base - h * b2, hw = w * k / 2, lx = off(a), lb = bendy ? off(b2) : lx * .3;
+      c.beginPath(); c.moveTo(x + lx, top); c.lineTo(x + hw + lb, bot); c.lineTo(x - hw + lb, bot); c.closePath(); c.fill(); });
   }
   function bird(c, x, y, s, up) {
     c.beginPath(); c.moveTo(x - s, y - up * s * .55); c.quadraticCurveTo(x - s * .45, y - up * s * .2 - s * .25, x, y); c.quadraticCurveTo(x + s * .45, y - up * s * .2 - s * .25, x + s, y - up * s * .55); c.stroke();
@@ -2528,10 +2538,26 @@ const Pull = (() => {
     if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); if (tideK > 0) tide(c, w, h, h / 2 + (SEA - cy) * s, t, B); return; } // Calm looks out over the sea
     band(c, H[2], x0, x1, col(4));
     const lean = (b - .5) * .05 * settle;
-    if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, lean * .6)); }
+    // Sway (chosen 2026-12-05 from the "Hush · At ease session guides" canvas over Hammock, Lights out, Moon, Glow tree, Rings, Owl and Forest wave):
+    // in a session here a gust blows through as you breathe in and the pines bend over, their tops most; they straighten on the breath out.
+    // Streaks of wind cross the valley with the gust, dotted lines on the tallest pines show how far they lean, and the evening comes on.
+    const kW = i === 2 ? ease3(guideStep(2)) : 0, sway = (n, amt) => lerp(lean * amt, (.2 * B.k + .006 * Math.sin(t * 2.3 + n) * B.k) * amt, kW);
+    if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr, n) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, i === 2 ? sway(n, .8) : lean * .6, kW > 0)); }
+    if (kW > 0) { // the gust: streaks of wind drifting right, strongest on the breath in
+      screen(); const al = (B.ph === 0 ? .5 : .32) * B.k * kW, y0 = h / 2 + (470 - cy) * s; c.strokeStyle = `rgba(255,255,255,${al})`; c.lineWidth = 1.2; c.lineCap = 'round';
+      for (let q = 0; q < 8; q++) { const x = ((t * 70 * Math.max(1, w / 390) + q * w / 4.7) % (w + 160)) - 80, y = y0 + (q + .5) * (h - y0) / 8 + 6 * Math.sin(q * 2.1);
+        c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 8, x + 60, y); c.quadraticCurveTo(x + 90, y + 8, x + 120, y); c.stroke(); }
+      world();
+    }
     band(c, H[3], x0, x1, col(5));
-    if (W.near) { c.fillStyle = col(6); W.near.forEach((tr) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? lean : lean * .4)); }
+    if (W.near) {
+      if (kW > 0) { c.save(); c.setLineDash([2 / s, 4 / s]); c.strokeStyle = `rgba(255,248,230,${.4 * kW})`; c.lineWidth = 1 / s; // how far the tallest pines lean
+        W.near.filter((tr) => tr.h > 180).forEach((tr) => { const base = H[3](tr.x) + 6; c.beginPath(); for (let q = 0; q <= 10; q++) { const u = q / 10; c.lineTo(tr.x + .2 * tr.h * Math.pow(u, 1.6), base - tr.h * u); } c.stroke(); });
+        c.restore(); }
+      c.fillStyle = col(6); W.near.forEach((tr, n) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? sway(n + 5, 1) : lean * .4, kW > 0));
+    }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
+    if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
     if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); }
     screen();
   }
@@ -2569,7 +2595,7 @@ const Pull = (() => {
   // and leaves wet sand behind; on Hum's breath out the foam fizzes. A sailboat crosses the horizon over the session with the time
   // above it, passing a buoy where each step is due. Drawn in screen space, so it reads the same on a phone and a wide screen.
   let tideK = 0;
-  const GUIDE = [{ k: 0, t: 0 }, { k: 0, t: 0, prog: 0 }]; // Calm's tide, Ready's sun
+  const GUIDE = [{ k: 0, t: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }]; // Calm's tide, Ready's sun, At ease's sway
   function guideStep(i) { // eases in as a session starts here on the card, out when it ends (on the clock, so it works with reduced motion too)
     const G = GUIDE[i], now = performance.now() / 1000, dt = Math.min(.1, now - (G.t || now)); G.t = now;
     const want = SESS.on && SESS.i === i ? 1 : 0; G.k = want ? Math.min(1, G.k + dt / 2.2) : Math.max(0, G.k - dt / 1.6);
