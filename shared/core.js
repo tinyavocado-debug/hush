@@ -91,7 +91,7 @@
     'Take a slow sip of water before you rise.',
     'Stretch, and move slowly for a while.',
     'Carry a little of this stillness with you.',
-    'Notice your shoulders. Let them stay soft.',
+    'Notice how you feel now.',
     'There is no hurry. Return when you are ready.',
   ];
 

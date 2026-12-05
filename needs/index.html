@@ -259,6 +259,31 @@
   .sess.tide .s-dots, .sess.tide .s-time { display: none; }
   .sess.tide .s-ctl { margin-top: auto; }
   .sess.sunrise .s-time { display: none; }
+  .sess.sunrise.rs-caravan .s-dots { display: none; }
+  .sess.budding.ls-on .s-dots { display: none; }
+  .sess.budding.ls-barge .s-time { display: none; } /* Barge carries the time, like Calm's boat */
+  .sess.sl-on .s-dots { display: none; }
+  .sess.sway.es-on .s-dots { display: none; }
+  .sess.fmist.fs-on .s-dots { display: none; }
+  /* How the step and its lines are shown, Now chosen 2026-12-05; Eyebrow, Title and Glass were tried and stay at ?steps= */
+  .sess.st-eyebrow .s-step, .sess.st-glass .s-step { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
+  .sess.st-eyebrow .s-name, .sess.st-glass .s-name { font-weight: 500; }
+  .sess.st-eyebrow .s-how { margin-top: 10px; max-width: 26ch; font: italic 300 20px/1.35 var(--serif); letter-spacing: 0; text-transform: none; color: rgba(255,250,240,.94); }
+  .sess.st-title .s-step { min-height: 84px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .sess.st-title .s-sep { display: none; }
+  .sess.st-title .s-name { display: block; font: 300 44px/1.05 var(--serif); color: #fffaf0; letter-spacing: 0; }
+  .sess.st-title .s-c { display: block; margin-top: 8px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+  .sess.st-title .s-how { margin: 0; max-width: 26ch; font: italic 300 21px/1.35 var(--serif); color: rgba(255,250,240,.94); }
+  .sess.st-glass .s-step { padding: 12px 20px 14px; border-radius: 18px; background: rgba(255,250,240,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,250,240,.22); box-shadow: 0 8px 30px rgba(20,16,30,.12); text-shadow: 0 1px 6px rgba(10,10,20,.25); }
+  .sess.st-glass .s-how { margin-top: 7px; max-width: 30ch; font-size: 15px; letter-spacing: 0; text-transform: none; }
+  /* On a wide screen the step and its lines sit at the top right, level with the card's name and its line (2026-12-05); --tt and --th come from where the title is */
+  @media (min-width: 760px) {
+    .sess .s-step { position: fixed; top: var(--tt, 28px); right: max(64px, 5vw); min-height: var(--th, 110px); max-width: min(360px, calc(50vw - 110px)); display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; }
+    .sess .s-step > * { flex: none; display: block; }
+    .sess .s-how { margin-left: auto; margin-right: 0; }
+    .sess.st-title .s-step { justify-content: center; align-items: flex-end; }
+    .sess.st-glass .s-step { align-items: flex-end; min-height: 0; top: calc(var(--tt, 28px) + var(--th, 110px) / 2); transform: translateY(-50%); }
+  }
   /* At ease's Sway: the time, dots, step and words up in the sky under the title, so the pines have the lower screen */
   .sess.sway { top: calc(168px + env(safe-area-inset-top, 0px)); }
   .sess.sway .s-time { order: -2; font: 300 44px/1 var(--serif); letter-spacing: 0; color: #fffaf0; }
@@ -322,6 +347,48 @@
   body.rest-evening .list { gap: 5px; }
   body.rest-evening .it { border-radius: 16px; }
   body.rest-evening .it:not(.big) { box-shadow: none; }
+
+  /* About this breathing (2026-12-05, Roots from the canvas "Hush · card info sheet", with Forecast's titles): the ground rises over the
+     whole screen and the reasons sit under it, along a root from a small sprout; each study hangs off the root. */
+  .info-btn { position: fixed; z-index: 11; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 58px);
+    width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; text-align: center; color: var(--ink);
+    border: 1px solid var(--line); background: rgba(239,230,216,.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    font: italic 400 23px/1 var(--serif); opacity: 0; pointer-events: none; transition: opacity .6s, background .4s, transform .2s; -webkit-tap-highlight-color: transparent; }
+  body:not(:has(.fs-btn)) .info-btn { right: calc(env(safe-area-inset-right, 0px) + 10px); }
+  body:has(#card.on) .info-btn, body.info-open .info-btn { opacity: 1; pointer-events: auto; }
+  body.info-open .info-btn { background: rgba(239,230,216,.16); right: calc(env(safe-area-inset-right, 0px) + 10px); } /* the ground covers the full screen button, so the × takes the corner */
+  .info-btn:active { transform: scale(.94); }
+  .info-btn svg { display: none; width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  body.info-open .info-btn span { display: none; } body.info-open .info-btn svg { display: block; }
+  .info { position: fixed; inset: 0; z-index: 10; visibility: hidden; transform: translateY(calc(100% + 50px));
+    background: var(--deep);
+    transition: transform .9s cubic-bezier(.6,.05,.2,1), visibility 0s .9s; }
+  body.info-open .info { visibility: visible; transform: none; transition: transform .9s cubic-bezier(.6,.05,.2,1); }
+  .info .edge { position: absolute; left: 0; top: -38px; width: 100%; height: 40px; display: block; fill: var(--top); }
+  .info .scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; outline: none;
+    background: linear-gradient(180deg, var(--top) 0, var(--deep) 90px) local no-repeat; } /* the ground's top colour scrolls away with the words */
+  .info .col { position: relative; max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 78px) 28px calc(env(safe-area-inset-bottom, 0px) + 56px) 64px; }
+  .info .root { position: absolute; left: 36px; top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: 70px; width: 1px;
+    background: linear-gradient(rgb(var(--rgb)), rgba(246,234,214,.24) 22%, rgba(246,234,214,.1)); }
+  .info .sprout { position: absolute; left: 23px; top: calc(env(safe-area-inset-top, 0px) + 50px); width: 26px; height: 22px; fill: none; stroke: rgb(var(--rgb)); stroke-width: 1.3; }
+  .info h2 { margin: 0; font: 300 48px/1 var(--serif); color: var(--ink); }
+  .info .for { margin: 8px 0 0; font: italic 300 20px/1.25 var(--serif); color: var(--soft); }
+  .info .sec { position: relative; margin-top: 34px; }
+  .info .sec::before { content: ''; position: absolute; left: -31px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--rgb)); }
+  .info h3 { margin: 0 0 8px; font: 400 10.5px/1.3 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: rgb(var(--rgb)); }
+  .info .warn::before { background: #f2b66d; } .info .warn h3 { color: #f2b66d; }
+  .info .tip { margin: 0; font: italic 400 22px/1.32 var(--serif); color: #fbf7ee; text-wrap: pretty; }
+  .info .src { display: block; margin-top: 4px; font-size: 11px; color: var(--faint); }
+  .info ul { list-style: none; margin: 0; padding: 0; }
+  .info .also li { padding: 10px 0; border-bottom: 1px solid rgba(246,234,214,.1); font-size: 15px; line-height: 1.45; color: var(--ink); }
+  .info .warn .mine { margin: 0 0 10px; font-size: 15px; line-height: 1.45; font-weight: 400; color: #fbf7ee; }
+  .info .warn li { margin: 0 0 9px; font-size: 13.5px; line-height: 1.45; color: var(--soft); }
+  .info .obs li { position: relative; padding: 12px 0 4px; }
+  .info .obs li svg { position: absolute; left: -30px; top: 0; width: 30px; height: 22px; fill: none; stroke: rgba(246,234,214,.35); stroke-width: 1; }
+  .info .obs b { font-weight: 500; font-size: 12.5px; letter-spacing: .02em; color: #fbf7ee; } .info .obs b i { font-style: normal; font-weight: 300; color: var(--faint); }
+  .info .obs p { margin: 3px 0 0; font: italic 400 17px/1.3 var(--serif); color: rgba(246,234,214,.9); }
+  .info .up { margin-top: 32px; padding: 11px 28px; border-radius: 99px; border: 1px solid rgba(246,234,214,.4); font-size: 15px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .info, body.info-open .info { transition: none; } }
 </style>
 </head>
 <body>
@@ -340,6 +407,8 @@
   </div>
   <div class="toast" id="toast"></div>
 </div>
+<button type="button" class="info-btn" id="infoBtn" aria-label="About this breathing" aria-controls="info" aria-expanded="false"><span aria-hidden="true">i</span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+<div class="info" id="info" role="dialog" aria-modal="true" aria-labelledby="infoName"></div>
 
 <script src="../shared/core.js"></script>
 <script src="../shared/needs.js"></script>
@@ -364,7 +433,8 @@ const J = [
     // Reworked 2026-12-03 from the research on worry: ease in, sighs first, one long main step, attention brought back, free breathing to close.
     steps: ['sigh', 'lengthen', 'hum', 'free'], share: [17, 55, 20, 8], least: [6], nudge: 60000, // at least six sighs, even in five minutes
     lead: { w: 'Settle', c: 'slower with each breath', how: ['Through your nose. Normal-sized breaths, just slower.'], from: [3, 0, 4, 0], to: [3, 0, 6, 0], breaths: 4 },
-    hereHow: { lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
+    hereHow: { sigh: ['In through your nose until the water reaches the damp sand, then a small sip more onto the dry sand. A long breath out through your mouth.'],
+      lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
       'When a worry pulls you away, notice it, and come back to the water.'], hum: ['Lips closed. Hum as the water slides back.'] }, // Tide's lines (here only; the rooms keep "watch the light")
     after: 'If a worry is still there, write it down and choose a time later today to look at it.', type: 'storm', rain: 1, rainKind: 'glints', word: 'Stormy',
     feel: "I can't stop worrying", forLine: "for when you can't stop worrying", line: 'for stormy days', ask: 'Feeling stormy?',
@@ -396,8 +466,8 @@ const J = [
     // small breaths, the breath-out word back about every minute and a half, free breathing to close. ?easeseq=old for the version before.
     steps: ['sigh', 'low', 'steady', 'recovery', 'free'], share: [12, 12, 48, 18, 10], least: [5], nudge: 90000,
     how: {
-      sigh: ['In through your nose, then a little more. A long breath out through your mouth, and let your shoulders drop.'],
-      low: ['A hand on your belly, if you like. Fill the belly, then the ribs. Normal-sized breaths, not big ones.',
+      sigh: ['In through your nose, then a little more. A long breath out through your mouth.'],
+      low: ['Through your nose. Normal-sized breaths, not big ones.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
       steady: ['In and out through your nose. If a count feels long, take a shorter one.',
         'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
@@ -420,16 +490,16 @@ const J = [
     how: {
       sigh: ['In through your nose, then a little more. Let it all out through your mouth, a big heavy sigh.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
-      body: ['Fill the belly, then the ribs, then the chest. Let it all go in one breath out.'],
-      hum: ['Lips closed. Hum as you breathe out, and feel it buzz in your face and chest.'],
-      rise: ['Sit up tall as you breathe in. Let your shoulders drop as you breathe out.', 'A little quicker now, with normal-sized breaths.'],
+      body: ['Slow, full breaths through your nose. Let it all go in one breath out.'],
+      hum: ['Lips closed. Hum as you breathe out, and feel it buzz.'],
+      rise: ['Sit up tall as you breathe in, and stay tall as you breathe out.', 'A little quicker now, with normal-sized breaths.'],
     },
     hereHow: { // Budding fireworks' lines (here only; the rooms keep the lines above)
       sigh: ['In through your nose as the bubbles swell, then a little more. Let it all out through your mouth, a big heavy sigh, and set them off one by one.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
-      body: ['Fill the belly, then the ribs, then the chest, as the bubbles swell. Let it all go in one breath out.'],
-      hum: ['Lips closed. Hum as they go off, one each second, and feel it buzz in your face and chest.'],
-      rise: ['Sit up tall as three bubbles swell. Let your shoulders drop and set them off.', 'A little quicker now, with normal-sized breaths.'],
+      body: ['A slow, full breath in through your nose as the bubbles swell. Let it all go in one breath out.'],
+      hum: ['Lips closed. Hum as they go off, one each second, and feel it buzz.'],
+      rise: ['Sit up tall as three bubbles swell, and stay tall as you set them off.', 'A little quicker now, with normal-sized breaths.'],
     },
     after: 'If you can, stand up and get some daylight, even for a minute.',
     type: 'fog', word: 'Grey',
@@ -442,7 +512,7 @@ const J = [
     steps: ['sigh', 'heavy', 'lengthen', 'count', 'drift'], share: [8, 22, 30, 25, 15], least: [3], len: 15, quiet: true, sound: 'ocean', dark: true,
     how: {
       sigh: ['In through your nose, then a little more. A long, quiet breath out.'],
-      heavy: ['On each breath out, let one part go heavy, from your jaw down to your feet.', 'Close your eyes when you know the way round. The waves rise as you breathe in.'],
+      heavy: ['On each breath out, let your body go a little heavier.', 'Close your eyes when you know the way round. The waves rise as you breathe in.'],
       lengthen: ['Small breaths through your nose. Each breath out grows a little longer.', 'If a breath out feels long, take a shorter one. Nothing here needs to be done right.'],
       count: ['Count each breath out in your head, from ten down to one.', 'Lost count? Start again at ten.'],
       drift: ['Stop counting. Breathe your own way and let the waves carry on.'],
@@ -457,10 +527,10 @@ const J = [
     steps: ['balance', 'even', 'pause', 'tally'], share: [10, 35, 20, 35], least: [4],
     how: { balance: ['In and out through your nose.', 'Keep your eyes open, on the bird.'],
       even: ['Normal-sized breaths through your nose. Watch the bird.'],
-      pause: ['A short, easy hold after each breath in. Keep your throat loose.'],
+      pause: ['A short, easy hold after each breath in. If it feels tight, make it shorter.'],
       tally: ['Count each breath out in your head, up to ten, then start again at one.', 'Lost count? Start again at one. Noticing you drifted and coming back is the practice.'] },
     hereHow: { balance: ['In and out through your nose.', 'Keep your eyes open, on the hills.'], even: ['Normal-sized breaths through your nose. Breathe in as the sun lights the hills, out as the mist comes in.'],
-      pause: ['A short, easy hold while the hills are lit. Keep your throat loose.'] }, // Mist's lines (here only)
+      pause: ['A short, easy hold while the hills are lit. If it feels tight, make it shorter.'] }, // Mist's lines (here only)
     after: 'Pick the one thing you will start with, and start it now while your head is clear.', type: 'snow', word: 'Flurries',
     feel: "I can't concentrate", forLine: "for when you can't concentrate", line: 'when your head is in a flurry', ask: 'Head in a flurry?',
     from: ['#5e6084', '#b8a8bc', '#4e5470'], to: ['#86b6dc', '#fbe4d2', '#5a86a8'], cc: 'rgba(150,146,176,.85)', sp: '35s' },
@@ -1544,6 +1614,10 @@ function tulipHead(c, s, col, lit) { // a tulip's cup, its foot at (0,0): three 
   c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-w * .16, -h * .72); c.quadraticCurveTo(0, -h * 1.0, w * .16, -h * .72); c.bezierCurveTo(w * .26, -h * .3, w * .1, -h * .04, 0, -h * .03); c.bezierCurveTo(-w * .1, -h * .04, -w * .26, -h * .3, -w * .16, -h * .72); c.fill();
   c.fillStyle = 'rgba(70,20,40,.12)'; c.beginPath(); c.moveTo(-w * .5, -h * .92); c.bezierCurveTo(-w * .64, -h * .3, -w * .34, 0, 0, 0); c.bezierCurveTo(-w * .3, -h * .1, -w * .42, -h * .4, -w * .5, -h * .92); c.fill();
 }
+// Lighter's foreground, simpler (2026-12-05 trial, Ingrid: simplify the foreground, then: make everything green). Green (default): no tulip rows on
+// any hill, just the green hills, poplars and mill. The two near hills only: Fewer, one row of tulips each,
+// pink then yellow, no stripes; Plain, just green; Soft, the three rows kept in one pale colour per hill, no stripes; Now, as before. ?fore=green|fewer|plain|soft|now
+const FORE = ['green', 'fewer', 'plain', 'soft', 'now'].includes(new URLSearchParams(location.search).get('fore')) ? new URLSearchParams(location.search).get('fore') : 'green';
 const TULIP_STYLES = {
   close(W, H) {
     const u = Math.min(W / 400, H / 700), r = seeded(17), hz = H * .565, bank = (x) => H * .62 - (6 + 5 * Math.sin(x / (90 * u) + 1) + 3 * Math.sin(x / (31 * u))) * u;
@@ -1584,9 +1658,11 @@ const TULIP_STYLES = {
         const hg = g.createLinearGradient(0, H * HL[n][0] - 30 * u, 0, H); hg.addColorStop(0, col); hg.addColorStop(1, HL[Math.min(3, n + 1)][4]); g.fillStyle = hg;
         const hill = new Path2D(); hill.moveTo(0, H); for (let x = 0; x <= W; x += 3) hill.lineTo(x, top(n, x)); hill.lineTo(W, H); hill.closePath(); g.fill(hill);
         g.save(); g.clip(hill); let o = (6 + n * 7) * u; // tulip rows along the hill's curve, green between
-        for (let k = 0; k < 3; k++) { const th = (5 + n * 8) * u * (1 + k * .3), col2 = BANDS[(k + n * 2) % BANDS.length];
+        const near = n >= 2 && FORE !== 'now', rows = FORE === 'green' ? 0 : !near ? 3 : FORE === 'plain' ? 0 : FORE === 'fewer' ? 1 : 3; // the two near hills, simpler (?fore=)
+        for (let k = 0; k < rows; k++) { const th = (5 + n * 8) * u * (1 + k * .3), col2 = near && FORE === 'fewer' ? ['#eaa6a2', '#f2dc94'][n - 2] : near && FORE === 'soft' ? ['#f4ccd0', '#f6e6b4'][n - 2] : BANDS[(k + n * 2) % BANDS.length];
+          if (near && FORE === 'fewer') o += (10 + n * 6) * u; // one row, a little further down the hill
           g.fillStyle = col2; g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x) + o); for (let x = W; x >= 0; x -= 3) g.lineTo(x, top(n, x) + o + th); g.closePath(); g.fill();
-          g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = Math.max(.5, th * .07); [.33, .66].forEach((f) => { g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x) + o + th * f); g.stroke(); });
+          if (!near) { g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = Math.max(.5, th * .07); [.33, .66].forEach((f) => { g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x) + o + th * f); g.stroke(); }); }
           o += th + (6 + n * 8) * u * (1 + k * .3); }
         g.restore();
         g.strokeStyle = 'rgba(255,250,230,.35)'; g.lineWidth = .8 * u; g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x)); g.stroke(); // the ridge catching the light
@@ -1601,7 +1677,7 @@ const TULIP_STYLES = {
     const mill = (c, t, v) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v); // the sails turn faster on each breath in
       windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); };
     return {
-      land, mill, u,
+      land, mill, u, top,
       spawn: () => H * .74 + r() * 30 * u,
       draw(c, t, v) { c.drawImage(land, 0, 0, W, H); mill(c, t, v); },
     };
@@ -2366,7 +2442,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !SESS.on) back();
 // The words show for the first few breaths of each step; a card with `nudge` brings the breath-out word back
 // for one breath about once a minute after that. Sleepy ends quietly, with no bells.
 const JID = ['calm', 'ready', 'ease', 'lighter', 'sleepy', 'focused'];
-const SETTLE = 1500, WORD_BREATHS = 4, FREE_WORD_BREATHS = 2, MIN_MIN = 5, MAX_MIN = 120;
+const SETTLE = 1500, WORD_LEAD = 400, WORD_BREATHS = 4, FREE_WORD_BREATHS = 2, MIN_MIN = 5, MAX_MIN = 120;
 const nstore = Spa.store('needs');
 // A card with `len` keeps its own length (default `len`), and `lens` adds shorter stops below five minutes (Ready's 2-minute top-up).
 const lenKey = (j) => (j.len ? `minutes/${JID[J.indexOf(j)]}` : 'minutes');
@@ -2380,6 +2456,96 @@ let minutes = loadMinutes(J[0]);
 const SESS = { on: false };
 const sess = $('#sess'), sWord = $('#sWord'), sStep = $('#sStep'), sTime = $('#sTime'), sDots = $('#sDots'), sPause = $('#sPause');
 const track = (name) => window.hushTrack?.(name);
+
+// ---------- About this breathing (2026-12-05) ----------
+// The i at the top right of an open card raises the ground over the whole screen: Best conditions (a tip), Also clears the sky
+// (other things that help), Weather warnings (the card's own, then the shared ones) and Observations (the studies).
+// Sources for every line: reports/Card sources.md. "From Hush" marks a line with no study behind it.
+const CARE = [
+  'Sit or lie down somewhere safe. Never do it while driving, cycling, in water or using machinery.',
+  'Dizzy, tingling or short of air? Take smaller breaths, or stop and breathe normally. Sit for a minute before you stand up.',
+  'Stop if anything hurts. With chest pain, fainting, or a pounding heart and breathlessness, get medical help.',
+  'Ask your doctor first if you have a heart condition or have had a heart attack, a lung condition such as asthma or COPD, or epilepsy, or if you are pregnant or have just had surgery.',
+  "If it stirs up distress, stop. This is rare, and more likely after trauma. Breathing doesn't replace care: if you feel this way most days, talk to a doctor."];
+const STUDY = {
+  balban: ['Balban et al., Stanford', 2023, 'Five minutes of sighing a day lifted mood more than mindfulness over a month.'],
+  vandiest: ['Van Diest et al.', 2014, 'A breath out longer than the breath in felt more relaxing.'],
+  laborde19: ['Laborde et al.', 2019, 'Thirty evenings of slow breathing improved sleep quality compared with scrolling social media.'] };
+const INFO = {
+  calm: { top: '#56708f', deep: '#13202f',
+    tip: ['Keep your eyes on the water. When a worry pulls you away, notice it and come back to the breath out. Coming back is the practice.', 'Arch & Craske 2006'],
+    also: [['Write the worry down and choose a time later today to look at it.', 'McGowan & Behar 2013'],
+      ['Do five minutes on a calm day too. In the sighing study, mood kept improving the more days people practised.', 'Balban et al. 2023']],
+    care: 'If you get panic attacks, keep each breath small. Big slow breaths can bring the feelings on.',
+    obs: [STUDY.balban, ['Vlemincx et al.', 2016, 'Anxious people felt relief after a sigh. Holding the breath helped only calmer people.'],
+      ['Arch & Craske', 2006, 'Fifteen minutes on the breath left people less shaken by upsetting pictures than worrying did.'], STUDY.vandiest] },
+  ready: { top: '#4c2b21', deep: '#22140f',
+    tip: ['Finish as close to the moment as you can. The calm fades within minutes of stopping.', 'Bae et al. 2021'],
+    also: [['Say "I\'m excited" out loud. People who did this sang, spoke and did maths better than people who tried to calm down.', 'Brooks 2014'],
+      ['Practise on the days before. Then two quiet sighs in the room will bring it back.', 'Balban et al. 2023']],
+    care: 'Sit for a moment before you stand up and walk in.',
+    obs: [['Brooks', 2014, 'Calling nerves excitement beat trying to calm down, in singing, speaking and maths.'],
+      ['Röttger et al.', 2021, 'Under pressure, long breaths out went with better performance than box breathing.'],
+      ['McAllister et al.', 2026, 'Five minutes of breathing before a mock interview kept anxiety and heart rate from rising.'], STUDY.balban] },
+  ease: { top: '#52705a', deep: '#17241b',
+    tip: ['Make it part of your evening. In one study, slow breathing each evening for a month improved sleep.', 'Laborde et al. 2019'],
+    also: [["Write tomorrow's to-do list. People who did this at bedtime fell asleep faster than people who listed what they had done.", 'Scullin et al. 2018'],
+      ['Dim the lights and put screens away afterwards.', 'Screen light and sleep studies']],
+    care: 'If a count feels long, take a shorter one.',
+    obs: [['Laborde et al.', 2022, 'Across 223 studies, slow breathing calmed the heart during practice and after it.'], STUDY.laborde19, STUDY.vandiest,
+      ['Scullin et al.', 2018, 'Five minutes writing a to-do list at bedtime helped people fall asleep faster.']] },
+  lighter: { top: '#5e943d', deep: '#1a2c15',
+    tip: ['Sit up tall with your shoulders down. Sitting upright gave people with low mood more energy than slumping.', 'Wilkes et al. 2017'],
+    also: [['Stand up and get some daylight, even for a minute.', 'From Hush'],
+      ['Come back for the sighs every day for a week or two. The mood lift grew with practice.', 'Balban et al. 2023']],
+    care: "If you've felt heavy most of the day, every day, for more than two weeks, talk to your doctor.",
+    obs: [STUDY.balban, ['Wilkes et al.', 2017, 'Sitting upright gave people with depressive symptoms more energy and less tiredness than slumping.'],
+      ['Fincham et al.', 2023, 'Across trials, breathwork eased stress and low mood by a small amount.']] },
+  sleepy: { top: '#151934', deep: '#0b0d1f',
+    tip: ["Start it in bed with the lights off, then close your eyes and follow the waves. Don't try to fall asleep. Trying hard keeps you awake.", 'Broomfield & Espie 2005'],
+    also: [["Still awake after a while? Get up, sit somewhere dim and do something quiet. Come back to bed when you're sleepy.", 'AASM guideline 2021'],
+      ['Turn your screen brightness down before you start.', 'Screen light and sleep studies']],
+    care: "Only in bed. It's made to make you drowsy.",
+    obs: [['American Academy of Sleep Medicine', 2021, 'Its insomnia guideline suggests relaxation methods, slow breathing among them.'],
+      ['Tsai et al.', 2015, 'Twenty minutes of slow breathing at bedtime helped people with insomnia fall asleep sooner.'], STUDY.laborde19,
+      ['Broomfield & Espie', 2005, 'The harder people try to sleep, the worse they tend to sleep.']] },
+  focused: { top: '#a5bcd3', deep: '#16222f',
+    tip: ['Keep your eyes open on the light. When you lose count, start again at one. Noticing you drifted is the practice.', 'Levinson et al. 2014'],
+    also: [["Pick the one thing you'll start with, and start it now.", 'From Hush'],
+      ['Do it before work most days. Counting breaths cut mind-wandering over four weeks.', 'Levinson et al. 2014']],
+    care: 'The hold is short and easy. If it feels uncomfortable, breathe straight through it.',
+    obs: [['Levinson et al.', 2014, 'Counting breaths to ten cut mind-wandering over four weeks of practice.'],
+      ['Ma et al.', 2017, 'Eight weeks of belly breathing improved attention and lowered a stress hormone.'],
+      ['Zaccaro et al.', 2018, 'A review of slow breathing found people calmer and more alert.']] } };
+const infoEl = document.getElementById('info'), infoBtn = document.getElementById('infoBtn');
+function showInfo() {
+  if (open < 0) return;
+  const j = J[open], d = INFO[JID[open]];
+  infoEl.style.setProperty('--rgb', j.rgb); infoEl.style.setProperty('--top', d.top); infoEl.style.setProperty('--deep', d.deep);
+  const root = '<svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 0C2 12 12 17 28 18"/></svg>';
+  infoEl.innerHTML = `<svg class="edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C110 0 200 38 300 16S370 10 390 18V40H0Z"/></svg>
+    <div class="scroll" tabindex="-1"><div class="col">
+      <span class="root" aria-hidden="true"></span>
+      <svg class="sprout" viewBox="0 0 26 22" aria-hidden="true"><path d="M13 22V8M13 10C6 10 3 6 3 1C9 1 13 4 13 10M13 8C18 8 23 5 23 0C17 0 13 3 13 8"/></svg>
+      <h2 id="infoName">${j.name}</h2><p class="for">${j.forLine}</p>
+      <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${d.tip[1]}</span></section>
+      <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${s}</span></li>`).join('')}</ul></section>
+      <section class="sec warn"><h3>Weather warnings</h3><p class="mine">${d.care}</p><ul>${CARE.map((t) => `<li>${t}</li>`).join('')}</ul>
+        <span class="src">NHS Inform · NCCIH · breathwork safety guides</span></section>
+      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li>${root}<b>${w} <i>${y}</i></b><p>${f}</p></li>`).join('')}</ul></section>
+      <button type="button" class="ghost up" data-act="up">Back up</button>
+    </div></div>`;
+  infoEl.querySelector('.up').onclick = hideInfo;
+  document.body.classList.add('info-open'); infoBtn.setAttribute('aria-expanded', 'true');
+  infoEl.querySelector('.scroll').focus({ preventScroll: true });
+  track(`info/${JID[open]}`);
+}
+function hideInfo() {
+  if (!document.body.classList.contains('info-open')) return;
+  document.body.classList.remove('info-open'); infoBtn.setAttribute('aria-expanded', 'false'); infoBtn.focus({ preventScroll: true });
+}
+infoBtn.onclick = () => (document.body.classList.contains('info-open') ? hideInfo() : showInfo());
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('info-open')) { e.stopImmediatePropagation(); hideInfo(); } }, true);
 function showMinutes() {
   const m = card.querySelector('.mins'); if (!m) return;
   m.textContent = Spa.fmtDuration(minutes);
@@ -2402,10 +2568,10 @@ function startSession() {
   Spa.audio.ensure(); card.classList.remove('on');
   const n = j.steps.length, sum = j.share ? j.share.reduce((a, x) => a + x, 0) : n;
   Object.assign(SESS, { on: true, i, j, share: j.share ? j.share.map((x) => x / sum) : j.steps.map(() => 1 / n), total: minutes * 60000,
-    start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
-    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
+    start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, stepT: [0], bN: 0, bAll: 0, bStart: 0,
+    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '', pre: false });
   SESS.cur = breathPattern();
-  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sPause.textContent = 'Pause';
+  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('rs-caravan', PULL && i === 1 && READY_STEPS === 'caravan'); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('es-on', PULL && i === 2 && EASE_STEPS !== 'off'); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('ls-on', PULL && i === 3 && LIGHT_STEPS !== 'off'); sess.classList.toggle('ls-barge', PULL && i === 3 && LIGHT_STEPS === 'barge'); sess.classList.toggle('sl-on', PULL && i === 4 && SLEEP_STEPS !== 'off'); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sess.classList.toggle('fs-on', PULL && i === 5 && FOCUS_GUIDE === 'mist' && FOCUS_STEPS !== 'off'); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
@@ -2424,16 +2590,29 @@ function veil(o, night = false) {
 }
 veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
 // The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
+const STEPS_LOOKS = { now: 'Now', eyebrow: 'Eyebrow', title: 'Title', glass: 'Glass' };
+let STEPS_LOOK = [new URLSearchParams(location.search).get('steps')].find((k) => k in STEPS_LOOKS) || 'now'; // Now is chosen (2026-12-05); ?steps=eyebrow|title|glass shows the others
+function stepsLook(k) {
+  STEPS_LOOK = k; localStorage.removeItem('hush-steps');
+  Object.keys(STEPS_LOOKS).forEach((x) => sess.classList.toggle('st-' + x, x === k));
+  if (SESS.on && showStep.n !== undefined) showStep(showStep.n);
+}
+stepsLook(STEPS_LOOK);
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
-  const put = (q) => { sStep.innerHTML = `<b>${s.w}</b> · ${s.c}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
-  clearTimeout(showStep.t); put(0);
-  let q = 0;
+  showStep.n = n;
+  const ti = list.children[SESS.i], ta = ti?.querySelector('.a'), tf = ti?.querySelector('.f'); // the card's name and line, to line the step up with
+  if (ta && tf) { const a = ta.getBoundingClientRect(), f = tf.getBoundingClientRect(); sess.style.setProperty('--tt', `${Math.round(a.top)}px`); sess.style.setProperty('--th', `${Math.round(f.bottom - a.top)}px`); }
+  const T = STEPS_LOOK === 'title'; // Title: the step's name alone first, then each line alone
+  const head = `<span class="s-head"><b class="s-name">${s.w}</b>${s.c ? `<span class="s-sep"> · </span><span class="s-c">${s.c}</span>` : ''}</span>`;
+  const put = (q) => { sStep.innerHTML = `${T && q >= 0 ? '' : head}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
+  clearTimeout(showStep.t);
+  let q = T ? -1 : 0; put(q);
   const next = () => {
     sStep.classList.remove('on');
     if (++q < lines.length) showStep.t = setTimeout(() => { put(q); showStep.t = setTimeout(next, 9000); }, 900);
   };
-  showStep.t = setTimeout(next, lines.length ? 9000 : 8000);
+  showStep.t = setTimeout(next, T && lines.length ? 5000 : lines.length ? 9000 : 8000);
   const at = Math.max(0, n);
   [...sDots.children].forEach((d, q2) => { d.className = q2 < at ? 'done' : q2 === at ? 'now' : ''; });
 }
@@ -2444,7 +2623,7 @@ function nextBreath(el) {
   if (!inLead(S.bAll)) {
     const want = stepAt(el);
     if (want > S.step && S.bN >= ((S.j.least || [])[S.step] || 0)) { // `least`: a step's fewest breaths before the next may start
-      S.step = want; S.bN = 0; S.wordsUntil = S.bAll + wordsOf(S.j.steps[want]);
+      S.step = want; S.stepT[want] = el; S.bN = 0; S.wordsUntil = S.bAll + wordsOf(S.j.steps[want]);
       showStep(want); if (S.j.quiet !== true) Spa.audio.bell(0, .22, 294);
     } else if (wasLead) { S.wordsUntil = S.bAll + WORD_BREATHS; showStep(S.step); if (S.j.quiet !== true) Spa.audio.bell(0, .22, 294); }
   }
@@ -2468,7 +2647,18 @@ function sessFrame() {
   if (SESS.j.dark) { const letGo = STEP_P[SESS.j.steps[SESS.step]].free; veil(letGo ? .9 : .6 * Math.min(1, el / SESS.total)); sess.classList.toggle('dark', !!letGo); }
   const say = into >= 0 && (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && b.stage === 'out')); // the nudge: the breath-out word, once
   const word = SESS.paused ? 'paused' : say ? wordFor(b, SESS.cur) : '';
-  if (word !== SESS.word) { SESS.word = word; sWord.classList.add('off'); clearTimeout(sessFrame.t); sessFrame.t = setTimeout(() => { sWord.textContent = word; sWord.classList.toggle('off', !word); }, 300); }
+  // The word lands on the turn (2026-12-05; it used to come in 0.3 to 0.75s late): look WORD_LEAD ahead, fade the old word out
+  // before the turn, and put the new one in as the breath turns. Across a breath's end it guesses the next breath in's word.
+  let soon = word;
+  if (!SESS.paused) { const ms = into - SESS.bStart + WORD_LEAD;
+    if (into < 0 || ms < SESS.cur.cycle) { if (ms >= 0) { const a = Spa.breathAt(ms, SESS.cur); soon = (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && a.stage === 'out')) ? wordFor(a, SESS.cur) : ''; } }
+    else soon = b.cycle + 1 < SESS.wordsUntil ? wordFor({ stage: 'in', f: 0, k: 0 }, SESS.cur) : ''; }
+  if (word !== SESS.word) {
+    SESS.word = word; clearTimeout(sessFrame.t);
+    if (sWord.classList.contains('off')) { sWord.textContent = word; sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
+    else { sWord.classList.add('off'); sessFrame.t = setTimeout(() => { sWord.textContent = word; sWord.classList.toggle('off', !word); }, 300); } // a change it didn't see coming
+  } else if (soon !== word && word && !SESS.pre) { SESS.pre = true; sWord.classList.add('off'); }
+  else if (soon === word && SESS.pre) { SESS.pre = false; sWord.classList.toggle('off', !word); } // the guess was wrong: the word stays
   const secs = Math.ceil(left / 1000);
   if (secs !== SESS.lastSecs) { SESS.lastSecs = secs; sTime.textContent = Spa.fmtClock(secs); document.title = `${Spa.fmtClock(secs)} · ${SESS.j.name}`; }
   if (left <= 0 && !SESS.paused) finishSession(false);
@@ -2736,10 +2926,19 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 // The sun comes in from the right and rises as the view settles. In a session the scene follows the session's breath.
 // The old open scenes (Glow, Formation, Meadow, Bubbles, Aurora, One bird) are still at ?pull=0.
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
-const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
-const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null };
+const SLEEP_GUIDE = ['glide', 'bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'glide'; // Sleepy's guide: Glide (chosen 2026-12-05 from the "Hush · Sleepy aurora" canvas); Dance, Bloom and Fan before it
+const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null }, GLIDE_SIP = .75;
 let SLEEPY_RIB = null;
-const FOCUS_GUIDE = ['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
+// Focused on a wide screen (Ingrid 2026-12-05: not enough of the trees and valleys on a laptop). vh: at least this much of the world's
+// height in view (the width follows the screen); f: where the horizon sits, from the top. Phones and tall screens are unchanged.
+const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
+const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
+const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
+const LIGHT_STEPS = ['barge', 'thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'barge'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Barge (chosen 2026-12-05, after Thread); thread, freewheel, balloon, bike or off
+const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
+const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (like Calm's boat): Stars (chosen 2026-12-05); sheep, lights or off
+const EASE_STEPS = ['walk', 'town', 'off'].includes(new URLSearchParams(location.search).get('easesteps')) ? new URLSearchParams(location.search).get('easesteps') : 'walk'; // At ease's Sway: how the steps show (like Calm's boat): Walk home (chosen 2026-12-05); town (Lights out) or off
+const READY_STEPS = ['caravan', 'dial', 'off'].includes(new URLSearchParams(location.search).get('readysteps')) ? new URLSearchParams(location.search).get('readysteps') : 'caravan'; // Ready's Sunrise: how the steps show (2026-12-05 trial, like Calm's boat): caravan, dial or off
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0, sun: null }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
 const DANCE_DIRS = [[1, 1, 1, 1], [-1, -1, -1, -1], [1, -1, 1, -1], [-1, 1, -1, 1], [1, 1, -1, -1], [-1, -1, 1, 1]];
@@ -2764,6 +2963,7 @@ const Pull = (() => {
       hills: [[462, 5, 60, 0], [478, 4, 80, 1], [532, 12, 85, 2], [652, 24, 110, 1]], sun: [300, 446] },
   ];
   const DPR = Math.min(2, devicePixelRatio || 1);
+  const SLEEPY_TOP = CARDS[4].hills[0][0] - 1.4 * CARDS[4].hills[0][1]; // the top of Sleepy's far ridge (its two waves at their highest)
   const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
   const ease3 = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -2807,7 +3007,7 @@ const Pull = (() => {
     if (i === 4) W.near = [[22, 150], [54, 110], [356, 130], [384, 176]].map(([x2, h]) => ({ x: x2, h }));
     if (i === 5) {
       W.pines = []; for (let px = -220; px < 640; px += 3 + r() * 5) W.pines.push({ x: px, h: r() < .15 ? 3 : 5 + r() * 9 });
-      W.near = [[14, 190], [46, 140], [340, 150], [374, 210]].map(([x2, h]) => ({ x: x2, h }));
+      W.near = [[14, 190], [46, 140], [340, 150], [374, 210], [-62, 160], [-150, 205], [-232, 150], [448, 175], [522, 140], [606, 200]].map(([x2, h]) => ({ x: x2, h })); // the last six only show in the wider view on a wide screen
     }
     const rs = seed(31 + i);
     W.stars = Array.from({ length: 110 }, () => ({ x: -40 + rs() * 480, y: 20 + rs() * 430, r: .5 + rs() * 1.1, ph: rs() * 7 }));
@@ -2859,7 +3059,10 @@ const Pull = (() => {
     const kc = smooth(.3, 1, p), col = (n) => mix(cd.dusk[n], cd.day[n], kc);
     const kz = ease3((p - .06) / .88), vw = 260 * Math.pow(400 / 260, kz);
     let s = w / vw; if (h / s > 900) s = h / 900;
+    let fv = null; // Focused on a wide screen (2026-12-05, ?focusview=): the view widens and/or tilts down as the card opens, so the valleys and near hills show
+    if (i === 5 && FOCUS_VIEW !== 'off' && w > h) { fv = FOCUS_VIEWS[FOCUS_VIEW]; const vhT = lerp(h / s, Math.max(h / s, fv.vh), kz); s = h / vhT; }
     const vh = h / s, cx = 200; let cy = Math.min(900 - vh / 2, Math.max(vh / 2, lerp(455, 450, kz)));
+    if (fv) cy = Math.min(900 - vh / 2, Math.max(cy, lerp(cy, 462 + (.5 - fv.f) * vh, kz))); // the horizon (y 462) at fv.f of the screen's height
     if (i === 0) { tideStep(); if (tideK > 0) { const cyT = SEA - (.55 * h - h / 2) / s; if (cyT > cy) cy = lerp(cy, cyT, ease3(tideK)); } } // Tide: on a wide screen the view eases down so the beach has room
     const settle = smooth(.85, 1, p), B = breathOf(i, t), b = B.k * settle + .5 * (1 - settle);
     const world = () => c.setTransform(DPR * s, 0, 0, DPR * s, DPR * (w / 2 - cx * s), DPR * (h / 2 - cy * s));
@@ -2878,7 +3081,7 @@ const Pull = (() => {
       if (i === 5 && (FOCUS_GUIDE === 'trace' || FOCUS_GUIDE === 'mist')) { // Trace and Mist (Ingrid 2026-12-05): in a session the sun climbs to the middle of the sky and grows (Trace then draws a circle round it)
         // It rises along a gentle arc (up first, then across, as the sun climbs the sky), over about five seconds, growing as it goes.
         const kG5 = guideStep(5), live = SESS.on && SESS.i === 5, m = live ? clamp(elapsedNow() / 5000) : ease3(kG5), kT = live ? .5 - .5 * Math.cos(Math.PI * m) : m;
-        const u = Math.min(1.4, Math.max(.9, h / 844)), hy = h / 2 + (H[0](cx) - cy) * s, tx = cx, ty = cy + (hy * .5 - h / 2) / s; // halfway between the top of the screen and the horizon
+        const u = Math.min(1.4, Math.max(.9, h / 844)), hy = h / 2 + (H[0](cx) - cy) * s, tx = cx, ty = cy + (hy * (fv ? fv.sun : .5) - h / 2) / s; // halfway between the top of the screen and the horizon (lower in the wide framings, where the sky is smaller, to stay clear of the title)
         const ux = 1 - kT, sx0 = sunX, sy0 = sunY; // a quadratic arc from the low sun, its bend straight above where it starts
         sunX = ux * ux * sx0 + 2 * ux * kT * sx0 + kT * kT * tx; sunY = ux * ux * sy0 + 2 * ux * kT * ty + kT * kT * ty;
         const g = Spa.ease(clamp(kT * 1.1)); sunR = lerp(13, 30 * u / s, g); glow = lerp(glow, (150 + 20 * b) * u / s, g);
@@ -2893,7 +3096,7 @@ const Pull = (() => {
       c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
       c.fillStyle = `rgba(255,241,212,${sa})`; c.beginPath(); c.arc(sunX, sunY, sunR, 0, 7); c.fill();
     }
-    if (i === 4) { // Sleepy: stars fill the widening sky, the northern lights come up, the moon rises and its glow breathes
+    if (i === 4) { // Sleepy: stars fill the widening sky and the northern lights come up (the moon was taken out 2026-12-05)
       W.stars.forEach((st) => { c.fillStyle = `rgba(255,244,220,${(.35 + .35 * Math.sin(t * 1.2 + st.ph)) * (.55 + .45 * kc)})`; c.fillRect(st.x, st.y, st.r, st.r); });
       const ka = smooth(.35, 1, p) * (.55 + .45 * b);
       // In a session here the northern lights fill the sky as you breathe in and quiet down as you breathe out (trial 2026-12-05,
@@ -2906,17 +3109,29 @@ const Pull = (() => {
           const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${a})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
           c.fillStyle = ag; c.fillRect(soft ? ax - 1.5 : ax, top, soft ? 6 : 3.2, hh); } };
       const lumOf = (ax, ph) => .5 + .5 * Math.sin(ax / 23 + t * .5 + ph);
-      // the card's own northern lights (back to the first open card's Aurora, Ingrid 2026-12-05): two ribbons, teal low over the far ridge and
-      // lilac between the first two hills, brightest along their lower edge and fading upwards, brighter on the breath in. Sizes are in
-      // screen pixels (divided by s), so they look the same on a phone and a wide screen. In a session they give way to the Dance.
-      const ribbon = (col, baseF, amp, hr, sp, ph) => { const al = ka * (1 - kS); if (al <= .003) return; c.globalCompositeOperation = 'lighter';
+      // the card's own northern lights (back to the first open card's Aurora, Ingrid 2026-12-05): two ribbons, teal high and lilac lower,
+      // brightest along their lower edge and fading upwards, brighter on the breath in. Sizes are in screen pixels (divided by s), so they look
+      // the same on a phone and a wide screen. Since 2026-12-05 (Ingrid: tell the lights from the hills) they float in the sky with dark sky
+      // under them: their lower edge has its own wave, level rather than following the ridges, and fades out over a few pixels below it.
+      // Glide (Sleepy's session, chosen 2026-12-05): the ribbons rest low, and a light runs along them from the left as you breathe in, to
+      // the far side at the top of the breath, and runs back as you breathe out. It moves at a steady pace (half speed at the turns, never
+      // stopped), so it turns the moment the breath does; the sighs go in two pushes, the first fill, then the small sip more.
+      const glide = SLEEP_GUIDE === 'glide', live = glide && SESS.on && SESS.i === 4 && liveBreath && liveBreath.cycle !== -1;
+      const qq = (u) => { u = clamp(u); return .5 * u + .5 * u * u * (3 - 2 * u); }, sg = live && SESS.cur?.split ? SESS.cur.split : 0;
+      const gG = !live ? 0 : B.ph === 0 ? (sg ? (B.f < sg ? GLIDE_SIP * qq(B.f / sg) : GLIDE_SIP + (1 - GLIDE_SIP) * qq((B.f - sg) / (1 - sg))) : qq(B.f)) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - qq(B.f) : 0;
+      const gx = (g) => x0 + 20 + (x1 - x0 - 20) * g, fx = gx(gG), soft = 90 / s, kL = glide ? kS : 0;
+      const glideLit = (ax) => .28 + .72 * (1 - smooth(fx - soft, fx, ax)) + (live ? .5 * Math.exp(-(((ax - fx + soft * .4) / (soft * .45)) ** 2)) * Math.min(1, gG * 8) * (1 - smooth(.8, 1, gG)) : 0); // the bright front fades out as it nears the far side (it used to switch off in one frame there, a flicker at the top of the breath)
+      const ribbon = (col, baseF, amp, hr, sp, ph) => { const al = glide ? lerp(ka, smooth(.35, 1, p), kL) : ka * (1 - kS); if (al <= .003) return; c.globalCompositeOperation = 'lighter';
         for (let ax = x0; ax <= x1; ax += 3 / s) { const xs = ax * s, base = baseF(ax) - (Math.sin(xs * .011 + t * sp + ph) * amp + Math.sin(xs * .027 - t * sp * 1.6) * amp * .45) / s;
-          const hh = (hr[0] + (hr[1] - hr[0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + ph))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + ph))) * (.55 + .45 * b) * al;
-          const g = c.createLinearGradient(0, base, 0, base - hh); g.addColorStop(0, `rgba(${col},${.32 * glow})`); g.addColorStop(.25, `rgba(${col},${.17 * glow})`); g.addColorStop(1, `rgba(${col},0)`);
-          c.fillStyle = g; c.fillRect(ax, base - hh, 3.2 / s, hh + 4 / s); }
+          const lit = kL > 0 ? lerp(1, glideLit(ax), kL) : 1, below = 10 / s;
+          const hh = (hr[0] + (hr[1] - hr[0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + ph))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + ph))) * (glide && kL > 0 ? lerp(.55 + .45 * b, 1, kL) : .55 + .45 * b) * al * lit;
+          const e = below / (hh + below), g = c.createLinearGradient(0, base + below, 0, base - hh);
+          g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(e, `rgba(${col},${.32 * glow})`); g.addColorStop(e + .25 * (1 - e), `rgba(${col},${.17 * glow})`); g.addColorStop(1, `rgba(${col},0)`);
+          c.fillStyle = g; c.fillRect(ax, base - hh, 3.2 / s, hh + below); }
         c.globalCompositeOperation = 'source-over'; };
-      ribbon('120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0);
-      SLEEPY_RIB = () => ribbon('176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2); // drawn after the far ridge, behind the next hill
+      const RY = SLEEPY_TOP; // the far ridge's highest point, so the lights clear it everywhere
+      ribbon('120,226,196', () => RY - 130 / s, 22, [70, 120], .16, 0);
+      SLEEPY_RIB = () => ribbon('176,150,250', () => RY - 55 / s, 16, [50, 90], -.11, 2); // drawn after the far ridge, in front of it
       if (kS > 0) {
         const COLS = ['95,208,184', '180,156,240', '120,220,150', '150,170,250', '95,208,184', '200,150,230'], top0 = cy - h / s / 2; // top0: the top of the sky in view
         if (SLEEP_GUIDE === 'bloom') {
@@ -2934,7 +3149,11 @@ const Pull = (() => {
           c.restore();
           const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
           c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
-        } else { // dance: the first Dance's movement (2026-12-05), and each breath in flows its own way (Ingrid: back to the first, with different directions)
+        } else if (SLEEP_GUIDE === 'dance') { // dance: the first Dance's movement (2026-12-05), and each breath in flows its own way (Ingrid: back to the first, with different directions)
+          // The dance answers the breath at once (Ingrid 2026-12-05: it came too late on the breath in and stayed lively too long on the
+          // breath out): a quick start that settles (1 - (1-f)³) instead of the slow-in, slow-out of B.k. The sighs go in two pushes, as the words say.
+          const live = SESS.on && SESS.i === 4 && liveBreath, sg = live && SESS.cur?.split && B.ph === 0 ? SESS.cur.split : 0, quick = (u) => 1 - (1 - clamp(u)) ** 3;
+          const bk = !live ? B.k : sg ? (B.f < sg ? .7 * quick(B.f / sg) : .7 + .3 * quick((B.f - sg) / (1 - sg))) : B.ph === 0 ? quick(B.f) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - quick(B.f) : 0;
           const sp = .3 + 1.7 * bk, nB = SESS.bAll || 0, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
           if (SLEEP_FX.n !== nB) { SLEEP_FX.prevDir = SLEEP_FX.dir || dirsOf(nB - 1); SLEEP_FX.dir = dirsOf(nB, SLEEP_FX.prevDir); SLEEP_FX.n = nB; }
           const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .3)) : 1; // the curtains ease round to their new way while the lights are still faint
@@ -2945,7 +3164,7 @@ const Pull = (() => {
           const pre = !liveBreath || liveBreath.cycle === -1;
           if (SESS.on && SESS.i === 4 && !pre) SLEEP_FX.morph = SESS.bAll === 0 && B.ph === 0 ? Math.max(SLEEP_FX.morph, B.f) : 1;
           const M = Spa.ease(SLEEP_FX.morph), mix3 = (c1, c2) => { const x = c1.split(',').map(Number), y = c2.split(',').map(Number); return x.map((v, n) => Math.round(v + (y[n] - v) * M)).join(','); };
-          const RIB = [['120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0], ['176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2]];
+          const RIB = [['120,226,196', () => SLEEPY_TOP - 130 / s, 22, [70, 120], .16, 0], ['176,150,250', () => SLEEPY_TOP - 55 / s, 16, [50, 90], -.11, 2]];
           const CUR = [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].map(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
             const d = SLEEP_FX.prevDir[q] + (SLEEP_FX.dir[q] - SLEEP_FX.prevDir[q]) * mixK; SLEEP_FX.p[q] += (dt || .016) * sp * d; return { y0, ph, T: SLEEP_FX.p[q] }; });
           const curtain = (q, light) => { // light: the ribbon's own pass, added on as the card does ('lighter'), fading out as M grows
@@ -2964,9 +3183,7 @@ const Pull = (() => {
             const cardRib = SLEEPY_RIB; SLEEPY_RIB = () => { if (cardRib) cardRib(); c.globalCompositeOperation = 'lighter'; curtain(1, true); c.globalCompositeOperation = 'source-over'; }; } // lilac stays between the hills while it lifts
         }
       }
-      const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
-      const mgr = c.createRadialGradient(mx, my, 0, mx, my, mg); mgr.addColorStop(0, `rgba(244,234,210,${.25 + .25 * ks})`); mgr.addColorStop(1, 'rgba(244,234,210,0)'); c.fillStyle = mgr; c.fillRect(mx - mg, my - mg, mg * 2, mg * 2);
-      c.fillStyle = '#f4ead2'; c.beginPath(); c.arc(mx, my, 7, 0, 7); c.fill(); c.fillStyle = col(0); c.beginPath(); c.arc(mx - 3, my - 2.2, 6.3, 0, 7); c.fill();
+      // no moon since 2026-12-05 (Ingrid): the northern lights have the sky to themselves
     }
     if (i === 0) { // the rain cloud drifts off to the left and thins; the rain falls behind the hills
       const kr = smooth(.08, .8, p), cl = c.createRadialGradient(0, 0, 0, 0, 0, 1);
@@ -2996,9 +3213,12 @@ const Pull = (() => {
     band(c, H[0], x0, x1, col(2));
     if (i === 4 && SLEEPY_RIB) { SLEEPY_RIB(); SLEEPY_RIB = null; }
     band(c, H[1], x0, x1, col(3)); mistAt(0);
+    const kW = i === 2 ? ease3(guideStep(2)) : 0; // At ease's Sway, easing in as a session starts here
     if (i === 2) {
       c.fillStyle = mix('#45335a', '#9aa88f', kc); W.houses.forEach((hs) => c.fillRect(hs.x, hs.base - hs.h, hs.w, hs.h + 3));
       W.wins.forEach((wn) => { const a = 1 - smooth(wn.th, wn.th + .05, p); if (a <= 0) return; c.fillStyle = `rgba(255,211,145,${a})`; c.fillRect(wn.x, wn.y, 2.4, 3); });
+      if (kW > 0 && EASE_STEPS === 'town') lightsOut(c, W, t, B, kW, s);
+      if (kW > 0 && EASE_STEPS !== 'off') { screen(); easeSteps(c, w, h, t, B, kW, (X) => h / 2 + (H[1](cx + (X - w / 2) / s) - cy) * s, (X) => w / 2 + (X - cx) * s, W); world(); }
     }
     if (i === 5) { c.fillStyle = mix('#141a3a', '#4c6272', kc); W.pines.forEach((pn) => { const bs = H[1](pn.x) + 1.5; c.beginPath(); c.moveTo(pn.x - pn.h * .28, bs); c.lineTo(pn.x, bs - pn.h); c.lineTo(pn.x + pn.h * .28, bs); c.closePath(); c.fill(); }); }
     if (i === 5 && FOCUS_GUIDE === 'horizon' && GUIDE[5].k > 0) { // Horizon: a thread of light runs out along the line of far pines as you breathe in, rests on a hold, draws back as you breathe out
@@ -3009,14 +3229,16 @@ const Pull = (() => {
     }
     if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); if (tideK > 0) tide(c, w, h, h / 2 + (SEA - cy) * s, t, B); return; } // Calm looks out over the sea
     band(c, H[2], x0, x1, col(4)); mistAt(1);
+    if (i === 5 && FOCUS_GUIDE === 'mist' && FOCUS_STEPS !== 'off' && GUIDE[5].k > 0) { screen(); focusSteps(c, w, h, t, B, (X) => h / 2 + (H[2](cx + (X - w / 2) / s) - cy) * s, w / 2 + (90 - cx) * s, w / 2 + (312 - cx) * s); world(); } // Focused's steps, along the middle hill
     const lean = (b - .5) * .05 * settle;
     // Sway (chosen 2026-12-05 from the "Hush · At ease session guides" canvas over Hammock, Lights out, Moon, Glow tree, Rings, Owl and Forest wave):
     // in a session here a gust blows through as you breathe in and the pines bend over, their tops most; they straighten on the breath out.
     // Streaks of wind cross the valley with the gust, dotted lines on the tallest pines show how far they lean, and the evening comes on.
-    const kW = i === 2 ? ease3(guideStep(2)) : 0, sway = (n, amt) => lerp(lean * amt, (.2 * B.k + .006 * Math.sin(t * 2.3 + n) * B.k) * amt, kW);
+    const sway = (n, amt) => lerp(lean * amt, (.2 * B.k + .006 * Math.sin(t * 2.3 + n) * B.k) * amt, kW);
     if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr, n) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, i === 2 ? sway(n, .8) : lean * .6, kW > 0)); }
-    if (kW > 0) { // the gust: streaks of wind drifting right, strongest on the breath in
-      screen(); const al = (B.ph === 0 ? .5 : .32) * B.k * kW, y0 = h / 2 + (470 - cy) * s; c.strokeStyle = `rgba(255,255,255,${al})`; c.lineWidth = 1.2; c.lineCap = 'round';
+    const gustA = B.ph === 0 ? .5 * B.k : B.ph === 1 ? .5 * B.k : B.ph === 2 ? .5 * (1 - smooth(0, .15, B.f)) : 0; // only on the breath in; gone early in the breath out
+    if (kW > 0 && gustA > 0) { // the gust: streaks of wind drifting right, on the breath in
+      screen(); const al = gustA * kW, y0 = h / 2 + (470 - cy) * s; c.strokeStyle = `rgba(255,255,255,${al})`; c.lineWidth = 1.2; c.lineCap = 'round';
       for (let q = 0; q < 8; q++) { const x = ((t * 70 * Math.max(1, w / 390) + q * w / 4.7) % (w + 160)) - 80, y = y0 + (q + .5) * (h - y0) / 8 + 6 * Math.sin(q * 2.1);
         c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 8, x + 60, y); c.quadraticCurveTo(x + 90, y + 8, x + 120, y); c.stroke(); }
       world();
@@ -3028,13 +3250,11 @@ const Pull = (() => {
       c.save(); c.translate(sunX - 60 / s, 676); c.scale(rx, ry); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
     }
     if (W.near) {
-      if (kW > 0) { c.save(); c.setLineDash([2 / s, 4 / s]); c.strokeStyle = `rgba(255,248,230,${.4 * kW})`; c.lineWidth = 1 / s; // how far the tallest pines lean
-        W.near.filter((tr) => tr.h > 180).forEach((tr) => { const base = H[3](tr.x) + 6; c.beginPath(); for (let q = 0; q <= 10; q++) { const u = q / 10; c.lineTo(tr.x + .2 * tr.h * Math.pow(u, 1.6), base - tr.h * u); } c.stroke(); });
-        c.restore(); }
       c.fillStyle = col(6); W.near.forEach((tr, n) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? sway(n + 5, 1) : lean * .4, kW > 0));
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
-    if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
+    if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); if (EASE_STEPS !== 'off') easeNames(c); world(); } // the evening comes on through the session
+    if (i === 4 && SLEEP_STEPS !== 'off' && GUIDE[4].k > 0) { screen(); const wx = (X) => cx + (X - w / 2) / s, sy = (Y) => h / 2 + (Y - cy) * s; sleepSteps(c, w, h, t, B, (X) => sy(H[1](wx(X))), sy(SLEEPY_TOP)); }
     if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight' && FOCUS_GUIDE !== 'horizon') focusGuide(c, w, h, t, dt, B, { sx: w / 2 + (cx + 390 - 262.5 * es - cx) * s, sy: h / 2 + (cd.sun[1] - 34 * ks - cy) * s, snowY: h / 2 + (590 - cy) * s }); }
     screen();
   }
@@ -3068,7 +3288,7 @@ const Pull = (() => {
     }
   }
   // Tide (chosen 2026-12-05 from the "Hush · Calm session guides" canvas over Swell and Sunrise): in a Calm session a beach slides up
-  // over the bottom of the sea. On each breath in the water comes up the sand to a row of pebbles; on each breath out it slides back
+  // over the bottom of the sea. On each breath in the water comes up the sand (the row of pebbles it came up to was taken out 2026-12-05); on each breath out it slides back
   // and leaves wet sand behind; on Hum's breath out the foam fizzes. A sailboat crosses the horizon over the session with the time
   // above it, passing a buoy where each step is due. Drawn in screen space, so it reads the same on a phone and a wide screen.
   let tideK = 0;
@@ -3141,6 +3361,54 @@ const Pull = (() => {
     for (let x = 0; x <= w; x += 2) { const top = fy(x + 1) - mh + Math.sin(x / w * 5 + t * .25 + n * 2) * 5 * u + Math.sin(x / w * 13 - t * .4 + n) * 2 * u, bot = fy(x + 1) + 8 * u; c.drawImage(MIST_STRIP, x, top, 2, bot - top); }
     c.restore();
   }
+  // Focused's steps in the scene (2026-12-05 trial, like Calm's boat; ?focussteps=ski|trail|prints|off): along the middle hill's edge, a marker with
+  // the step's name where each step after the first starts. Ski: a cross-country skier crosses over the session, a stride on each breath in and a
+  // glide on each breath out, leaving a track. Trail: a fine line of light runs along the edge behind a small bright point. Prints: a footprint in
+  // the snow for every breath, so the breaths can be counted along the hill. Each reaches a marker as its step is due and waits there until it starts.
+  const FST = { prints: [], start: 0, n: -1 };
+  function focusProg() { // how far along the session, as a share of it; held at a step's marker until that step starts (stepT)
+    if (!SESS.on) return 1;
+    const el = elapsedNow(), st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0; let a = 0; for (let n = 0; n < st; n++) a += SESS.share[n];
+    return a + SESS.share[st] * clamp((el - T0) / Math.max(1, (a + SESS.share[st]) * SESS.total - T0));
+  }
+  function focusSteps(c, w, h, t, B, fy, L0, R0) { // L0, R0: the open valley between the near pines
+    const kG = ease3(GUIDE[5].k), u = Math.min(1.4, Math.max(.9, h / 844)), L = Math.max(w * .07, L0), R = Math.min(w * .93, R0), xAt = (f) => lerp(L, R, f), pf = focusProg(), X = xAt(pf), ink = '47,69,88';
+    c.save(); c.globalAlpha = kG; c.lineCap = 'round'; c.lineJoin = 'round';
+    const path = (a, b2, dy) => { c.beginPath(); for (let x = a; x <= b2; x += 3) (x === a ? c.moveTo(x, fy(x) + dy) : c.lineTo(x, fy(x) + dy)); c.lineTo(b2, fy(b2) + dy); };
+    if (FOCUS_STEPS === 'ski' && X - 5 * u > L) { c.strokeStyle = `rgba(${ink},.28)`; c.lineWidth = .8 * u; path(L, X - 5 * u, .6 * u); c.stroke(); path(L, X - 5 * u, 2.2 * u); c.stroke(); } // the track behind
+    if (FOCUS_STEPS === 'trail') { // the way ahead, faint and dotted; the way behind, a line of light
+      c.setLineDash([1.2 * u, 4 * u]); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2 * u; path(X, R, -.6 * u); c.stroke(); c.setLineDash([]);
+      if (X > L + 1) { c.shadowColor = 'rgba(255,236,200,.95)'; c.shadowBlur = 6 * u; c.strokeStyle = 'rgba(255,248,232,.95)'; c.lineWidth = 1.7 * u; path(L, X, -.6 * u); c.stroke(); c.shadowBlur = 0; } }
+    if (FOCUS_STEPS === 'prints') { // one footprint for every breath, left and right in turn
+      if (FST.start !== SESS.start) Object.assign(FST, { start: SESS.start, prints: [], n: -1 });
+      if (SESS.on && FST.n !== SESS.bAll) { FST.n = SESS.bAll; FST.prints.push({ f: pf, side: SESS.bAll % 2, t }); }
+      FST.prints.forEach((q) => { const x = xAt(q.f), sl = (fy(x + 2) - fy(x - 2)) / 4, a = Math.min(1, (t - q.t) / .8);
+        c.fillStyle = `rgba(${ink},${.6 * a})`; c.beginPath(); c.ellipse(x, fy(x) + (q.side ? 2.4 : 5.4) * u, 2.4 * u, 1.1 * u, Math.atan(sl), 0, 7); c.fill(); }); }
+    let acc = 0; (SESS.share || []).forEach((f, n) => { if (n === 0) { acc += f; return; } const x = xAt(acc), y = fy(x), done = SESS.step >= n; acc += f; // a marker where each step starts
+      if (FOCUS_STEPS === 'ski') { c.strokeStyle = `rgb(${ink})`; c.lineWidth = 1 * u; c.beginPath(); c.moveTo(x, y + 1 * u); c.lineTo(x, y - 15 * u); c.stroke(); // a snow pole, its tip red
+        c.strokeStyle = '#d2553a'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(x, y - 11 * u); c.lineTo(x, y - 15 * u); c.stroke(); }
+      else if (FOCUS_STEPS === 'trail') { c.fillStyle = done ? 'rgba(255,250,238,1)' : 'rgba(255,255,255,.35)'; c.strokeStyle = done ? 'rgba(255,236,200,.9)' : `rgba(${ink},.6)`; c.lineWidth = 1 * u;
+        if (done) { c.shadowColor = 'rgba(255,236,200,.95)'; c.shadowBlur = 7 * u; } c.beginPath(); c.arc(x, y - .6 * u, 3 * u, 0, 7); c.fill(); c.stroke(); c.shadowBlur = 0; }
+      else { c.fillStyle = '#7a6250'; c.fillRect(x - .9 * u, y - 9 * u, 1.8 * u, 10 * u); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 1.1 * u, y - 10 * u, 2.2 * u, 1.6 * u); } // a wooden stake, snow on its top
+      c.fillStyle = `rgba(${ink},${done ? 1 : .7})`; c.font = `500 ${11.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
+      c.fillText(ST[SESS.j.steps[n]].w, Math.min(w - 24 * u, Math.max(24 * u, x)), y + 17 * u); });
+    if (FOCUS_STEPS === 'ski') { // the skier: one diagonal stride on each breath in, a glide with the poles trailing on the breath out
+      const y = fy(X), ang = Math.atan2(fy(X + 4) - fy(X - 4), 8), tn = Math.tan(ang), inn = B.ph === 0, sp = inn ? Math.sin(Math.PI * B.f) : 0, sw = sp * ((SESS.bAll || 0) % 2 ? 1 : -1);
+      const gb = inn ? 1 - Spa.ease(Math.min(1, B.f * 2.5)) : B.ph === 2 ? Spa.ease(B.f) : B.ph === 3 ? 1 : 0, S = 1.3 * u;
+      c.translate(X, y); c.scale(S, S); c.strokeStyle = `rgb(${ink})`; c.fillStyle = `rgb(${ink})`;
+      const g = (x) => x * tn, bob = .7 * sp, hip = [.4, -8.6 + bob], sh = [2, -14 + bob]; // ground under x; hips and shoulders
+      [[3.6 * sw, .55], [-3.6 * sw, 1]].forEach(([fx, a]) => { c.globalAlpha = kG * a; // legs and skis, the far one paler
+        c.lineWidth = .9; c.beginPath(); c.moveTo(fx - 6 * Math.cos(ang), g(fx) - 6 * Math.sin(ang)); c.lineTo(fx + 7 * Math.cos(ang), g(fx) + 7 * Math.sin(ang)); c.stroke();
+        c.lineWidth = 1.8; c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo((hip[0] + fx) / 2 + 1.2, (hip[1] + g(fx)) / 2); c.lineTo(fx, g(fx) - .8); c.stroke(); });
+      [[-4.5 * sw, .55], [4.5 * sw, 1]].forEach(([hx, a]) => { c.globalAlpha = kG * a; const hand = [sh[0] + hx - 5 * gb, -9.6 + bob + 1.2 * gb], tip = hand[0] - 3.5 - 4 * gb; // arms and poles
+        c.lineWidth = 1.4; c.beginPath(); c.moveTo(sh[0], sh[1]); c.lineTo(hand[0], hand[1]); c.stroke();
+        c.lineWidth = .6; c.beginPath(); c.moveTo(hand[0] + .4, hand[1] - 1); c.lineTo(tip, g(tip)); c.stroke(); });
+      c.globalAlpha = kG; c.lineWidth = 3; c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo(sh[0], sh[1]); c.stroke(); // body, leaning forward
+      c.beginPath(); c.arc(sh[0] + .9, sh[1] - 2.6, 1.7, 0, 7); c.fill();
+      c.fillStyle = '#d2553a'; c.beginPath(); c.arc(sh[0] + .7, sh[1] - 3.6, 1.2, Math.PI, 0); c.fill(); } // a red hat
+    if (FOCUS_STEPS === 'trail') { const r = (2.2 + 1.4 * B.k) * u, y = fy(X) - .6 * u; c.shadowColor = 'rgba(255,236,200,1)'; c.shadowBlur = (8 + 8 * B.k) * u; c.fillStyle = 'rgba(255,253,246,1)'; c.beginPath(); c.arc(X, y, r, 0, 7); c.fill(); }
+    c.restore(); c.textAlign = 'start'; c.setLineDash([]);
+  }
   function guideStep(i) { // eases in as a session starts here on the card, out when it ends (on the clock, so it works with reduced motion too)
     const G = GUIDE[i], now = performance.now() / 1000, dt = Math.min(.1, now - (G.t || now)); G.t = now;
     const want = SESS.on && SESS.i === i ? 1 : 0; G.k = want ? Math.min(1, G.k + dt / 2.2) : Math.max(0, G.k - dt / 1.6);
@@ -3148,7 +3416,11 @@ const Pull = (() => {
     return G.k;
   }
   function tideStep() { tideK = guideStep(0); }
-  const PEBBLES = (() => { const r = seed(23); return Array.from({ length: 9 }, (_, n) => ({ u: (n + .2 + r() * .6) / 9, rx: 3 + r() * 4, ry: 2 + r() * 1.6, dy: r() * 6 })); })();
+  // Sigh in the Tide: Strand line (chosen 2026-12-05 from the "Hush · Calm sigh cue" canvas over Second wave and Sandpiper; shells and a
+  // dotted line were tried in the page first). During the sighs the beach is damp sand up to a faint broken strand line and paler dry sand
+  // beyond it. The water comes up in two pushes, to the strand line, then the small sip more onto the dry sand; it slows
+  // there without stopping dead, the boundary is feathered, and the line fades as the water covers it, so the crossing stays soft.
+  const SIGH_M = .7; let strandA = 0, strandT = 0, wetT = 0;
   const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
   function tide(c, w, h, H0, t, B) {
     const k = ease3(tideK), band = h - H0, top = H0 + band * .36, rest = top + band * .05, peak = h - Math.max(52, band * .15);
@@ -3157,13 +3429,30 @@ const Pull = (() => {
     const sandTop = (x) => top + 6 * Math.sin(x / (w / 4.3) + .6) + 3 * Math.sin(x / (w / 11) + 2);
     const sand = c.createLinearGradient(0, top, 0, h); sand.addColorStop(0, '#e6d2ae'); sand.addColorStop(1, '#d6bb90');
     c.fillStyle = sand; c.beginPath(); c.moveTo(0, h + 30); for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, sandTop(x)); c.lineTo(w, h + 30); c.closePath(); c.fill();
-    const b = B.k, out = B.ph === 2 || B.ph === 3, wave = (x, y0) => y0 + 5 * Math.sin(x / 40 + t * 1.1) + 3 * Math.sin(x / 17 - t * 1.6);
+    const sigh = SESS.on && SESS.cur?.split ? SESS.cur.split : 0;
+    let b = B.k; if (sigh && B.ph === 0) { // two pushes, blended with one smooth breath so the water slows at the line without stopping dead
+      const two = B.f < sigh ? SIGH_M * Spa.ease(B.f / sigh) : SIGH_M + (1 - SIGH_M) * Spa.ease((B.f - sigh) / (1 - sigh)); b = .8 * two + .2 * Spa.ease(B.f); }
+    const out = B.ph === 2 || B.ph === 3, wave = (x, y0) => y0 + 5 * Math.sin(x / 40 + t * 1.1) + 3 * Math.sin(x / 17 - t * 1.6);
     const y0 = rest + (peak - rest) * b;
-    if (out && B.f < 1) { // wet sand where the water reached, drying as it slides back
-      c.fillStyle = `rgba(168,139,98,${(.3 * (1 - B.f)).toFixed(3)})`; c.beginPath(); c.moveTo(0, y0);
-      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, wave(x, peak)); c.lineTo(w, y0); c.closePath(); c.fill();
+    strandA += ((sigh ? 1 : 0) - strandA) * Math.min(1, Math.max(0, t - strandT) / 1.5); strandT = t; // fades in and out with the sigh step
+    if (strandA > .01) {
+      const my = rest + (peak - rest) * SIGH_M + 7, sy = (x) => my + 4 * Math.sin(x / 40 + 1.3) + 2.4 * Math.sin(x / 17 + .4);
+      const band = (d, down) => { c.beginPath(); c.moveTo(-6, down ? h + 30 : top + 14); for (let x = -6; x <= w + 6; x += 6) c.lineTo(x, sy(x) + d); c.lineTo(w + 6, down ? h + 30 : top + 14); c.closePath(); c.fill(); };
+      for (let n = 0; n < 6; n++) { // feathered: six soft layers each side, so damp turns to dry over about a dozen pixels
+        c.fillStyle = `rgba(246,236,214,${(.1 * strandA).toFixed(3)})`; band(-4 + n * 2.4, true);
+        c.fillStyle = `rgba(170,138,96,${(.05 * strandA).toFixed(3)})`; band(4 - n * 2.4, false);
+      }
+      const cover = Math.min(1, Math.max(0, (b - (SIGH_M - .04)) / .16)); // the line fades as the water covers it, and comes back as it slides away
+      c.setLineDash([16, 3, 3, 5, 9, 4]); c.lineCap = 'round'; c.strokeStyle = `rgba(143,117,83,${(.42 * strandA * (1 - .85 * cover)).toFixed(3)})`; c.lineWidth = 1.2;
+      c.beginPath(); for (let x = -6; x <= w + 6; x += 6) (x < 0 ? c.moveTo(x, sy(x)) : c.lineTo(x, sy(x))); c.stroke(); c.setLineDash([]);
     }
-    c.fillStyle = '#9c8462'; PEBBLES.forEach((q) => { c.beginPath(); c.ellipse(q.u * w, peak + 12 + q.dy, q.rx, q.ry, 0, 0, 7); c.fill(); });
+    if (out && !wetT) wetT = t; else if (!out) wetT = 0; // the moment the water turned back
+    if (out && B.f < 1) { // wet sand where the water reached, drying as it slides back; its far edge holds still where the water turned
+      // (Ingrid 2026-12-05: it used to move with the waves, so the sand looked as if it wiggled)
+      const reach = (x) => peak + 5 * Math.sin(x / 40 + wetT * 1.1) + 3 * Math.sin(x / 17 - wetT * 1.6);
+      c.fillStyle = `rgba(168,139,98,${(.3 * (1 - B.f)).toFixed(3)})`; c.beginPath(); c.moveTo(0, y0);
+      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, reach(x)); c.lineTo(w, y0); c.closePath(); c.fill();
+    }
     const wash = c.createLinearGradient(0, top - 8, 0, y0 + 4); // deep by the sea, shallow and see-through near the edge, so the sand shows
     wash.addColorStop(0, 'rgba(92,136,171,.95)'); wash.addColorStop(.55, 'rgba(126,170,196,.62)'); wash.addColorStop(1, 'rgba(196,222,226,.28)');
     c.fillStyle = wash; c.beginPath(); c.moveTo(0, top - 8); c.lineTo(w, top - 8);
@@ -3226,7 +3515,19 @@ const Pull = (() => {
       for (let ry = 0; ry < 12; ry++) { const a = ry * Math.PI / 6; c.fillStyle = `rgba(255,243,220,${(.05 + .07 * B.k) * kS})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - .03) * 360, Math.sin(a - .03) * 360); c.lineTo(Math.cos(a + .03) * 360, Math.sin(a + .03) * 360); c.closePath(); c.fill(); }
       c.restore();
       const ring = (R, al, dash, wd) => { c.setLineDash(dash.map((x) => x * lw)); c.strokeStyle = `rgba(255,246,230,${al * kS})`; c.lineWidth = wd * lw; c.beginPath(); c.arc(sunX, sunY, R, 0, 7); c.stroke(); };
-      rings = () => { c.save(); ring(150 * u / s, .6, [2, 6], 1); if (SESS.on && SESS.j.steps[SESS.step] === 'sigh') ring(129 * u / s, .35, [1, 5], 1); ring(r, .9, [], 1.5); c.restore(); };
+      rings = () => { c.save(); ring(150 * u / s, .6, [2, 6], 1); if (SESS.on && SESS.j.steps[SESS.step] === 'sigh') ring(129 * u / s, .35, [1, 5], 1); ring(r, .9, [], 1.5);
+        if (READY_STEPS === 'dial') { // Dial: the dotted ring fills in from the top like a clock over the session, a bead and the step's name where each step is due
+          const R0 = 150 * u / s, at = (f) => -Math.PI / 2 + f * Math.PI * 2;
+          c.setLineDash([]); c.strokeStyle = `rgba(255,246,230,${.75 * kS})`; c.lineWidth = 1.5 * lw; c.beginPath(); c.arc(sunX, sunY, R0, at(0), at(Math.max(.001, G.prog))); c.stroke();
+          let acc = 0; (SESS.share || []).forEach((x, n) => { if (n === 0) { acc += x; return; } const a = at(acc); acc += x;
+            const bx = sunX + Math.cos(a) * R0, by = sunY + Math.sin(a) * R0, done = SESS.step >= n;
+            c.fillStyle = done ? `rgba(255,246,230,${kS})` : `rgba(160,110,90,${kS})`; c.strokeStyle = `rgba(255,246,230,${kS})`; c.lineWidth = lw; c.beginPath(); c.arc(bx, by, 3.2 * lw, 0, 7); c.fill(); c.stroke();
+            const right = Math.cos(a) >= 0, lx = sunX + Math.cos(a) * (R0 + 12 * lw), ly = sunY + Math.sin(a) * (R0 + 12 * lw);
+            c.fillStyle = `rgba(255,248,236,${(done ? .95 : .7) * kS})`; c.font = `400 ${11.5 * lw}px Jost, system-ui, sans-serif`; c.textAlign = right ? 'left' : 'right'; c.textBaseline = 'middle';
+            c.fillText(ST[SESS.j.steps[n]].w, lx, ly); });
+          c.textAlign = 'start'; c.textBaseline = 'alphabetic';
+        }
+        c.restore(); };
     }
     const hg = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, glow); hg.addColorStop(0, mixA('#fff0d4', RB.sun, kc, .6)); hg.addColorStop(.25, mixA('#ffd8b0', '#ffe4b8', kc, .28)); hg.addColorStop(1, 'rgba(255,220,170,0)');
     c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
@@ -3249,7 +3550,7 @@ const Pull = (() => {
       const fl = c.createLinearGradient(0, Ly.base - 6, 0, Ly.base + 60); fl.addColorStop(0, col('litLow')); fl.addColorStop(1, col('floor')); // the sand between the dunes
       c.fillStyle = fl; c.beginPath(); c.moveTo(x0, 1000); for (let fx = x0; fx <= x1; fx += 6) c.lineTo(fx, Ly.base - 2 - 2.5 * Math.sin(fx / 61 + n)); c.lineTo(x1, 1000); c.closePath(); c.fill();
       row.forEach((d) => { if (d.xc + d.wr < x0 - 10 || d.xc - d.wl > x1 + 10) return; rdune(c, d, Ly.base, col, num); });
-      if (n === 1) caravan(c, since, Ly.base + 1, p);
+      if (n === 1) caravan(c, since, Ly.base + 1, p, READY_STEPS === 'caravan' ? kS : 0, x0, x1, s);
       const ha = lerp(RD.hazeA[n], RB.hazeA[n], kc); // haze over this row, thinner nearer
       if (ha > .005) { const top = Ly.base - Ly.h[1] - 6, hz2 = c.createLinearGradient(0, top, 0, Ly.base + 40); hz2.addColorStop(0, col('haze', 0)); hz2.addColorStop(.3, col('haze', ha)); hz2.addColorStop(1, col('haze', ha * .5)); c.fillStyle = hz2; c.fillRect(x0, top, x1 - x0, 1000 - top); }
     });
@@ -3269,15 +3570,28 @@ const Pull = (() => {
     const ra = num('rimA'), rg = c.createLinearGradient(0, yc, 0, base); rg.addColorStop(0, col('rim', ra)); rg.addColorStop(1, col('rim', 0)); // the skyline glows with the sun behind
     c.strokeStyle = rg; c.lineWidth = Math.max(.6, d.h / 40); c.beginPath(); top(); c.stroke();
   }
-  function caravan(c, since, y, p) { // three camels and a rider in silhouette, their shadows falling towards us
+  function caravan(c, since, y, p, kC = 0, x0 = 0, x1 = 0, s = 1) { // three camels and a rider in silhouette, their shadows falling towards us
     const kv = smooth(.6, 1, p); if (kv <= 0) return;
+    // Caravan (2026-12-05 trial, like Calm's boat): in a Ready session the caravan crosses the dunes over the session, passing a palm where each step is due
+    const L = x0 + (x1 - x0) * .06 + 24, R = x0 + (x1 - x0) * .92, lead = lerp(L, R, GUIDE[1].prog);
+    if (kC > 0) { let acc = 0; (SESS.share || []).forEach((f, n) => { if (n === 0) { acc += f; return; } const px = lerp(L, R, acc); acc += f;
+      palm(c, px, y, 1.25, kC); const done = SESS.step >= n;
+      c.fillStyle = `rgba(255,236,206,${(done ? .95 : .65) * kC})`; c.font = `400 ${11.5 / s}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
+      c.fillText(ST[SESS.j.steps[n]].w, px, y + 15 / s); c.textAlign = 'start'; }); }
     for (let n = 0; n < 3; n++) {
-      const x = -30 + ((since * 2.6 + 70) % 470) - n * 11, step = since * 3.2 + n * 1.3, S = 3.1;
+      const loop = -30 + ((since * 2.6 + 70) % 470) - n * 11, x = lerp(loop, lead - n * 11, kC), step = since * lerp(3.2, 1.6, kC) + n * 1.3, S = 3.1;
       c.save(); c.globalAlpha = kv;
       c.fillStyle = 'rgba(40,20,14,.35)'; c.save(); c.translate(x, y); c.transform(1, 0, .3, -.6, 0, 0); camel(c, 0, 0, S, step, n === 0); c.restore();
       c.fillStyle = '#2e1a14'; c.strokeStyle = '#2e1a14'; camel(c, x, y, S, step, n === 0);
       c.restore();
     }
+  }
+  function palm(c, x, y, S, k) { // a small palm in silhouette, a waypoint for the caravan
+    c.save(); c.globalAlpha = k; c.fillStyle = '#2e1a14'; c.strokeStyle = '#2e1a14'; c.lineCap = 'round';
+    c.lineWidth = 1.1 * S; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 1.5 * S, y - 7 * S, x + .8 * S, y - 13 * S); c.stroke();
+    const tx = x + .8 * S, ty = y - 13 * S;
+    [[-2.6, .9], [-1.9, .5], [-.9, .3], [-.2, .35], [.6, .55], [1.3, .95]].forEach(([dx, dy]) => { c.lineWidth = .9 * S; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + dx * 2.2 * S, ty - 2.4 * S, tx + dx * 3.4 * S, ty + dy * 3.4 * S); c.stroke(); });
+    c.restore();
   }
   function camel(c, x, y, S, step, rider) {
     c.beginPath(); c.ellipse(x, y - 1.55 * S, .95 * S, .4 * S, 0, 0, 7); c.fill();
@@ -3331,33 +3645,295 @@ const Pull = (() => {
     c.setTransform(DPR, 0, 0, DPR, 0, 0); // the sky, dusk to a spring morning
     const sky = c.createLinearGradient(0, 0, 0, Math.max(10, oy + Hf * .53 * S)); sky.addColorStop(0, mixA(LD.sky[0], '#7fb6e6', kc)); sky.addColorStop(1, mixA(LD.sky[1], '#fff0c8', kc)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
     c.setTransform(DPR * S, 0, 0, DPR * S, DPR * ox, DPR * oy);
-    const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86), sx = Wf * .64 + (1 - es) * Wf * .6, sy = Hf * .4 + (1 - ks) * Hf * .06; // the sun comes in from the right and rises
+    const kF = ease3(guideStep(3)); // Lighter's session under way
+    const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86); let sx = Wf * .64 + (1 - es) * Wf * .6, sy = Hf * .4 + (1 - smooth(.45, 1, p)) * Hf * .06; // the sun comes in from the right and rises
+    if (kF > 0) { const tx = (w * .78 - ox) / S, ty = (h * (w >= 760 ? .25 : .15) - oy) / S; sx = lerp(sx, tx, kF); sy = lerp(sy, ty, kF); } // in a session it moves up to the right, level with the title (Ingrid's mark; lower on a wide screen, where the step's lines sit at the top right), and back after (2026-12-05; it faded out before)
     if (ks > 0) { const gl = (60 + 6 * b * settle) * u, hg = c.createRadialGradient(sx, sy, 0, sx, sy, gl); hg.addColorStop(0, `rgba(255,240,205,${.8 * ks})`); hg.addColorStop(.3, `rgba(255,232,190,${.3 * ks})`); hg.addColorStop(1, 'rgba(255,230,190,0)');
       c.fillStyle = hg; c.fillRect(sx - gl, sy - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,228,170,${ks})`; c.beginPath(); c.arc(sx, sy, 14 * u, 0, 7); c.fill(); }
     c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
     c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
+    if (kF > 0 && LIGHT_STEPS === 'freewheel') freewheel(c, t, kF, Wf, u, TH.R.top, B);
+    if (kF > 0 && LIGHT_STEPS === 'thread') thread(c, t, kF, Wf, u, TH.R.top, B);
+    if (kF > 0 && LIGHT_STEPS === 'barge') barge(c, t, kF, Wf, Hf, u, TH.R.top, B);
+    if (kF > 0 && LIGHT_STEPS === 'bike') bikeRide(c, t, kF, Wf, u, TH.R.top);
     const kl = smooth(.06, .75, p); // the low cloud lifts and clears
     if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
       cg.addColorStop(0, `rgba(66,60,92,${a})`); cg.addColorStop(.5, `rgba(66,60,92,${a * .55})`); cg.addColorStop(1, 'rgba(66,60,92,0)'); c.fillStyle = cg; c.fillRect(bl.x - bl.r, y - bl.r, bl.r * 2, bl.r * 2); });
-    const kF = ease3(guideStep(3)), kr = smooth(.55, 1, p) * (1 - .8 * kF); if (kr > 0) TH.bub.draw(c, t, dt, b, kr); // in a session the drifting bubbles thin out
+    const kr = smooth(.55, 1, p) * (1 - .8 * kF); if (kr > 0) TH.bub.draw(c, t, dt, b, kr); // in a session the drifting bubbles thin out
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    if (kF > 0) budding(c, w, h, t, B, kF);
+    if (kF > 0) budding(c, w, h, t, B, kF, oy + Hf * .53 * S);
+    if (kF > 0 && LIGHT_STEPS === 'balloon') balloonRise(c, w, h, t, B, kF, oy + Hf * .53 * S);
+  }
+  // Lighter's steps in the scene (2026-12-05 trial, like Calm's boat). Where each step after the first is due, as a share of the session.
+  function stepMarks() { let acc = 0; const out = []; (SESS.share || []).forEach((x, n) => { if (n > 0) out.push({ f: acc, n, w: ST[SESS.j.steps[n]].w, done: SESS.step >= n }); acc += x; }); return out; }
+  // Sleepy's steps in the scene (like Calm's boat): Stars, chosen 2026-12-05 over Sheep and Lights out (still at ?sleepsteps=sheep|lights|off) and over the canvas takes Come out, Crescent and Setting star. Spaced by each step's share of the
+  // session, so whatever travels goes at one slow pace; it waits at a step's mark if the step starts late (after its fewest breaths).
+  // Stars: a small light travels across the sky over the session and draws a constellation behind it, a star with each step's name where it is due.
+  // Sheep: a sheep walks the second ridge and hops a little fence as each step starts (counting sheep). Lights out: a cottage on the ridge for
+  // each step, its window dimming through the step before and going dark as the step starts, so the village goes to bed as you do.
+  const SLS_Y = [70, 118, 92, 146, 104, 128, 84];
+  function sleepSteps(c, w, h, t, B, ridge, ridgeTop) { // ridge(X): the second ridge in screen space; ridgeTop: the far ridge's highest point
+    const kG = ease3(GUIDE[4].k); if (kG <= 0 || !SESS.j || !SESS.share) return;
+    const u = Math.min(1.4, Math.max(.9, h / 844)), N = SESS.j.steps.length, xAt = (f) => lerp(w * .08, w * .9, f), marks = stepMarks();
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0;
+    let f = clamp(el / SESS.total); if (SESS.on && st + 1 < N) f = Math.min(f, marks[st].f);
+    const label = (txt, x, y, on) => { c.fillStyle = `rgba(236,232,252,${(on ? .8 : .45) * kG})`; c.font = `400 ${11 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.fillText(txt, x, y); c.textAlign = 'start'; };
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (SLEEP_STEPS === 'stars') {
+      const fs = [0, ...marks.map((m) => m.f), 1], pts = fs.map((q, k) => ({ x: xAt(q), y: ridgeTop - SLS_Y[k % SLS_Y.length] * u }));
+      let k = 0; while (k < fs.length - 2 && f > fs[k + 1]) k++;
+      const q = clamp((f - fs[k]) / Math.max(1e-6, fs[k + 1] - fs[k])), px = lerp(pts[k].x, pts[k + 1].x, q), py = lerp(pts[k].y, pts[k + 1].y, q);
+      c.setLineDash([1, 5 * u]); c.strokeStyle = `rgba(214,220,255,${.16 * kG})`; c.lineWidth = 1 * u; c.beginPath(); pts.forEach((pt, n) => (n ? c.lineTo(pt.x, pt.y) : c.moveTo(pt.x, pt.y))); c.stroke(); c.setLineDash([]); // the constellation to come
+      c.strokeStyle = `rgba(214,220,255,${.42 * kG})`; c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (let n = 1; n <= k; n++) c.lineTo(pts[n].x, pts[n].y); c.lineTo(px, py); c.stroke(); // drawn so far
+      pts.forEach((pt, n) => { const lit = n === 0 || f >= fs[n] - 1e-4 && (n === fs.length - 1 || marks[n - 1].done), tw = .8 + .2 * Math.sin(t * 1.3 + n * 2), r = (lit ? 1.9 : 1.3) * u;
+        if (lit) { const g = c.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 9 * u); g.addColorStop(0, `rgba(230,234,255,${.4 * tw * kG})`); g.addColorStop(1, 'rgba(230,234,255,0)'); c.fillStyle = g; c.fillRect(pt.x - 9 * u, pt.y - 9 * u, 18 * u, 18 * u); }
+        c.fillStyle = `rgba(244,244,255,${(lit ? tw : .4) * kG})`; c.beginPath(); c.arc(pt.x, pt.y, r, 0, 7); c.fill();
+        if (n > 0 && n < fs.length - 1) label(marks[n - 1].w, pt.x, pt.y + 17 * u, marks[n - 1].done); });
+      const hr = (7 + 6 * B.k) * u, g = c.createRadialGradient(px, py, 0, px, py, hr); g.addColorStop(0, `rgba(255,248,226,${.85 * kG})`); g.addColorStop(.3, `rgba(255,244,214,${.3 * kG})`); g.addColorStop(1, 'rgba(255,244,214,0)'); // the travelling light, swelling a little on the breath in
+      c.fillStyle = g; c.fillRect(px - hr, py - hr, hr * 2, hr * 2);
+    } else if (SLEEP_STEPS === 'sheep') {
+      const d = 10 * u; let X = xAt(f), hop = 0;
+      for (const m of marks) { const xm = xAt(m.f);
+        if (!m.done) { X = Math.min(X, xm - d); break; }
+        const hp = SESS.on ? clamp((el - (SESS.stepT[m.n] ?? 0)) / 1800) : 1;
+        if (hp < 1) { X = lerp(xm - d, xm + d, Spa.ease(hp)); hop = Math.sin(Math.PI * hp); break; } X = Math.max(X, xm + d); }
+      marks.forEach((m) => { const xm = xAt(m.f), fy = ridge(xm) + 1 * u; // a little fence on the ridge, the step's name under it
+        c.strokeStyle = `rgba(206,198,232,${.55 * kG})`; c.lineWidth = 1.2 * u; c.beginPath();
+        [-5, 0, 5].forEach((dx) => { c.moveTo(xm + dx * u, fy); c.lineTo(xm + dx * u, fy - 8 * u); }); c.moveTo(xm - 6.5 * u, fy - 3.5 * u); c.lineTo(xm + 6.5 * u, fy - 3.5 * u); c.moveTo(xm - 6.5 * u, fy - 7 * u); c.lineTo(xm + 6.5 * u, fy - 7 * u); c.stroke();
+        label(m.w, xm, fy + 16 * u, m.done); });
+      c.translate(X, ridge(X) + 1 * u - hop * 15 * u); c.scale(1.3 * u, 1.3 * u); c.globalAlpha = kG; // the sheep, facing right
+      c.strokeStyle = '#8c88ac'; c.lineWidth = 1.4; [-4, -1.6, 2.6, 5].forEach((lx, n) => { c.beginPath(); c.moveTo(lx, -5); c.lineTo(lx + hop * (n < 2 ? -2 : 2), -.4 - hop * 2.2); c.stroke(); });
+      c.fillStyle = '#ece8f6'; [[-4.2, -8.2, 3.6], [-.2, -9.6, 4], [3.8, -8.4, 3.5], [-1.6, -6.8, 3.6], [2.4, -6.8, 3.4]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+      const nod = B.ph === 2 ? 1.2 * Spa.ease(B.f) : B.ph === 3 ? 1.2 : 1.2 * (1 - Spa.ease(B.f)) * (B.ph === 0 ? 1 : 0); // the head dips a little on the breath out
+      c.fillStyle = '#8c88ac'; c.beginPath(); c.ellipse(8.4, -10.4 + nod, 2.5, 1.8, .45, 0, 7); c.fill(); c.beginPath(); c.ellipse(6.6, -12.2 + nod, 1.3, .6, -.5, 0, 7); c.fill();
+    } else if (SLEEP_STEPS === 'lights') {
+      marks.forEach((m, k) => { const xm = xAt(m.f), by = ridge(xm) + 1.5 * u, T0 = (SESS.stepT || [])[m.n - 1] ?? 0, due = m.f * SESS.total;
+        const lit = m.done ? 0 : st === m.n - 1 ? Math.max(.12, 1 - clamp((el - T0) / Math.max(1, due - T0))) : 1;
+        const hw = (6 + 1.5 * (k % 2)) * u, hh = (7 + 2 * ((k + 1) % 2)) * u; // a cottage: walls, a roof, one window
+        c.fillStyle = `rgba(36,40,82,${kG})`; c.beginPath(); c.moveTo(xm - hw, by); c.lineTo(xm - hw, by - hh); c.lineTo(xm, by - hh - 5.5 * u); c.lineTo(xm + hw, by - hh); c.lineTo(xm + hw, by); c.closePath(); c.fill();
+        c.strokeStyle = `rgba(150,150,200,${.35 * kG})`; c.lineWidth = .8 * u; c.stroke();
+        const wx = xm - 1.6 * u, wy = by - hh * .62, ws = 3.2 * u;
+        if (lit > .01) { const g = c.createRadialGradient(xm, wy, 0, xm, wy, 14 * u); g.addColorStop(0, `rgba(255,206,140,${.35 * lit * kG})`); g.addColorStop(1, 'rgba(255,206,140,0)'); c.fillStyle = g; c.fillRect(xm - 14 * u, wy - 14 * u, 28 * u, 28 * u); }
+        c.fillStyle = lit > .01 ? `rgba(255,${Math.round(196 + 30 * lit)},${Math.round(120 + 40 * lit)},${(.25 + .75 * lit) * kG})` : `rgba(20,22,48,${kG})`; c.fillRect(wx, wy - ws / 2, ws, ws);
+        label(m.w, xm, by + 15 * u, m.done); });
+    }
+    c.restore();
+  }
+  // At ease's steps in the scene (like Calm's boat), on the far ridge by the town: Walk home, chosen 2026-12-05; Lights out stays at ?easesteps=town.
+  // Walk home (walk): a walker with a lantern walks along the ridge, past a signpost with each step's name, to a cabin with a lit window.
+  // The signposts stand evenly across the screen (like Lighter's windmills), so the walker goes at a different speed in each step;
+  // it reaches each signpost as its step is due and waits there until the step starts (stepT), so it never jumps.
+  // Lights out (town): the town's windows light up as the session starts, its houses split left to right into the steps by their share;
+  // as each step ends its houses go dark, so by the end the town has switched off. The step under way is named under its houses.
+  function easePos() { // 0..1 along the walk, the steps evenly spaced
+    if (!SESS.on) return 1;
+    const sh = SESS.share, N = sh.length, el = elapsedNow(), st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += sh[n];
+    return (st + clamp((el - T0) / Math.max(1, end * SESS.total - T0))) / N;
+  }
+  const EW = { f: null, t: 0, ph: 0, a: 0, names: [] };
+  function easeNames(c) { // the steps' names, drawn over the whole scene so the nearer trees never cover them
+    c.save(); c.textAlign = 'center'; c.shadowColor = 'rgba(30,40,34,.5)'; c.shadowBlur = 4;
+    EW.names.forEach(([tx, x, y, a, sz]) => { c.globalAlpha = a; c.fillStyle = '#fffaf0'; c.font = `400 ${sz}px Jost, system-ui, sans-serif`; c.fillText(tx, x, y); });
+    c.restore();
+  }
+  function townGroup(W, hs) { // which step a house belongs to, by where it stands in the town
+    const H0 = W.houses[0].x, H1 = W.houses[W.houses.length - 1].x + W.houses[W.houses.length - 1].w, f = (hs.x + hs.w / 2 - H0) / (H1 - H0);
+    let acc = 0; for (let n = 0; n < SESS.share.length; n++) { acc += SESS.share[n]; if (f < acc) return n; } return SESS.share.length - 1;
+  }
+  function lightsOut(c, W, t, B, k, s) { // world coordinates
+    if (!W.swins) { const r = seed(77); W.swins = W.houses.map((hs) => { const out = [], n = hs.w > 15 ? 2 : 1;
+      for (let q = 0; q < n; q++) out.push({ x: hs.x + (q + .5) * hs.w / n - 1.3, y: hs.base - hs.h + 2.5 + r() * Math.max(0, hs.h - 9), tw: r() * 7 }); return out; }); }
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T = SESS.stepT || [];
+    c.save(); c.shadowColor = 'rgba(255,196,120,.9)'; c.shadowBlur = 7 * DPR;
+    W.houses.forEach((hs, n) => { const g = townGroup(W, hs);
+      const on = g > st ? .7 : g === st ? .78 + .22 * B.k : .78 * (1 - clamp((el - (T[g + 1] ?? -1e9)) / 3000));
+      if (on <= .01) return;
+      W.swins[n].forEach((wn) => { c.fillStyle = `rgba(255,214,150,${k * on * (.9 + .1 * Math.sin(t * 1.3 + wn.tw))})`; c.fillRect(wn.x, wn.y, 2.6, 3.2); }); });
+    c.restore();
+  }
+  function easeSteps(c, w, h, t, B, k, fy, sx, W) { // screen coordinates; fy: the far ridge's height at a screen x; sx: a world x on the screen
+    const u = Math.min(1.4, Math.max(.9, h / 844));
+    c.save(); c.textAlign = 'center'; c.font = `400 ${11 * u}px Jost, system-ui, sans-serif`; c.shadowColor = 'rgba(30,40,34,.45)'; c.shadowBlur = 4;
+    if (EASE_STEPS === 'town') { // the step under way, named under its houses
+      const st = SESS.step || 0, xs = W.houses.filter((hs) => townGroup(W, hs) === st).map((hs) => sx(hs.x + hs.w / 2));
+      EW.names = []; if (xs.length) { const x = (Math.min(...xs) + Math.max(...xs)) / 2; EW.names.push([ST[SESS.j.steps[st]].w, x, fy(x) + 22 * u, k, 12.5 * u]); }
+      c.restore(); return;
+    }
+    const N = SESS.j.steps.length, L = w * .15, R = w * .8, xAt = (f) => lerp(L, R, f), py = (x) => fy(x) + 1.5 * u;
+    c.font = `400 ${12 * u}px Jost, system-ui, sans-serif`;
+    const fu = Math.min(1.7, Math.max(1, w / 760)) * u; // the walker, signposts and cabin a little bigger on a wide screen
+    EW.names = [];
+    stepMarks().forEach((m) => { const x = xAt(m.n / N), y = py(x), u = fu, tu = fu / Math.min(1.7, Math.max(1, w / 760)); c.globalAlpha = k * (m.done ? 1 : .8); // a signpost where each step starts
+      c.strokeStyle = '#4a3c2e'; c.lineWidth = 1.3 * u; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 11 * u); c.stroke();
+      c.fillStyle = '#eadcc0'; c.beginPath(); c.moveTo(x - 1 * u, y - 11 * u); c.lineTo(x + 6 * u, y - 11 * u); c.lineTo(x + 8 * u, y - 9.3 * u); c.lineTo(x + 6 * u, y - 7.6 * u); c.lineTo(x - 1 * u, y - 7.6 * u); c.closePath(); c.fill();
+      EW.names.push([m.w, x, y + 16 * tu, k * (m.done ? 1 : .82), 12 * tu]); });
+    { const u = fu;
+    const hx = R + 11 * u, hb = py(hx) + 1 * u; c.globalAlpha = k; c.shadowBlur = 0; // the cabin at the end, its window lit
+    c.fillStyle = '#4a3c34'; c.fillRect(hx - 7 * u, hb - 8 * u, 14 * u, 8 * u); c.fillRect(hx + 3 * u, hb - 15 * u, 2.2 * u, 4 * u);
+    c.beginPath(); c.moveTo(hx - 9 * u, hb - 7.6 * u); c.lineTo(hx, hb - 14 * u); c.lineTo(hx + 9 * u, hb - 7.6 * u); c.closePath(); c.fill();
+    c.shadowColor = 'rgba(255,196,120,.95)'; c.shadowBlur = 8; c.fillStyle = '#ffd896'; c.fillRect(hx + 1 * u, hb - 6 * u, 3.4 * u, 3 * u); c.shadowBlur = 0;
+    // the walker: strolls while the session moves on, stands still at a signpost waiting for its step, and when paused
+    const f = easePos(), x = xAt(f), y = py(x), dt = EW.t ? Math.min(.05, Math.max(0, t - EW.t)) : 0, moving = EW.f !== null && f > EW.f + 1e-7;
+    EW.t = t; EW.f = f; EW.a = lerp(EW.a, moving ? 1 : 0, Math.min(1, dt * 4)); EW.ph += dt * 3.2 * EW.a;
+    const sw = Math.sin(EW.ph) * 2.2 * u * EW.a, hipY = y - 5 * u;
+    c.strokeStyle = '#2f3a2e'; c.fillStyle = '#2f3a2e'; c.lineCap = 'round'; c.lineWidth = 1.5 * u;
+    c.beginPath(); c.moveTo(x, hipY); c.lineTo(x + sw, y); c.moveTo(x, hipY); c.lineTo(x - sw, y); c.stroke(); // legs
+    c.lineWidth = 2.6 * u; c.beginPath(); c.moveTo(x, hipY); c.lineTo(x + .5 * u, y - 10 * u); c.stroke(); // body
+    c.beginPath(); c.arc(x + .7 * u, y - 12.2 * u, 1.8 * u, 0, 7); c.fill(); // head
+    const lx = x + 3.4 * u, ly = y - 5.4 * u + .4 * u * Math.sin(EW.ph * 2);
+    c.lineWidth = 1.1 * u; c.beginPath(); c.moveTo(x + .5 * u, y - 9 * u); c.lineTo(lx, ly - 1.6 * u); c.stroke(); // the arm holding the lantern
+    const gr = (6 + 2 * B.k) * u, g = c.createRadialGradient(lx, ly, 0, lx, ly, gr); g.addColorStop(0, `rgba(255,214,140,${.75 * k})`); g.addColorStop(1, 'rgba(255,214,140,0)');
+    c.globalAlpha = 1; c.fillStyle = g; c.fillRect(lx - gr, ly - gr, gr * 2, gr * 2);
+    c.globalAlpha = k; c.fillStyle = '#fff0c8'; c.fillRect(lx - .9 * u, ly - 1.2 * u, 1.8 * u, 2.4 * u);
+    }
+    c.restore(); c.textAlign = 'start';
+  }
+  // Balloon: a striped hot-air balloon rises from over the far hills into the sky over the session, past a small cloud with each step's name.
+  const BAL_COLS = ['#eaa6a2', '#f2dc94', '#cdb7e2', '#f6efe2', '#efbb98', '#e9b9cc'];
+  function balloonRise(c, w, h, t, B, kF, hz) {
+    const u = Math.min(1.4, Math.max(.9, h / 844)), wide = w > h, X0 = wide ? w * .2 : w * .3, X1 = wide ? w * .24 : w * .36, Y0 = hz - 52 * u, Y1 = wide ? Math.max(h * .14, 90) : Math.max(h * .2, 175 * u);
+    const at = (f) => ({ x: lerp(X0, X1, f) + 16 * u * Math.sin(f * Math.PI * 2), y: lerp(Y0, Y1, f) });
+    c.save(); c.globalAlpha = kF;
+    stepMarks().forEach((m, k) => { const q = at(m.f), cx = q.x + (k % 2 ? -46 : 46) * u, cy = q.y + 32 * u; // level with the basket when the step is due // a small cloud carrying the step's name
+      c.fillStyle = `rgba(255,255,255,${m.done ? .92 : .7})`; [[-14, 3, 9], [-4, -3, 12], [8, 0, 10], [17, 4, 7], [0, 6, 9]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(cx + dx * u, cy + dy * u, r * u, 0, 7); c.fill(); });
+      c.fillStyle = `rgba(92,110,128,${m.done ? 1 : .75})`; c.font = `400 ${11.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.w, cx + 2 * u, cy + 3 * u); });
+    const q = at(GUIDE[3].prog), bx = q.x, by = q.y - 4 * u * B.k + 1.5 * u * Math.sin(t * .8), r = 17 * u; // the balloon, lifting a little on each breath in
+    const env = new Path2D(); env.moveTo(bx - .36 * r, by + 1.32 * r); env.bezierCurveTo(bx - 1.05 * r, by + .55 * r, bx - 1.08 * r, by - .2 * r, bx - r, by - .3 * r);
+    env.arc(bx, by - .3 * r, r, Math.PI, 0); env.bezierCurveTo(bx + 1.08 * r, by - .2 * r, bx + 1.05 * r, by + .55 * r, bx + .36 * r, by + 1.32 * r); env.closePath();
+    c.save(); c.clip(env); for (let k = 0; k < 6; k++) { c.fillStyle = BAL_COLS[k]; c.fillRect(bx - r * 1.1 + k * r * 2.2 / 6, by - r * 1.4, r * 2.2 / 6 + 1, r * 3); }
+    const sh = c.createRadialGradient(bx - .35 * r, by - .6 * r, r * .1, bx, by, r * 1.4); sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(90,70,90,.25)'); c.fillStyle = sh; c.fillRect(bx - r * 1.2, by - r * 1.4, r * 2.4, r * 3); c.restore();
+    c.strokeStyle = 'rgba(110,90,80,.8)'; c.lineWidth = .8 * u; c.beginPath(); c.moveTo(bx - .36 * r, by + 1.32 * r); c.lineTo(bx - .22 * r, by + 1.78 * r); c.moveTo(bx + .36 * r, by + 1.32 * r); c.lineTo(bx + .22 * r, by + 1.78 * r); c.stroke();
+    c.fillStyle = '#8a6a52'; c.fillRect(bx - .24 * r, by + 1.78 * r, .48 * r, .34 * r);
+    c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
+  }
+  // Freewheel (chosen 2026-12-05 from the "Hush · Lighter steps" canvas, from Bike; like Calm's boat): a cyclist on an upright Dutch bike rides a road
+  // along the far ridge, in from the left edge, pedalling as you breathe in and freewheeling as you breathe out, with a basket of tulips on the front
+  // and a pink scarf that lifts on the breath in. Evenly across the screen, where each step starts, a small ring on the road with the step's name
+  // under it; the ring fills once the rider has passed. (Windmills as the checkpoints were tried the same day and dropped: one mill only.)
+  // The rider reaches each mill as its step is due and waits there, if need be, until the step really starts (stepT), so it never jumps.
+  const FW_BIKE = (() => {
+    const fxy = (x, y) => x.toFixed(2) + ' ' + y.toFixed(2), circ = (x, y, r) => 'M' + fxy(x - r, y) + ' a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0 a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0 ';
+    const knee = (hx, hy, px, py) => { const L1 = 7.2, L2 = 7.6, dx = px - hx, dy = py - hy, d = Math.min(L1 + L2 - .05, Math.hypot(dx, dy)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      const mx = hx + a * dx / d, my = hy + a * dy / d, nx = -dy / d, ny = dx / d, sg = nx > 0 ? 1 : -1; return [mx + sg * hh * nx, my + sg * hh * ny]; };
+    return (roll, cr, kb, t) => { // drawn round the point where the bike meets the road, in its own units
+      const wr = 5.5, wy = -wr, rx = -8.5, fx = 9, sx = -1.8, sy = -15.6, tx = 7.4, ty = -17.2, hipx = -1.6, hipy = -16.6; let spokes = '';
+      [rx, fx].forEach((ax) => { for (let q = 0; q < 3; q++) { const a = roll + q * Math.PI / 3; spokes += 'M' + fxy(ax + wr * Math.cos(a), wy + wr * Math.sin(a)) + ' L' + fxy(ax - wr * Math.cos(a), wy - wr * Math.sin(a)) + ' '; } });
+      const leg = (a) => { const px = 3.2 * Math.cos(a), py = wy + 3.2 * Math.sin(a), [kx, ky] = knee(hipx, hipy, px, py); return 'M' + fxy(hipx, hipy) + ' L' + fxy(kx, ky) + ' L' + fxy(px, py) + ' l1.6 0'; };
+      const w1 = .7 * Math.sin(t * 5.2) - 1.2 * kb, w2 = .9 * Math.sin(t * 5.2 - .8) - 2.6 * kb;
+      return { wheels: circ(rx, wy, wr) + circ(fx, wy, wr), spokes, legNear: leg(cr), legFar: leg(cr + Math.PI),
+        frame: 'M' + fxy(rx, wy) + ' L' + fxy(0, wy) + ' L' + fxy(sx, sy + .8) + ' M' + fxy(sx - 2, sy) + ' L' + fxy(sx + 2, sy) + ' M' + fxy(0, wy) + ' Q' + fxy(3, -9) + ' ' + fxy(tx, ty) +
+          ' L' + fxy(fx, wy) + ' M' + fxy(tx, ty) + ' Q' + fxy(tx - .4, ty - 2.4) + ' ' + fxy(4.2, -19.6) + ' M' + fxy(rx, wy) + ' L' + fxy(sx, sy + 2),
+        body: 'M' + fxy(-5.6, -14.2) + ' Q' + fxy(-4.4, -21) + ' ' + fxy(-2.8, -26.4) + ' L' + fxy(1.3, -26.4) + ' Q' + fxy(1.8, -20.5) + ' ' + fxy(2.6, -15.2) + ' Q' + fxy(-1.4, -13.4) + ' ' + fxy(-5.6, -14.2) + ' Z ' +
+          circ(-.6, -29.4, 2.6) + circ(-3.3, -30.6, 1.3) + 'M' + fxy(.4, -25) + ' L' + fxy(3.2, -21.6) + ' L' + fxy(4.4, -19.4) + ' L' + fxy(3.6, -19.2) + ' L' + fxy(2.2, -21.2) + ' L' + fxy(-.6, -24) + ' Z',
+        scarf: 'M' + fxy(-.2, -27.2) + ' Q' + fxy(-5, -26.4 + w1) + ' ' + fxy(-10.5, -25.2 + w2) + ' L' + fxy(-10, -23.6 + w2) + ' Q' + fxy(-5, -24.8 + w1) + ' ' + fxy(-.6, -25.4) + ' Z',
+        basket: 'M' + fxy(tx + .6, ty - 1.2) + ' L' + fxy(tx + 6.4, ty - 1.2) + ' L' + fxy(tx + 5.6, ty + 2.8) + ' L' + fxy(tx + 1.4, ty + 2.8) + ' Z',
+        tulips: [circ(tx + 2, ty - 2.2, 1.4), circ(tx + 3.5, ty - 3.4, 1.4), circ(tx + 5, ty - 2.2, 1.4)] };
+    };
+  })();
+  // Thread (chosen 2026-12-05 from the "Hush · Lighter steps" canvas, over Lone rider and Rider and ticks; like Calm's boat): a hairline of light
+  // is drawn along the far ridge, left to right, over the session, its tip brighter on each breath in. A small notch, and the step's name in small
+  // capitals above it, where each step starts: evenly across the screen, except the last, which stands just right of the windmill (Ingrid).
+  // The line reaches each notch as its step is due and waits there until the step really starts (SESS.stepT), so it never jumps.
+  function thread(c, t, kF, W, u, top, B) {
+    const N = SESS.j.steps.length, XA = .04 * W, XB = .96 * W, ry = (x) => top(0, x) + 4 * u;
+    const marks = [XA]; for (let n = 1; n < N; n++) marks.push(lerp(XA, XB, n / N)); marks[N - 1] = Math.max(marks[N - 1], W * .72 + 42 * u); marks.push(XB);
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
+    const x = SESS.on ? lerp(marks[st], marks[st + 1], clamp((el - T0) / Math.max(1, end - T0))) : XB;
+    const line = () => { c.beginPath(); c.moveTo(XA, ry(XA)); for (let q = XA + 3; q < x; q += 3) c.lineTo(q, ry(q)); c.lineTo(x, ry(x)); };
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (x > XA + .5) { line(); c.strokeStyle = `rgba(255,246,220,${.3 * kF})`; c.lineWidth = 5 * u; c.stroke(); line(); c.strokeStyle = `rgba(255,250,240,${kF})`; c.lineWidth = 1.2 * u; c.stroke(); }
+    c.font = `500 ${9.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; if ('letterSpacing' in c) c.letterSpacing = `${1.7 * u}px`;
+    for (let n = 1; n < N; n++) { const mx = marks[n], my = ry(mx), passed = SESS.step >= n;
+      c.strokeStyle = `rgba(255,250,240,${.85 * kF})`; c.lineWidth = u; c.beginPath(); c.moveTo(mx, my - 3 * u); c.lineTo(mx, my + 3 * u); c.stroke();
+      c.fillStyle = `rgba(255,255,255,${(passed ? .95 : .7) * kF})`; c.shadowColor = 'rgba(40,60,80,.45)'; c.shadowBlur = 6 * u;
+      c.fillText(ST[SESS.j.steps[n]].w.toUpperCase(), mx, my - 9 * u); c.shadowColor = 'transparent'; }
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    c.fillStyle = `rgba(255,255,255,${kF})`; c.beginPath(); c.arc(x, ry(x), (1.6 + 1.2 * B.k) * u, 0, 7); c.fill(); // the tip, breathing
+    c.restore();
+  }
+  // Barge (chosen 2026-12-05 from the canvas "Hush · Lighter thread", over Stork and Seed; like Calm's boat): a canal runs across the fields on the
+  // second hill (the hill in front hides it where it rises), and a small Dutch boat with a pink pennant goes along it over the session, rising a little
+  // on each breath in, the time above it. A dot on the water with the step's name under it where each step starts, filled once reached. The marks
+  // and the waiting are Thread's: evenly across, Lift just right of the windmill, and the boat waits at a mark until its step starts (SESS.stepT).
+  function barge(c, t, kF, W, H, u, top, B) {
+    const N = SESS.j.steps.length, XA = .04 * W, XB = .96 * W, C = H * .59 + 8 * u, cw = 6 * u, by = C - .5 * u - 1.6 * u * B.k;
+    const marks = [XA]; for (let n = 1; n < N; n++) marks.push(lerp(XA, XB, n / N)); marks[N - 1] = Math.max(marks[N - 1], W * .72 + 42 * u); marks.push(XB);
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
+    const x = SESS.on ? lerp(marks[st], marks[st + 1], clamp((el - T0) / Math.max(1, end - T0))) : XB;
+    c.save(); c.globalAlpha = kF;
+    c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); for (let q = W; q >= 0; q -= 3) c.lineTo(q, top(2, q)); c.closePath(); c.clip(); // the canal, behind the third hill
+    c.fillStyle = '#a9d2e6'; c.fillRect(0, C, W, cw); c.fillStyle = 'rgba(238,247,251,.9)'; c.fillRect(0, C - .5 * u, W, u);
+    c.textAlign = 'center'; c.font = `400 ${10.5 * u}px Jost, system-ui, sans-serif`;
+    for (let n = 1; n < N; n++) { const mx = marks[n], passed = SESS.step >= n; // a dot on the water, the step's name under it
+      c.fillStyle = passed ? '#2c4a2a' : '#f6efe0'; c.strokeStyle = '#2c4a2a'; c.lineWidth = u; c.beginPath(); c.arc(mx, C + 3 * u, 3 * u, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = `rgba(44,74,42,${passed ? 1 : .75})`; c.fillText(ST[SESS.j.steps[n]].w, mx, C + 18 * u); }
+    c.restore();
+    const P = (pts) => { c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(x + px * u, by + py * u) : c.moveTo(x + px * u, by + py * u))); c.closePath(); c.fill(); };
+    c.fillStyle = '#2f3d4c'; P([[-13, 0], [13, 0], [10, 4.5], [-11, 4.5]]); // the hull
+    c.fillStyle = '#fdf8ee'; P([[-8, 0], [-8, -5.5], [1, -5.5], [1, 0]]); // the cabin, a window in it
+    c.fillStyle = '#2f3d4c'; P([[-7, -4.2], [-5, -4.2], [-5, -2.6], [-7, -2.6]]);
+    c.strokeStyle = '#2f3d4c'; c.lineWidth = u; c.beginPath(); c.moveTo(x + 5 * u, by); c.lineTo(x + 5 * u, by - 16 * u); c.stroke(); // the mast and its pennant
+    const fl = Math.sin(t * 4) * 1.5; c.fillStyle = '#e8628a'; P([[5, -16], [12, -14 + fl], [5, -12]]);
+    if (SESS.on) { c.fillStyle = '#1f3524'; c.font = `400 ${16 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
+      c.fillText(Spa.fmtClock(Math.ceil(Math.max(0, SESS.total - el) / 1000)), Math.min(W - 30 * u, Math.max(30 * u, x)), by - 26 * u); }
+    c.restore(); c.textAlign = 'start';
+  }
+  function freewheel(c, t, kF, W, u, top, B) {
+    const N = SESS.j.steps.length, xAt = (f) => lerp(-.06 * W, .98 * W, f), ry = (x) => top(0, x) + 4 * u;
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
+    const pf = SESS.on ? (st + clamp((el - T0) / Math.max(1, end - T0))) / N : 1;
+    c.save(); c.globalAlpha = kF;
+    c.strokeStyle = '#fbf3e0'; c.lineWidth = 2.2 * u; c.lineCap = 'round'; c.globalAlpha = .85 * kF; c.beginPath(); for (let x = 0; x <= W; x += 4) (x ? c.lineTo(x, ry(x)) : c.moveTo(x, ry(x))); c.stroke(); c.globalAlpha = kF; // the road
+    for (let n = 1; n < N; n++) { const x = xAt(n / N), passed = SESS.step >= n;
+      c.beginPath(); c.arc(x, ry(x), 3 * u, 0, 7); c.fillStyle = passed ? '#fffaf0' : '#d7e7c4'; c.fill(); c.strokeStyle = '#fffaf0'; c.lineWidth = 1.2 * u; c.stroke();
+      c.fillStyle = `rgba(255,255,255,${(passed ? 1 : .8) * kF})`; c.shadowColor = 'rgba(60,80,60,.45)'; c.shadowBlur = 3; c.font = `500 ${11.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
+      c.fillText(ST[SESS.j.steps[n]].w, x, ry(x) + 14 * u); c.shadowColor = 'transparent'; c.textAlign = 'start'; }
+    const X = xAt(pf), sc = .9 * u, cr = 2 * Math.PI * ((SESS.bAll || 0) + (B.ph === 0 ? Spa.ease(B.f) : 1)) + .6, P = FW_BIKE(X / (5.5 * sc), cr, B.k, t);
+    c.translate(X, ry(X)); c.scale(sc, sc); c.lineCap = 'round'; c.lineJoin = 'round';
+    const stroke = (d, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.stroke(new Path2D(d)); }, fill = (d, col) => { c.fillStyle = col; c.fill(new Path2D(d)); };
+    stroke(P.legFar, '#8a7a80', 2); stroke(P.wheels, '#4a3a40', 1.1); c.globalAlpha = kF * .6; stroke(P.spokes, '#4a3a40', .45); c.globalAlpha = kF;
+    stroke(P.frame, '#4a3a40', 1.3); fill(P.scarf, '#e8628a'); fill(P.body, '#4a3a40'); stroke(P.legNear, '#4a3a40', 2.3);
+    fill(P.basket, '#b08a62'); fill(P.tulips[0], '#e8628a'); fill(P.tulips[1], '#f5a623'); fill(P.tulips[2], '#8f6ad8');
+    c.restore();
+  }
+  // Bike: a cyclist rides along the poplar ridge to the windmill over the session, past a little flag with each step's name.
+  function bikeRide(c, t, kF, W, u, top) {
+    const L = W * .06, R = W * .68, xs = (f) => lerp(L, R, f), y = (x) => top(1, x) + .6 * u;
+    c.save(); c.globalAlpha = kF;
+    stepMarks().forEach((m, k) => { const fx = xs(m.f), fy = y(fx); // a flag, then the step's name on the hill under it
+      c.strokeStyle = '#6a5c5c'; c.lineWidth = .8 * u; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - 13 * u); c.stroke();
+      c.fillStyle = ['#e8628a', '#f5a623', '#8f6ad8'][k % 3]; c.beginPath(); c.moveTo(fx, fy - 13 * u); c.lineTo(fx + 7 * u, fy - 10.5 * u); c.lineTo(fx, fy - 8 * u); c.closePath(); c.fill();
+      c.fillStyle = `rgba(255,255,255,${m.done ? 1 : .8})`; c.shadowColor = 'rgba(60,80,60,.45)'; c.shadowBlur = 3; c.font = `500 ${11}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.fillText(m.w, fx, fy + 13 * u); c.shadowColor = 'transparent'; });
+    const bx = xs(GUIDE[3].prog), by = y(bx), wr = 2.6 * u, cr = t * 3; // the cyclist, pedalling
+    c.strokeStyle = '#4a3c3c'; c.fillStyle = '#4a3c3c'; c.lineWidth = .7 * u; c.lineCap = 'round';
+    [-4, 4].forEach((dx) => { c.beginPath(); c.arc(bx + dx * u, by - wr, wr, 0, 7); c.stroke(); });
+    const sx = bx - 1.5 * u, sy = by - wr - 5 * u, px = bx, py = by - wr, hx = bx + 3 * u, hy = by - wr - 5.6 * u;
+    c.beginPath(); c.moveTo(bx - 4 * u, py); c.lineTo(px, py); c.lineTo(sx, sy); c.lineTo(bx - 4 * u, py); c.moveTo(px, py); c.lineTo(hx, hy - .5 * u); c.lineTo(sx, sy); c.moveTo(hx, hy - .5 * u); c.lineTo(bx + 4 * u, py); c.stroke();
+    const kx = px + 1.8 * u * Math.cos(cr), ky = py + 1.8 * u * Math.sin(cr), shx = sx + .6 * u, shy = sy - 5 * u; // rider: leg to the pedal, body leaning to the bars, head
+    c.lineWidth = 1.2 * u; c.beginPath(); c.moveTo(sx, sy - .5 * u); c.lineTo(lerp(sx, kx, .5) + 1.4 * u, lerp(sy, ky, .5) - 1 * u); c.lineTo(kx, ky); c.stroke();
+    c.beginPath(); c.moveTo(sx, sy - .5 * u); c.lineTo(shx, shy); c.lineTo(hx, hy); c.stroke();
+    c.beginPath(); c.arc(shx + .5 * u, shy - 1.8 * u, 1.4 * u, 0, 7); c.fill();
+    c.restore(); c.lineCap = 'butt'; c.textAlign = 'start';
   }
   // Budding fireworks (chosen 2026-12-05 from the "Hush · Lighter session guides" canvas, after Pop and its Fireworks; over Split and Windmill):
-  // one bubble for each second of the breath out hangs over the far fields. As you breathe in each starts as a twinkle and swells, one after
+  // one bubble for each second of the breath out hangs in the sky (since 2026-12-05; it was over the far fields), about 60% of the way down to the horizon (hz). As you breathe in each starts as a twinkle and swells, one after
   // another from the left but overlapping, so they grow together through the whole breath in. As you breathe out they go off one a second,
   // in a jumbled order, each as a small firework of colour with sparkles falling. So the breath out can be counted by the bubbles.
   const FW_ORDER = [[0], [1, 0], [2, 0, 1], [1, 3, 0, 2], [2, 4, 0, 3, 1], [3, 0, 5, 2, 4, 1], [3, 6, 1, 4, 0, 5, 2], [4, 1, 7, 3, 6, 0, 5, 2]];
   const FW_COLS = ['232,98,138', '245,166,35', '143,106,216', '63,167,214'];
   const FW = { tmp: null, tg: null, bubs: Array.from({ length: 8 }, (_, j) => ({ spin: (j % 2 ? .18 : -.22), hue: j * .9, ph: j * 1.3 })) };
-  function budding(c, w, h, t, B, kF) {
+  function budding(c, w, h, t, B, kF, hz) {
     if (!SESS.on && kF <= 0) return;
     if (!FW.tmp) { FW.tmp = document.createElement('canvas'); FW.tmp.width = FW.tmp.height = Math.ceil(140 * DPR); FW.tg = FW.tmp.getContext('2d'); }
     const P = SESS.cur || { exhale: 6000, out: '' }, n = Math.max(1, Math.min(8, Math.round(P.exhale / 1000))), order = FW_ORDER[n - 1];
     const u = Math.min(1.4, Math.max(.9, h / 844)), R = 18 * u, span = Math.min(w - 80, 440 * u), x0 = w / 2 - span / 2, gap = n > 1 ? span / (n - 1) : 0;
     const out = B.ph === 2 || B.ph === 3, hum = P.out === 'hum' && B.ph === 2;
     for (let j = 0; j < n; j++) {
-      const x = n > 1 ? x0 + gap * j : w / 2, y = h * .6 + 28 * u * Math.sin(j * 1.9 + (SESS.bAll || 0)) + 4 * u * Math.sin(t * 2 + j);
+      const x = n > 1 ? x0 + gap * j : w / 2, y = hz * .62 + 28 * u * Math.sin(j * 1.9 + (SESS.bAll || 0)) + 4 * u * Math.sin(t * 2 + j);
       let r = R, pop = -1;
       if (!out) { // budding: each starts after the one before but takes about half the breath in to swell
         const W = n > 1 ? .55 : 1, s0 = n > 1 ? (j / (n - 1)) * (1 - W) : 0, qb = clamp((B.k - s0) / W), g = Spa.ease(qb);
