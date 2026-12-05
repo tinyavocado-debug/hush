@@ -2796,7 +2796,7 @@ const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'clou
 const LIGHT_STEPS = ['thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'thread'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Thread (chosen 2026-12-05); freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
 const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (like Calm's boat): Stars (chosen 2026-12-05); sheep, lights or off
-const EASE_STEPS = ['walk', 'town', 'off'].includes(new URLSearchParams(location.search).get('easesteps')) ? new URLSearchParams(location.search).get('easesteps') : 'walk'; // At ease's Sway: how the steps show (2026-12-05 trial, like Calm's boat): walk (Walk home), town (Lights out) or off
+const EASE_STEPS = ['walk', 'town', 'off'].includes(new URLSearchParams(location.search).get('easesteps')) ? new URLSearchParams(location.search).get('easesteps') : 'walk'; // At ease's Sway: how the steps show (like Calm's boat): Walk home (chosen 2026-12-05); town (Lights out) or off
 const READY_STEPS = ['caravan', 'dial', 'off'].includes(new URLSearchParams(location.search).get('readysteps')) ? new URLSearchParams(location.search).get('readysteps') : 'caravan'; // Ready's Sunrise: how the steps show (2026-12-05 trial, like Calm's boat): caravan, dial or off
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0, sun: null }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
@@ -3576,7 +3576,7 @@ const Pull = (() => {
     }
     c.restore();
   }
-  // At ease's steps in the scene (2026-12-05 trial, ?easesteps=, like Calm's boat), on the far ridge by the town.
+  // At ease's steps in the scene (like Calm's boat), on the far ridge by the town: Walk home, chosen 2026-12-05; Lights out stays at ?easesteps=town.
   // Walk home (walk): a walker with a lantern walks along the ridge, past a signpost with each step's name, to a cabin with a lit window.
   // The signposts stand evenly across the screen (like Lighter's windmills), so the walker goes at a different speed in each step;
   // it reaches each signpost as its step is due and waits there until the step starts (stepT), so it never jumps.
