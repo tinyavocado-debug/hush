@@ -260,6 +260,7 @@
   .sess.tide .s-ctl { margin-top: auto; }
   .sess.sunrise .s-time { display: none; }
   .sess.sunrise.rs-caravan .s-dots { display: none; }
+  .sess.budding.ls-on .s-dots { display: none; }
   /* How the step and its lines are shown, Now chosen 2026-12-05; Eyebrow, Title and Glass were tried and stay at ?steps= */
   .sess.st-eyebrow .s-step, .sess.st-glass .s-step { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
   .sess.st-eyebrow .s-name, .sess.st-glass .s-name { font-weight: 500; }
@@ -1623,7 +1624,7 @@ const TULIP_STYLES = {
     const mill = (c, t, v) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v); // the sails turn faster on each breath in
       windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); };
     return {
-      land, mill, u,
+      land, mill, u, top,
       spawn: () => H * .74 + r() * 30 * u,
       draw(c, t, v) { c.drawImage(land, 0, 0, W, H); mill(c, t, v); },
     };
@@ -2427,7 +2428,7 @@ function startSession() {
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
     wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '', pre: false });
   SESS.cur = breathPattern();
-  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('rs-caravan', PULL && i === 1 && READY_STEPS === 'caravan'); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sPause.textContent = 'Pause';
+  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('rs-caravan', PULL && i === 1 && READY_STEPS === 'caravan'); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('ls-on', PULL && i === 3 && LIGHT_STEPS !== 'off'); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
@@ -2790,6 +2791,7 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
+const LIGHT_STEPS = ['balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'balloon'; // Lighter's Budding fireworks: how the steps show (2026-12-05 trial, like Calm's boat): balloon, bike or off
 const READY_STEPS = ['caravan', 'dial', 'off'].includes(new URLSearchParams(location.search).get('readysteps')) ? new URLSearchParams(location.search).get('readysteps') : 'caravan'; // Ready's Sunrise: how the steps show (2026-12-05 trial, like Calm's boat): caravan, dial or off
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0, sun: null }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
@@ -3482,12 +3484,54 @@ const Pull = (() => {
       c.fillStyle = hg; c.fillRect(sx - gl, sy - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,228,170,${ks})`; c.beginPath(); c.arc(sx, sy, 14 * u, 0, 7); c.fill(); }
     c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
     c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
+    const kF = ease3(guideStep(3));
+    if (kF > 0 && LIGHT_STEPS === 'bike') bikeRide(c, t, kF, Wf, u, TH.R.top);
     const kl = smooth(.06, .75, p); // the low cloud lifts and clears
     if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
       cg.addColorStop(0, `rgba(66,60,92,${a})`); cg.addColorStop(.5, `rgba(66,60,92,${a * .55})`); cg.addColorStop(1, 'rgba(66,60,92,0)'); c.fillStyle = cg; c.fillRect(bl.x - bl.r, y - bl.r, bl.r * 2, bl.r * 2); });
-    const kF = ease3(guideStep(3)), kr = smooth(.55, 1, p) * (1 - .8 * kF); if (kr > 0) TH.bub.draw(c, t, dt, b, kr); // in a session the drifting bubbles thin out
+    const kr = smooth(.55, 1, p) * (1 - .8 * kF); if (kr > 0) TH.bub.draw(c, t, dt, b, kr); // in a session the drifting bubbles thin out
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (kF > 0) budding(c, w, h, t, B, kF);
+    if (kF > 0 && LIGHT_STEPS === 'balloon') balloonRise(c, w, h, t, B, kF, oy + Hf * .53 * S);
+  }
+  // Lighter's steps in the scene (2026-12-05 trial, like Calm's boat). Where each step after the first is due, as a share of the session.
+  function stepMarks() { let acc = 0; const out = []; (SESS.share || []).forEach((x, n) => { if (n > 0) out.push({ f: acc, n, w: ST[SESS.j.steps[n]].w, done: SESS.step >= n }); acc += x; }); return out; }
+  // Balloon: a striped hot-air balloon rises from over the far hills into the sky over the session, past a small cloud with each step's name.
+  const BAL_COLS = ['#eaa6a2', '#f2dc94', '#cdb7e2', '#f6efe2', '#efbb98', '#e9b9cc'];
+  function balloonRise(c, w, h, t, B, kF, hz) {
+    const u = Math.min(1.4, Math.max(.9, h / 844)), wide = w > h, X0 = wide ? w * .2 : w * .3, X1 = wide ? w * .24 : w * .36, Y0 = hz - 52 * u, Y1 = wide ? Math.max(h * .14, 90) : Math.max(h * .2, 175 * u);
+    const at = (f) => ({ x: lerp(X0, X1, f) + 16 * u * Math.sin(f * Math.PI * 2), y: lerp(Y0, Y1, f) });
+    c.save(); c.globalAlpha = kF;
+    stepMarks().forEach((m, k) => { const q = at(m.f), cx = q.x + (k % 2 ? -46 : 46) * u, cy = q.y + 32 * u; // level with the basket when the step is due // a small cloud carrying the step's name
+      c.fillStyle = `rgba(255,255,255,${m.done ? .92 : .7})`; [[-14, 3, 9], [-4, -3, 12], [8, 0, 10], [17, 4, 7], [0, 6, 9]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(cx + dx * u, cy + dy * u, r * u, 0, 7); c.fill(); });
+      c.fillStyle = `rgba(92,110,128,${m.done ? 1 : .75})`; c.font = `400 ${11.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.w, cx + 2 * u, cy + 3 * u); });
+    const q = at(GUIDE[3].prog), bx = q.x, by = q.y - 4 * u * B.k + 1.5 * u * Math.sin(t * .8), r = 17 * u; // the balloon, lifting a little on each breath in
+    const env = new Path2D(); env.moveTo(bx - .36 * r, by + 1.32 * r); env.bezierCurveTo(bx - 1.05 * r, by + .55 * r, bx - 1.08 * r, by - .2 * r, bx - r, by - .3 * r);
+    env.arc(bx, by - .3 * r, r, Math.PI, 0); env.bezierCurveTo(bx + 1.08 * r, by - .2 * r, bx + 1.05 * r, by + .55 * r, bx + .36 * r, by + 1.32 * r); env.closePath();
+    c.save(); c.clip(env); for (let k = 0; k < 6; k++) { c.fillStyle = BAL_COLS[k]; c.fillRect(bx - r * 1.1 + k * r * 2.2 / 6, by - r * 1.4, r * 2.2 / 6 + 1, r * 3); }
+    const sh = c.createRadialGradient(bx - .35 * r, by - .6 * r, r * .1, bx, by, r * 1.4); sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(90,70,90,.25)'); c.fillStyle = sh; c.fillRect(bx - r * 1.2, by - r * 1.4, r * 2.4, r * 3); c.restore();
+    c.strokeStyle = 'rgba(110,90,80,.8)'; c.lineWidth = .8 * u; c.beginPath(); c.moveTo(bx - .36 * r, by + 1.32 * r); c.lineTo(bx - .22 * r, by + 1.78 * r); c.moveTo(bx + .36 * r, by + 1.32 * r); c.lineTo(bx + .22 * r, by + 1.78 * r); c.stroke();
+    c.fillStyle = '#8a6a52'; c.fillRect(bx - .24 * r, by + 1.78 * r, .48 * r, .34 * r);
+    c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
+  }
+  // Bike: a cyclist rides along the poplar ridge to the windmill over the session, past a little flag with each step's name.
+  function bikeRide(c, t, kF, W, u, top) {
+    const L = W * .06, R = W * .68, xs = (f) => lerp(L, R, f), y = (x) => top(1, x) + .6 * u;
+    c.save(); c.globalAlpha = kF;
+    stepMarks().forEach((m, k) => { const fx = xs(m.f), fy = y(fx); // a flag, then the step's name on the hill under it
+      c.strokeStyle = '#6a5c5c'; c.lineWidth = .8 * u; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - 13 * u); c.stroke();
+      c.fillStyle = ['#e8628a', '#f5a623', '#8f6ad8'][k % 3]; c.beginPath(); c.moveTo(fx, fy - 13 * u); c.lineTo(fx + 7 * u, fy - 10.5 * u); c.lineTo(fx, fy - 8 * u); c.closePath(); c.fill();
+      c.fillStyle = `rgba(255,255,255,${m.done ? 1 : .8})`; c.shadowColor = 'rgba(60,80,60,.45)'; c.shadowBlur = 3; c.font = `500 ${11}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.fillText(m.w, fx, fy + 13 * u); c.shadowColor = 'transparent'; });
+    const bx = xs(GUIDE[3].prog), by = y(bx), wr = 2.6 * u, cr = t * 3; // the cyclist, pedalling
+    c.strokeStyle = '#4a3c3c'; c.fillStyle = '#4a3c3c'; c.lineWidth = .7 * u; c.lineCap = 'round';
+    [-4, 4].forEach((dx) => { c.beginPath(); c.arc(bx + dx * u, by - wr, wr, 0, 7); c.stroke(); });
+    const sx = bx - 1.5 * u, sy = by - wr - 5 * u, px = bx, py = by - wr, hx = bx + 3 * u, hy = by - wr - 5.6 * u;
+    c.beginPath(); c.moveTo(bx - 4 * u, py); c.lineTo(px, py); c.lineTo(sx, sy); c.lineTo(bx - 4 * u, py); c.moveTo(px, py); c.lineTo(hx, hy - .5 * u); c.lineTo(sx, sy); c.moveTo(hx, hy - .5 * u); c.lineTo(bx + 4 * u, py); c.stroke();
+    const kx = px + 1.8 * u * Math.cos(cr), ky = py + 1.8 * u * Math.sin(cr), shx = sx + .6 * u, shy = sy - 5 * u; // rider: leg to the pedal, body leaning to the bars, head
+    c.lineWidth = 1.2 * u; c.beginPath(); c.moveTo(sx, sy - .5 * u); c.lineTo(lerp(sx, kx, .5) + 1.4 * u, lerp(sy, ky, .5) - 1 * u); c.lineTo(kx, ky); c.stroke();
+    c.beginPath(); c.moveTo(sx, sy - .5 * u); c.lineTo(shx, shy); c.lineTo(hx, hy); c.stroke();
+    c.beginPath(); c.arc(shx + .5 * u, shy - 1.8 * u, 1.4 * u, 0, 7); c.fill();
+    c.restore(); c.lineCap = 'butt'; c.textAlign = 'start';
   }
   // Budding fireworks (chosen 2026-12-05 from the "Hush · Lighter session guides" canvas, after Pop and its Fireworks; over Split and Windmill):
   // one bubble for each second of the breath out hangs over the far fields. As you breathe in each starts as a twinkle and swells, one after
