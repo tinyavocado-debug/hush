@@ -426,7 +426,7 @@ const J = [
       free: ['Breathe your own way. Notice how you feel now.'],
     },
     hereHow: { // Sway's lines (here only; the rooms keep the lines above)
-      sigh: ['In through your nose as the glow round the sun grows, then a small sip more to make it shine. A long breath out through your mouth as it settles.'],
+      sigh: ['In through your nose as the tall pine on the left leans to the ring, then a small sip more to touch the star. A long breath out through your mouth, and let your shoulders drop.'],
       steady: ['In through your nose as the gust bends the pines, out as they settle back. If a count feels long, take a shorter one.',
         'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
       recovery: ['A longer breath out, as the pines take their time to straighten. If it runs out early, rest until the next breath in.'],
@@ -2930,8 +2930,6 @@ const Pull = (() => {
     const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86);
     if (cd.sun && ks > 0) {
       let sunX = cx + 390 - 262.5 * es, sunY = cd.sun[1] - 34 * ks, sunR = 13, glow = i === 0 ? 92 + 26 * b : 80 + 8 * b; const sa = ks;
-      const kPk = i === 2 ? ease3(guideStep(2)) : 0, sb = kPk > 0 ? sunBreath(B, SESS.on && SESS.cur?.split ? SESS.cur.split : 0) : null, gPk = sb ? sb.g * kPk : 0; // At ease: the sun's glow breathes
-      if (gPk > 0) { c.fillStyle = `rgba(255,217,160,${(.12 * gPk).toFixed(3)})`; c.fillRect(x0 - 50, -2000, x1 - x0 + 100, 4000); } // the sun shines out on the sip more and the sky warms
       if (i === 5 && (FOCUS_GUIDE === 'trace' || FOCUS_GUIDE === 'mist')) { // Trace and Mist (Ingrid 2026-12-05): in a session the sun climbs to the middle of the sky and grows (Trace then draws a circle round it)
         // It rises along a gentle arc (up first, then across, as the sun climbs the sky), over about five seconds, growing as it goes.
         const kG5 = guideStep(5), live = SESS.on && SESS.i === 5, m = live ? clamp(elapsedNow() / 5000) : ease3(kG5), kT = live ? .5 - .5 * Math.cos(Math.PI * m) : m;
@@ -2948,12 +2946,8 @@ const Pull = (() => {
       }
       const hg = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, glow); hg.addColorStop(0, `rgba(255,228,176,${.55 * sa})`); hg.addColorStop(1, 'rgba(255,228,176,0)');
       c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
-      if (sb) { // a whiter bloom round the sun that grows on the breath in, so it shows against the gold evening sky; the sip more makes it shine out
-        const R = 30 + 110 * sb.b + 80 * sb.g, a = kPk * (.12 + .38 * sb.b + .35 * sb.g), bg = c.createRadialGradient(sunX, sunY, sunR * .8, sunX, sunY, R);
-        bg.addColorStop(0, `rgba(255,250,236,${Math.min(1, a)})`); bg.addColorStop(.35, `rgba(255,242,214,${Math.min(1, a * .45)})`); bg.addColorStop(1, 'rgba(255,236,200,0)');
-        c.fillStyle = bg; c.fillRect(sunX - R, sunY - R, R * 2, R * 2);
-      }
-      c.fillStyle = `rgba(255,241,212,${sa})`; c.beginPath(); c.arc(sunX, sunY, sunR + 1.5 * gPk, 0, 7); c.fill();
+      c.fillStyle = `rgba(255,241,212,${sa})`; c.beginPath(); c.arc(sunX, sunY, sunR, 0, 7); c.fill();
+      if (i === 2) skyStars(c, sunX, sunY, t, cy - h / 2 / s, x0, x1);
     }
     if (i === 4) { // Sleepy: stars fill the widening sky and the northern lights come up (the moon was taken out 2026-12-05)
       W.stars.forEach((st) => { c.fillStyle = `rgba(255,244,220,${(.35 + .35 * Math.sin(t * 1.2 + st.ph)) * (.55 + .45 * kc)})`; c.fillRect(st.x, st.y, st.r, st.r); });
@@ -3089,7 +3083,9 @@ const Pull = (() => {
     // Sway (chosen 2026-12-05 from the "Hush · At ease session guides" canvas over Hammock, Lights out, Moon, Glow tree, Rings, Owl and Forest wave):
     // in a session here a gust blows through as you breathe in and the pines bend over, their tops most; they straighten on the breath out.
     // Streaks of wind cross the valley with the gust, dotted lines on the tallest pines show how far they lean, and the evening comes on.
-    const kW = i === 2 ? ease3(guideStep(2)) : 0, sway = (n, amt) => lerp(lean * amt, (.2 * B.k + .006 * Math.sin(t * 2.3 + n) * B.k) * amt, kW);
+    const kW = i === 2 ? ease3(guideStep(2)) : 0, sighW = kW > 0 && SESS.on && SESS.cur?.split ? SESS.cur.split : 0;
+    const bW = sighW && B.ph === 0 ? (B.f < sighW ? STAR_M * Spa.ease(B.f / sighW) : STAR_M + (1 - STAR_M) * Spa.ease((B.f - sighW) / (1 - sighW))) : B.k; // the sighs in two pushes: the first fill, then the sip more
+    const sway = (n, amt) => lerp(lean * amt, (.2 * bW + (sighW ? 0 : .006 * Math.sin(t * 2.3 + n) * bW)) * amt, kW); // no flutter in the sighs, so the top lands on the ring and the star
     if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr, n) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, i === 2 ? sway(n, .8) : lean * .6, kW > 0)); }
     const gustA = B.ph === 0 ? .5 * B.k : B.ph === 1 ? .5 * B.k : B.ph === 2 ? .5 * (1 - smooth(0, .15, B.f)) : 0; // only on the breath in; gone early in the breath out
     if (kW > 0 && gustA > 0) { // the gust: streaks of wind drifting right, on the breath in
@@ -3106,6 +3102,7 @@ const Pull = (() => {
     }
     if (W.near) {
       c.fillStyle = col(6); W.near.forEach((tr, n) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? sway(n + 5, 1) : lean * .4, kW > 0));
+      if (kW > 0) eveningStar(c, W.near[0], H[3], B, sighW, t, kW, s);
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
     if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
@@ -3222,14 +3219,34 @@ const Pull = (() => {
     return G.k;
   }
   function tideStep() { tideK = guideStep(0); }
-  // Sigh in Sway: the sun's glow (2026-12-05; Peek's clouds and the canvas trials before them were dropped). In an At ease session the glow
-  // round the sun swells on each breath in and settles on the breath out. In the sighs it swells in two pushes, most of the way by the first
-  // fill, and the sip more makes the sun shine out: the glow grows brighter and wider and the sky warms, fading over the first half of the breath out.
-  function sunBreath(B, sigh) {
-    if (!sigh) return { b: B.k, g: 0 };
-    const b = B.ph === 0 ? (B.f < sigh ? .75 * Spa.ease(B.f / sigh) : .75 + .25 * Spa.ease((B.f - sigh) / (1 - sigh))) : B.k;
-    const g = B.ph === 0 ? (B.f >= sigh ? Spa.ease((B.f - sigh) / (1 - sigh)) : 0) : B.ph === 2 ? 1 - Spa.ease(Math.min(1, B.f * 2)) : 0;
-    return { b, g };
+  // Sigh in Sway: Evening star (chosen 2026-12-05 from the "Hush · At ease session guides" canvas; Peek's clouds and the sun's glow were tried
+  // in the page after it and dropped). An evening star sits where the tall pine on the left puts its top at full lean. In the sighs a dotted
+  // ring round it marks where the top lands at the first fill; the sip more takes the top on to the star and it glints, fading over the first
+  // half of the breath out. Through the rest of the session the star stays, small, and the ring is gone. A few fainter stars come out over the
+  // sky with it (skyStars), twinkling, a little brighter as the evening comes on.
+  const STAR_M = .8; let starRingA = 0, starT = 0;
+  function eveningStar(c, tr, hill, B, sigh, t, kW, s) {
+    const sx = tr.x + .2 * tr.h, sy = hill(tr.x) + 6 - tr.h, r = .2 * (1 - STAR_M) * tr.h;
+    starRingA += ((sigh ? 1 : 0) - starRingA) * Math.min(1, Math.max(0, t - starT) / 1.5); starT = t; // the ring fades in and out with the sigh step
+    const inSip = sigh && B.ph === 0 && B.f >= sigh, inFirst = sigh && B.ph === 0 && !inSip;
+    const g = inSip ? Spa.ease((B.f - sigh) / (1 - sigh)) : sigh && B.ph === 2 ? 1 - Spa.ease(Math.min(1, B.f * 2)) : 0;
+    const glow = c.createRadialGradient(sx, sy, 0, sx, sy, 5 + 22 * g); glow.addColorStop(0, `rgba(255,250,240,${(.9 * (.25 + .75 * g) * kW).toFixed(3)})`); glow.addColorStop(1, 'rgba(255,243,220,0)');
+    c.fillStyle = glow; c.beginPath(); c.arc(sx, sy, 5 + 22 * g, 0, Math.PI * 2); c.fill();
+    if (starRingA > .01) {
+      const ringOp = inFirst ? .35 + .45 * Spa.ease(B.f / sigh) : inSip ? .2 + .6 * (1 - g) : .3;
+      c.save(); c.setLineDash([2 / s, 3.2 / s]); c.lineWidth = 1 / s; c.strokeStyle = `rgba(255,248,230,${(ringOp * starRingA * kW).toFixed(3)})`;
+      c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    const L = 3.2 + 13 * g, w = 1.1 + .6 * g; // a four-pointed star, its rays growing as it glints
+    c.fillStyle = `rgba(255,250,240,${((.55 + .45 * g) * kW).toFixed(3)})`; c.beginPath();
+    [[0, -L], [w, -w], [L, 0], [w, w], [0, L], [-w, w], [-L, 0], [-w, -w]].forEach(([x, y], n) => (n ? c.lineTo(sx + x, sy + y) : c.moveTo(sx + x, sy + y))); c.closePath(); c.fill();
+  }
+  const SKY_STARS = (() => { const r = seed(61); return Array.from({ length: 16 }, () => ({ u: r(), v: r(), rr: .9 + r() * 1.1, ph: r() * 7 })); })();
+  function skyStars(c, sunX, sunY, t, top, x0, x1) { // faint stars over the sky in an At ease session, kept clear of the sun
+    const k = ease3(guideStep(2)); if (k <= 0) return;
+    const ev = .6 + .4 * GUIDE[2].prog, lo = 400;
+    SKY_STARS.forEach((st) => { const x = x0 + st.u * (x1 - x0), y = top + 24 + st.v * (lo - top - 24); if (Math.hypot(x - sunX, y - sunY) < 60) return;
+      c.fillStyle = `rgba(255,250,238,${((.35 + .45 * Math.sin(t * 1.3 + st.ph) ** 2) * k * ev).toFixed(3)})`; c.beginPath(); c.arc(x, y, st.rr, 0, Math.PI * 2); c.fill(); });
   }
   // Sigh in the Tide: Strand line (chosen 2026-12-05 from the "Hush · Calm sigh cue" canvas over Second wave and Sandpiper; shells and a
   // dotted line were tried in the page first). During the sighs the beach is damp sand up to a faint broken strand line and paler dry sand
