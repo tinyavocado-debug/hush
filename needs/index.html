@@ -2999,10 +2999,6 @@ const Pull = (() => {
           // the lower edge up into the curtain, while the other two curtains fade in below. M runs 0 to 1 over that first breath in.
           if (SLEEP_FX.sid !== SESS.start) { SLEEP_FX.sid = SESS.start; SLEEP_FX.morph = 0; }
           const pre = !liveBreath || liveBreath.cycle === -1;
-          // No northern lights on the breath out (Ingrid 2026-12-05): they go out over the first 0.8s of it, and come back over the first 0.6s
-          // of the next breath in. Before the first breath and through the first breath in (the ribbons turning into the dance) they stay.
-          const tIn = B.f * (SESS.cur?.inhale || 4000) / 1000, tOut = B.f * (SESS.cur?.exhale || 6000) / 1000;
-          const vis = !live || pre || (SESS.bAll === 0 && B.ph === 0) ? 1 : B.ph === 0 ? Spa.ease(clamp(tIn / .6)) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - Spa.ease(clamp(tOut / .8)) : 0;
           if (SESS.on && SESS.i === 4 && !pre) SLEEP_FX.morph = SESS.bAll === 0 && B.ph === 0 ? Math.max(SLEEP_FX.morph, B.f) : 1;
           const M = Spa.ease(SLEEP_FX.morph), mix3 = (c1, c2) => { const x = c1.split(',').map(Number), y = c2.split(',').map(Number); return x.map((v, n) => Math.round(v + (y[n] - v) * M)).join(','); };
           const RIB = [['120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0], ['176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2]];
@@ -3010,14 +3006,14 @@ const Pull = (() => {
             const d = SLEEP_FX.prevDir[q] + (SLEEP_FX.dir[q] - SLEEP_FX.prevDir[q]) * mixK; SLEEP_FX.p[q] += (dt || .016) * sp * d; return { y0, ph, T: SLEEP_FX.p[q] }; });
           const curtain = (q, light) => { // light: the ribbon's own pass, added on as the card does ('lighter'), fading out as M grows
             const C = CUR[q], R = RIB[q], w = R ? (light ? (1 - M) ** 2 : M) : M, col = R ? mix3(R[0], COLS[q]) : COLS[q];
-            if (w * kS * vis <= .003) return;
+            if (w * kS <= .003) return;
             for (let ax = x0; ax <= x1; ax += 3 / s) {
               const top = C.y0 + amp * Math.sin(ax / 70 + C.T * .5 + C.ph) + amp * .35 * Math.sin(ax / 27 + C.T * 1.1 + C.ph), aD = (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + C.T * .9 + C.ph));
               let yT = top, yB = top + tall, p1 = .25, a1 = aD, aE = 0;
               if (R && M < 1) { const xs = ax * s, base = R[1](ax) - (Math.sin(xs * .011 + t * R[4] + R[5]) * R[2] + Math.sin(xs * .027 - t * R[4] * 1.6) * R[2] * .45) / s;
                 const hh = (R[3][0] + (R[3][1] - R[3][0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + R[5]))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + R[5]))) * (.55 + .45 * b) * ka;
                 yT = base - hh + (top - base + hh) * M; yB = base + 4 / s + (top + tall - base - 4 / s) * M; p1 = .75 - .5 * M; a1 = .17 * glow + (aD - .17 * glow) * M; aE = .32 * glow * (1 - M) ** 3; } // the crisp lower edge melts away early in the lift, so it never reads as a hill rising
-              const k2 = w * kS * .52 * vis, g = c.createLinearGradient(0, yT, 0, yB); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(p1, `rgba(${col},${Math.min(.8, a1) * k2})`); g.addColorStop(1, `rgba(${col},${aE * k2})`);
+              const k2 = w * kS * .52, g = c.createLinearGradient(0, yT, 0, yB); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(p1, `rgba(${col},${Math.min(.8, a1) * k2})`); g.addColorStop(1, `rgba(${col},${aE * k2})`);
               c.fillStyle = g; c.fillRect(ax - 1.5 / s, yT, 6 / s, yB - yT); } };
           [0, 1, 2, 3].forEach((q) => curtain(q, false));
           if (M < 1) { c.globalCompositeOperation = 'lighter'; curtain(0, true); c.globalCompositeOperation = 'source-over';
