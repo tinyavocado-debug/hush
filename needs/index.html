@@ -501,7 +501,7 @@ const J = [
       sigh: ['In through your nose as the bubbles swell, then a little more. Let it all out through your mouth, a big heavy sigh, and set them off one by one.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
       body: ['A slow, full breath in through your nose as the bubbles swell. Let it all go in one breath out.'],
-      hum: ['Lips closed. Hum as they go off, one each second, and feel it buzz.'],
+      hum: [new URLSearchParams(location.search).get('lighthum') === 'gather' ? 'Lips closed. Hum as they float together, one each second, and feel it buzz.' : 'Lips closed. Hum as they go off, one each second, and feel it buzz.'],
       rise: ['Sit up tall as three bubbles swell, and stay tall as you set them off.', 'A little quicker now, with normal-sized breaths.'],
     },
     after: 'If you can, stand up and get some daylight, even for a minute.',
@@ -2593,6 +2593,7 @@ const inLead = (n) => !!SESS.j.lead && n < SESS.j.lead.breaths;
 function breathPattern() { // the pattern of the breath about to start
   const L = SESS.j.lead;
   if (inLead(SESS.bAll)) { const u = L.breaths > 1 ? SESS.bAll / (L.breaths - 1) : 1; return toPat('lead', L.from.map((x, q) => x + (L.to[q] - x) * u)); }
+  if (HUM_TEST && SESS.i === 3) return patternOf('hum', SESS.bN);
   return patternOf(SESS.j.steps[SESS.step], SESS.bN);
 }
 function stepAt(el) { // which step the clock says it is
@@ -2972,6 +2973,8 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
+const LIGHT_HUM = ['fireworks', 'ripple', 'fizz', 'gather'].includes(new URLSearchParams(location.search).get('lighthum')) ? new URLSearchParams(location.search).get('lighthum') : 'fireworks'; // Lighter's bubbles on Hum's breath out (2026-12-05 trial): fireworks (as before), ripple, fizz or gather
+const HUM_TEST = new URLSearchParams(location.search).has('humtest'); // preview: every breath of a Lighter session is Hum's
 const LIGHT_STEPS = ['barge', 'thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'barge'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Barge (chosen 2026-12-05, after Thread); thread, freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
 const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (like Calm's boat): Stars (chosen 2026-12-05); sheep, lights or off
@@ -3963,32 +3966,68 @@ const Pull = (() => {
   // in a jumbled order, each as a small firework of colour with sparkles falling. So the breath out can be counted by the bubbles.
   const FW_ORDER = [[0], [1, 0], [2, 0, 1], [1, 3, 0, 2], [2, 4, 0, 3, 1], [3, 0, 5, 2, 4, 1], [3, 6, 1, 4, 0, 5, 2], [4, 1, 7, 3, 6, 0, 5, 2]];
   const FW_COLS = ['232,98,138', '245,166,35', '143,106,216', '63,167,214'];
-  const FW = { tmp: null, tg: null, bubs: Array.from({ length: 8 }, (_, j) => ({ spin: (j % 2 ? .18 : -.22), hue: j * .9, ph: j * 1.3 })) };
+  const FW = { tmp: null, tg: null, bubs: Array.from({ length: 8 }, (_, j) => ({ spin: (j % 2 ? .18 : -.22), hue: j * .9, ph: j * 1.3 })), fired: Array(8).fill(false), fx: [], got: 0, big: { spin: .12, hue: 2.1, ph: .4 } };
   function budding(c, w, h, t, B, kF, hz) {
     if (!SESS.on && kF <= 0) return;
     if (!FW.tmp) { FW.tmp = document.createElement('canvas'); FW.tmp.width = FW.tmp.height = Math.ceil(140 * DPR); FW.tg = FW.tmp.getContext('2d'); }
     const P = SESS.cur || { exhale: 6000, out: '' }, n = Math.max(1, Math.min(8, Math.round(P.exhale / 1000))), order = FW_ORDER[n - 1];
     const u = Math.min(1.4, Math.max(.9, h / 844)), R = 18 * u, span = Math.min(w - 80, 440 * u), x0 = w / 2 - span / 2, gap = n > 1 ? span / (n - 1) : 0;
     const out = B.ph === 2 || B.ph === 3, hum = P.out === 'hum' && B.ph === 2;
+    const HV = hum && LIGHT_HUM !== 'fireworks' ? LIGHT_HUM : '', cxm = w / 2, cym = hz * .62; // Hum's own way, if trialled
+    if (!out) { if (FW.got > 0) FW.fx.push({ k: 'burst', x: cxm, y: cym, t0: t, u, R: R * Math.sqrt(FW.got) * .8 }); FW.got = 0; FW.fired.fill(false); }
+    if (HV === 'gather' && FW.got > 0) { const rb = Math.max(R * .9, R * Math.sqrt(FW.got) * .8) * (1 + .03 * Math.sin(t * 40)); // the bubble they gather into, buzzing
+      soapFilm(c, FW.tg, FW.tmp, FW.big, cxm + .8 * u * Math.sin(t * 47), cym, rb, t, kF); }
     for (let j = 0; j < n; j++) {
       const x = n > 1 ? x0 + gap * j : w / 2, y = hz * .62 + 28 * u * Math.sin(j * 1.9 + (SESS.bAll || 0)) + 4 * u * Math.sin(t * 2 + j);
-      let r = R, pop = -1;
+      let r = R, pop = -1, gx = x + (hum && !HV ? 1.2 * Math.sin(t * 30 + j) : 0), gy = y;
       if (!out) { // budding: each starts after the one before but takes about half the breath in to swell
         const W = n > 1 ? .55 : 1, s0 = n > 1 ? (j / (n - 1)) * (1 - W) : 0, qb = clamp((B.k - s0) / W), g = Spa.ease(qb);
         r = R * g * (1 + .08 * Math.sin(Math.PI * g));
         if (qb > 0 && qb < .7) { const sz = (4 + 9 * (1 - qb / .7)) * u; c.fillStyle = `rgba(255,251,234,${.95 * kF})`; c.beginPath();
           c.moveTo(x, y - sz); c.lineTo(x + sz * .22, y - sz * .22); c.lineTo(x + sz, y); c.lineTo(x + sz * .22, y + sz * .22); c.lineTo(x, y + sz); c.lineTo(x - sz * .22, y + sz * .22); c.lineTo(x - sz, y); c.lineTo(x - sz * .22, y - sz * .22); c.closePath(); c.fill(); }
+      } else if (HV === 'ripple' || HV === 'fizz') { // Ripple, Fizz: they all buzz with the hum, more as each one's turn comes, then it goes as rings of sound or a fizz of tiny bubbles
+        const k = order.indexOf(j), popAt = (k + .75) / n, f = B.ph === 3 ? 1 : B.f, near = clamp(1 - (popAt - f) * n);
+        r = R * (1 + (.025 + .05 * near) * Math.sin(t * 40 + j * 2.3)); gx = x + (.6 + 1.6 * near) * u * Math.sin(t * 47 + j);
+        if (f >= popAt - .001) { r = 0; if (!FW.fired[j]) { FW.fired[j] = true;
+          FW.fx.push(HV === 'ripple' ? { k: 'ring', x, y, t0: t, j, u, R } : { k: 'fizz', x, y, t0: t, j, u, R, d: Array.from({ length: 22 }, () => ({ a: Math.random() * 7, s: Math.random(), r: 1.4 + Math.random() * 3, w: Math.random() * 7 })) }); } }
+      } else if (HV === 'gather') { // Gather: one a second they float in to the middle and join into one bubble, which goes off as you breathe in
+        const k = order.indexOf(j), f = B.ph === 3 ? 1 : B.f, g = Spa.ease(clamp((f - k / n) / (.75 / n)));
+        if (g >= 1) { r = 0; if (!FW.fired[j]) { FW.fired[j] = true; FW.got++; } }
+        else { gx = lerp(x, cxm, g); gy = lerp(y, cym, g); r = R * (1 - .3 * g) * (1 + .03 * Math.sin(t * 40 + j)); }
       } else { // one goes off each second of the breath out
         const popAt = (order.indexOf(j) + .75) / n, f = B.ph === 3 ? 1 : B.f, pt = (f - popAt) * P.exhale / 1000;
         if (f >= popAt - .001) { r = 0; if (pt < .45) pop = pt / .45; }
       }
-      if (r > .8) soapFilm(c, FW.tg, FW.tmp, FW.bubs[j], x + (hum ? 1.2 * Math.sin(t * 30 + j) : 0), y, r, t, kF);
+      if (r > .8) soapFilm(c, FW.tg, FW.tmp, FW.bubs[j], gx, gy, r, t, kF);
       if (pop >= 0) { const Rb = (22 + 6 * (j % 2)) * u, a = pop; c.strokeStyle = `rgba(${FW_COLS[j % 4]},${(1 - a) * kF})`; c.lineWidth = 2.2 * u; c.lineCap = 'round'; c.beginPath();
         for (let m = 0; m < 12; m++) { const an = m * Math.PI / 6 + j, r1 = Rb * (.4 + .9 * a), r2 = Rb * (.8 + 1.3 * a);
           c.moveTo(x + r1 * Math.cos(an), y + r1 * Math.sin(an) + 10 * u * a * a); c.lineTo(x + r2 * Math.cos(an), y + r2 * Math.sin(an) + 14 * u * a * a); }
         c.stroke(); c.fillStyle = `rgba(255,251,234,${(1 - a) * kF})`;
         for (let m = 0; m < 8; m++) { const an = m * Math.PI / 4 + j + .4, d = Rb * (1.2 + 1.6 * a); c.beginPath(); c.arc(x + d * Math.cos(an), y + 20 * u * a + d * Math.sin(an) + 12 * u * a * a, 1.5 * u, 0, 7); c.fill(); } }
     }
+    humFx(c, t, kF);
+  }
+  function humFx(c, t, kF) { // what Hum's bubbles leave behind (trial): rings of sound, a fizz of tiny bubbles, or the gathered bubble going off
+    FW.fx = FW.fx.filter((e) => t - e.t0 < (e.k === 'burst' ? 1.1 : 1.7) && t >= e.t0);
+    c.save(); c.lineCap = 'round';
+    FW.fx.forEach((e) => { const age = t - e.t0, u = e.u;
+      if (e.k === 'ring') { // a soft flash, then three rings spreading out like sound
+        if (age < .25) { const fa = 1 - age / .25, gr = c.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.R * 1.3); gr.addColorStop(0, `rgba(255,251,234,${.5 * fa * kF})`); gr.addColorStop(1, 'rgba(255,251,234,0)'); c.fillStyle = gr; c.beginPath(); c.arc(e.x, e.y, e.R * 1.3, 0, 7); c.fill(); }
+        for (let i = 0; i < 3; i++) { const a = clamp((age - i * .2) / 1.2); if (a <= 0 || a >= 1) continue;
+          c.strokeStyle = i === 0 ? `rgba(255,251,234,${.85 * (1 - a) * kF})` : `rgba(${FW_COLS[(e.j + i) % 4]},${.7 * (1 - a) * kF})`; c.lineWidth = (.5 + 1.6 * (1 - a)) * u;
+          c.beginPath(); c.arc(e.x, e.y, e.R * .8 + 48 * u * Spa.ease(a), 0, 7); c.stroke(); } }
+      else if (e.k === 'fizz') { // the bubble breaks into tiny ones that fizz upwards and fade
+        const a = age / 1.7; e.d.forEach((d) => { const px = e.x + Math.cos(d.a) * e.R * (.8 + .6 * a) + 5 * u * Math.sin(age * 5 + d.w), py = e.y + Math.sin(d.a) * e.R * .8 - (14 + 40 * d.s) * u * age, rr = d.r * u * (1 - .4 * a), al = (1 - a) * (1 - a) * kF;
+          c.fillStyle = `rgba(${FW_COLS[Math.floor(d.w) % 4]},${.3 * al})`; c.strokeStyle = `rgba(255,252,240,${.85 * al})`; c.lineWidth = .7;
+          c.beginPath(); c.arc(px, py, rr, 0, 7); c.fill(); c.stroke(); c.fillStyle = `rgba(255,255,255,${al})`; c.beginPath(); c.arc(px + rr * .35, py - rr * .35, rr * .3, 0, 7); c.fill(); }); }
+      else { // burst: the gathered bubble goes off as one big firework
+        const a = age / 1.1, Rb = e.R + 6 * u; c.lineWidth = 2.4 * u;
+        for (let m = 0; m < 20; m++) { const an = m * Math.PI / 10, r1 = Rb * (.4 + 1.1 * a), r2 = Rb * (.8 + 1.6 * a);
+          c.strokeStyle = `rgba(${FW_COLS[m % 4]},${(1 - a) * kF})`; c.beginPath(); c.moveTo(e.x + r1 * Math.cos(an), e.y + r1 * Math.sin(an) + 14 * u * a * a); c.lineTo(e.x + r2 * Math.cos(an), e.y + r2 * Math.sin(an) + 20 * u * a * a); c.stroke(); }
+        c.fillStyle = `rgba(255,251,234,${(1 - a) * kF})`;
+        for (let m = 0; m < 14; m++) { const an = m * Math.PI / 7 + .3, d = Rb * (1.3 + 1.8 * a); c.beginPath(); c.arc(e.x + d * Math.cos(an), e.y + 26 * u * a + d * Math.sin(an) + 16 * u * a * a, 1.7 * u, 0, 7); c.fill(); } }
+    });
+    c.restore();
   }
   function breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy) {
     const kc = smooth(.3, 1, p), b = B.k * settle + .5 * (1 - settle), W = LW;
