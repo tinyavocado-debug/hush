@@ -2989,9 +2989,12 @@ const Pull = (() => {
         bird(c, bx, by, 6.5, B.ph === 0 ? Math.sin(t * 7) : B.ph === 2 ? .3 : .55); } // wingbeats on the climb, wings held on the hold, a glide down
     }
     // the land, far to near
+    const fm = i === 5 && FOCUS_GUIDE === 'mist' && GUIDE[5].k > 0 ? mistState(B, h) : null; // Focused's Mist: each edge's light and mist go just after its hill
+    const mistAt = (n) => { if (!fm) return; screen(); const fy = (X) => h / 2 + (H[n + 1](cx + (X - w / 2) / s) - cy) * s;
+      if (fm.lit[1] > 0) litEdge(c, w, fm.u, fy, n, fm.lit[0], fm.lit[1] * fm.kG); if (fm.mk > 0) mistEdge(c, w, fm.u, fy, n, fm.mk, t, fm.kG); world(); };
     band(c, H[0], x0, x1, col(2));
     if (i === 4 && SLEEPY_RIB) { SLEEPY_RIB(); SLEEPY_RIB = null; }
-    band(c, H[1], x0, x1, col(3));
+    band(c, H[1], x0, x1, col(3)); mistAt(0);
     if (i === 2) {
       c.fillStyle = mix('#45335a', '#9aa88f', kc); W.houses.forEach((hs) => c.fillRect(hs.x, hs.base - hs.h, hs.w, hs.h + 3));
       W.wins.forEach((wn) => { const a = 1 - smooth(wn.th, wn.th + .05, p); if (a <= 0) return; c.fillStyle = `rgba(255,211,145,${a})`; c.fillRect(wn.x, wn.y, 2.4, 3); });
@@ -3004,7 +3007,7 @@ const Pull = (() => {
         c.strokeStyle = g; c.beginPath(); for (let x = mid - half; x <= mid + half; x += 2 / s) (x === mid - half ? c.moveTo(x, H[1](x) - .6 / s) : c.lineTo(x, H[1](x) - .6 / s)); c.stroke(); c.restore(); }
     }
     if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); if (tideK > 0) tide(c, w, h, h / 2 + (SEA - cy) * s, t, B); return; } // Calm looks out over the sea
-    band(c, H[2], x0, x1, col(4));
+    band(c, H[2], x0, x1, col(4)); mistAt(1);
     const lean = (b - .5) * .05 * settle;
     // Sway (chosen 2026-12-05 from the "Hush · At ease session guides" canvas over Hammock, Lights out, Moon, Glow tree, Rings, Owl and Forest wave):
     // in a session here a gust blows through as you breathe in and the pines bend over, their tops most; they straighten on the breath out.
@@ -3017,7 +3020,7 @@ const Pull = (() => {
         c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 8, x + 60, y); c.quadraticCurveTo(x + 90, y + 8, x + 120, y); c.stroke(); }
       world();
     }
-    band(c, H[3], x0, x1, col(5));
+    band(c, H[3], x0, x1, col(5)); mistAt(2);
     if (i === 5 && FOCUS_GUIDE === 'glow' && GUIDE[5].k > 0) { // Glow: the sun's light spreads across the snow as you breathe in and fades back as you breathe out
       const kW2 = ease3(GUIDE[5].k), sunX = cx + 390 - 262.5 * es, rx = (70 + 260 * B.k) / s, ry = rx * .22, g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
       g.addColorStop(0, `rgba(255,246,226,${(.15 + .5 * B.k) * kW2})`); g.addColorStop(.5, `rgba(255,244,222,${(.06 + .22 * B.k) * kW2})`); g.addColorStop(1, 'rgba(255,244,222,0)');
@@ -3031,7 +3034,7 @@ const Pull = (() => {
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
     if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
-    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight' && FOCUS_GUIDE !== 'horizon') focusGuide(c, w, h, t, dt, B, { sx: w / 2 + (cx + 390 - 262.5 * es - cx) * s, sy: h / 2 + (cd.sun[1] - 34 * ks - cy) * s, snowY: h / 2 + (590 - cy) * s, edge: (n, X) => h / 2 + (H[n](cx + (X - w / 2) / s) - cy) * s }); }
+    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight' && FOCUS_GUIDE !== 'horizon') focusGuide(c, w, h, t, dt, B, { sx: w / 2 + (cx + 390 - 262.5 * es - cx) * s, sy: h / 2 + (cd.sun[1] - 34 * ks - cy) * s, snowY: h / 2 + (590 - cy) * s }); }
     screen();
   }
   // Calm (2026-12-03): the rolling hills are a far coastline, and the sea opens out in front of them as the view pulls back.
@@ -3077,14 +3080,7 @@ const Pull = (() => {
   function focusGuide(c, w, h, t, dt, B, S) {
     const kG = ease3(guideStep(5)); if (kG <= 0) return;
     const F = FOCUS_FX, hold = B.ph === 1 || B.ph === 3, u = Math.min(1.4, Math.max(.9, h / 844)); F.sw += (dt || .016) * (hold ? .04 : 1);
-    if (FOCUS_GUIDE === 'mist' && S.edge) { // Mist (Ingrid 2026-12-05, from the "Sunlit" and "Mist" prototypes, reversed): as you breathe in, low sun catches
-      // each hill in turn, far to near, a band of light spilling down the snow from its edge, from the middle out, and burns off the mist;
-      // on the hold the hills stay lit; as you breathe out the light fades and mist rises in the valleys, near to far.
-      const E = [1, 2, 3].map((n) => (X) => S.edge(n, X)), inn = B.ph === 0, out = B.ph === 2, after = SESS.bAll > 0;
-      const lit = inn ? [B.f, 1] : B.ph === 1 ? [1, 1] : out ? [1, 1 - Spa.ease(B.f)] : [1, 0];
-      const mk = inn ? (after ? 1 - Spa.ease(Math.min(1, B.f * 1.15)) : 0) : B.ph === 1 ? 0 : out ? Spa.ease(B.f) : 1;
-      if (lit[1] > 0) sunlitHills(c, w, u, E, lit[0], lit[1] * kG);
-      if (mk > 0) valleyMist(c, w, u, E, mk, t, kG);
+    if (FOCUS_GUIDE === 'mist') { // drawn between the hills instead, behind the trees: mistAt() in the Pull code
     } else if (FOCUS_GUIDE === 'trace') { const kR = FOCUS_FX.sun ? FOCUS_FX.sun[3] : 1; // Trace: a fine circle of light draws itself round the sun as you breathe in, rests whole on a hold, and un-draws as you breathe out
       if (FOCUS_FX.sun) { S.sx = FOCUS_FX.sun[0]; S.sy = FOCUS_FX.sun[1]; } // round the sun where it is now; the circle fades in as the sun settles
       const R = (FOCUS_FX.sun ? FOCUS_FX.sun[2] + 44 * u : 46 * u), a0 = -Math.PI / 2, inn = B.ph === 0, full = B.ph === 1, from = inn || full ? 0 : B.ph === 2 ? Spa.ease(B.f) : 1, to = inn ? Spa.ease(B.f) : 1;
@@ -3115,26 +3111,33 @@ const Pull = (() => {
   }
   let LIT_STRIP = null, MIST_STRIP = null; // one-pixel-wide gradients, stretched into each column under a hill's edge
   const strip = (stops) => { const d = document.createElement('canvas'); d.width = 1; d.height = 128; const x = d.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, 1, 128); return d; };
-  function sunlitHills(c, w, u, E, e, a) { // Mist's light: each hill's edge lights in turn, far to near, from the middle out, with a band of light below it
+  // Mist (Ingrid 2026-12-05, from the "Sunlit" and "Mist" prototypes, reversed): as you breathe in, low sun catches each hill's edge in turn,
+  // far to near, from the middle out, a band of light spilling down the snow below it, and burns off the mist; on the hold the hills stay lit;
+  // as you breathe out the light fades and mist rises along the valleys, near to far. Each edge is drawn just after its hill, so the trees
+  // on it and the hills in front stay in front of the light (Ingrid: the line cut across the trees).
+  function mistState(B, h) {
+    const inn = B.ph === 0, out = B.ph === 2, after = SESS.bAll > 0;
+    return { kG: ease3(GUIDE[5].k), u: Math.min(1.4, Math.max(.9, h / 844)),
+      lit: inn ? [B.f, 1] : B.ph === 1 ? [1, 1] : out ? [1, 1 - Spa.ease(B.f)] : [1, 0],
+      mk: inn ? (after ? 1 - Spa.ease(Math.min(1, B.f * 1.15)) : 0) : B.ph === 1 ? 0 : out ? Spa.ease(B.f) : 1 };
+  }
+  function litEdge(c, w, u, fy, n, e, a) { // one hill's edge lights from the middle out, with a band of light below it
+    const q0 = Math.min(1, Math.max(0, (e - n * .3) / .4)), q = Spa.ease(q0); if (q <= 0 || a <= 0) return;
     LIT_STRIP = LIT_STRIP || strip([[0, 'rgba(255,236,205,.95)'], [.2, 'rgba(255,228,192,.5)'], [1, 'rgba(255,226,190,0)']]);
     c.save(); c.globalCompositeOperation = 'screen';
-    E.forEach((fy, n) => { const q0 = Math.min(1, Math.max(0, (e - n * .3) / .4)), q = Spa.ease(q0); if (q <= 0) return;
-      const half = w * .5 * q + 30 * u, depth = (44 + 18 * n) * u, fe = 30 * u;
-      for (let x = 0; x <= w; x += 2) { const m = 1 - Math.abs(x - w / 2) / half; if (m <= 0) continue; c.globalAlpha = a * Math.min(1, m * half / fe); c.drawImage(LIT_STRIP, x, fy(x + 1) - 2 * u, 2, depth + 2 * u); }
-      c.globalAlpha = 1; const x0 = w / 2 - q * w / 2, x1 = w / 2 + q * w / 2; // the bright edge
-      c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = 'rgba(255,244,220,.95)'; c.shadowBlur = 7 * u; c.strokeStyle = `rgba(255,250,240,${.92 * a})`; c.lineWidth = 1.6 * u;
-      c.beginPath(); for (let x = x0; x <= x1; x += 3) (x === x0 ? c.moveTo(x, fy(x) - .5 * u) : c.lineTo(x, fy(x) - .5 * u)); c.stroke(); c.shadowBlur = 0;
-      if (q0 < 1) [x0, x1].forEach((x) => { c.save(); c.shadowColor = 'rgba(255,244,220,.95)'; c.shadowBlur = 10 * u; c.fillStyle = `rgba(255,253,246,${a})`; c.beginPath(); c.arc(x, fy(x) - .5 * u, 2.4 * u, 0, 7); c.fill(); c.restore(); });
-    });
+    const half = w * .5 * q + 30 * u, depth = (44 + 18 * n) * u, fe = 30 * u;
+    for (let x = 0; x <= w; x += 2) { const m = 1 - Math.abs(x - w / 2) / half; if (m <= 0) continue; c.globalAlpha = a * Math.min(1, m * half / fe); c.drawImage(LIT_STRIP, x, fy(x + 1) - 2 * u, 2, depth + 2 * u); }
+    c.globalAlpha = 1; const x0 = w / 2 - q * w / 2, x1 = w / 2 + q * w / 2; // the bright edge
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = 'rgba(255,244,220,.95)'; c.shadowBlur = 7 * u; c.strokeStyle = `rgba(255,250,240,${.92 * a})`; c.lineWidth = 1.6 * u;
+    c.beginPath(); for (let x = x0; x <= x1; x += 3) (x === x0 ? c.moveTo(x, fy(x) - .5 * u) : c.lineTo(x, fy(x) - .5 * u)); c.stroke(); c.shadowBlur = 0;
+    if (q0 < 1) [x0, x1].forEach((x) => { c.shadowColor = 'rgba(255,244,220,.95)'; c.shadowBlur = 10 * u; c.fillStyle = `rgba(255,253,246,${a})`; c.beginPath(); c.arc(x, fy(x) - .5 * u, 2.4 * u, 0, 7); c.fill(); });
     c.restore();
   }
-  function valleyMist(c, w, u, E, k, t, kG) { // Mist's mist: soft banks lying along each hill's edge, rising near to far as k grows
+  function mistEdge(c, w, u, fy, n, k, t, kG) { // a soft bank of mist lying along one hill's edge, rising near to far as k grows
+    const q = Spa.ease(Math.min(1, Math.max(0, (k - (2 - n) * .22) / .56))); if (q <= 0) return;
     MIST_STRIP = MIST_STRIP || strip([[0, 'rgba(250,252,255,0)'], [.5, 'rgba(248,250,254,.55)'], [.85, 'rgba(246,249,253,.8)'], [1, 'rgba(246,249,253,.55)']]);
-    c.save();
-    E.forEach((fy, n) => { const q = Spa.ease(Math.min(1, Math.max(0, (k - (2 - n) * .22) / .56))); if (q <= 0) return;
-      const mh = (26 + 16 * n) * u * (.35 + .65 * q); c.globalAlpha = q * kG;
-      for (let x = 0; x <= w; x += 2) { const top = fy(x + 1) - mh + Math.sin(x / w * 5 + t * .25 + n * 2) * 5 * u + Math.sin(x / w * 13 - t * .4 + n) * 2 * u, bot = fy(x + 1) + 8 * u; c.drawImage(MIST_STRIP, x, top, 2, bot - top); }
-    });
+    const mh = (26 + 16 * n) * u * (.35 + .65 * q); c.save(); c.globalAlpha = q * kG;
+    for (let x = 0; x <= w; x += 2) { const top = fy(x + 1) - mh + Math.sin(x / w * 5 + t * .25 + n * 2) * 5 * u + Math.sin(x / w * 13 - t * .4 + n) * 2 * u, bot = fy(x + 1) + 8 * u; c.drawImage(MIST_STRIP, x, top, 2, bot - top); }
     c.restore();
   }
   function guideStep(i) { // eases in as a session starts here on the card, out when it ends (on the clock, so it works with reduced motion too)
