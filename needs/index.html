@@ -691,14 +691,13 @@ const ALL_SOUNDS = [['float', 'Float'], ['voyage', 'Voyage'], ['temple', 'Drone'
 const ROOMS = { here: { name: 'Here', sounds: ALL_SOUNDS }, orbit: { name: 'Orbit', sounds: [['float', 'Float'], ['voyage', 'Voyage'], ['silence', 'Silence']] },
   ember: { name: 'Ember', sounds: [['temple', 'Drone'], ['hearth', 'Hearth'], ['silence', 'Silence']] }, pond: { name: 'Pond', sounds: [['garden', 'Garden'], ['rain', 'Rain'], ['silence', 'Silence']] } };
 let hereSound = null; // the sound picked for Here; the session plays it (null: the card's own)
-const where = { room: null, sound: 'silence' }; // the last room is remembered (read when Begin is first pressed)
+const where = { room: 'here', sound: 'silence' };
 function showWhere(j) {
-  card.innerHTML = `<div class="k">Where would you like to breathe?</div>
-    <div class="where-rooms" role="radiogroup" aria-label="Room">${Object.entries(ROOMS).map(([k, r]) => `<button type="button" role="radio" data-room="${k}">${r.name}</button>`).join('')}</div>
+  // Since 2026-12-05 a card's session always plays here, in its own scene: Begin only asks for a sound (the rooms are no longer offered).
+  card.innerHTML = `<div class="k">Choose a sound</div>
     <div class="where-sounds" role="radiogroup" aria-label="Sound"></div>
-    <p class="where-note"></p>
     <div class="row"><button class="ghost" data-act="details">Back</button><button class="begin" data-act="go">Begin</button></div>`;
-  card.dataset.view = 'where'; pickRoom(where.room || (ROOMS[nstore.get('room')] ? nstore.get('room') : 'here'), true);
+  card.dataset.view = 'where'; pickRoom('here', true);
   card.querySelector('.begin').focus({ preventScroll: true });
 }
 function pickRoom(k, quiet) {
@@ -711,7 +710,6 @@ function pickRoom(k, quiet) {
   card.querySelectorAll('[data-room]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.room === k)));
   const box = card.querySelector('.where-sounds'); if (!box) return;
   box.innerHTML = sounds.map(([v, l]) => `<button type="button" role="radio" data-snd="${v}" aria-checked="${v === where.sound}">${l}</button>`).join('');
-  card.querySelector('.where-note').textContent = k === 'here' ? 'In this view, with the card\'s own scene' : `${ROOMS[k].name}, in the colours of ${J[open].name}`;
 }
 function pickSound(v) {
   where.sound = v; nstore.set(`sound/${where.room}`, v);
