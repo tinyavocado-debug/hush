@@ -258,6 +258,7 @@
   .sess.tide .s-word { margin-top: 2vh; }
   .sess.tide .s-dots, .sess.tide .s-time { display: none; }
   .sess.tide .s-ctl { margin-top: auto; }
+  .sess.sunrise .s-time { display: none; } /* Ready's Sunrise: the time is in the sun */
   .where-rooms, .where-sounds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
   .where-sounds:empty { display: none; }
   .where-rooms button, .where-sounds button { min-height: 40px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); font-size: 14px; }
@@ -357,7 +358,7 @@ const J = [
     // Reworked 2026-12-03 from the research on worry: ease in, sighs first, one long main step, attention brought back, free breathing to close.
     steps: ['sigh', 'lengthen', 'hum', 'free'], share: [17, 55, 20, 8], least: [6], nudge: 60000, // at least six sighs, even in five minutes
     lead: { w: 'Settle', c: 'slower with each breath', how: ['Through your nose. Normal-sized breaths, just slower.'], from: [3, 0, 4, 0], to: [3, 0, 6, 0], breaths: 4 },
-    tideHow: { lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
+    hereHow: { lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
       'When a worry pulls you away, notice it, and come back to the water.'], hum: ['Lips closed. Hum as the water slides back.'] }, // Tide's lines (here only; the rooms keep "watch the light")
     after: 'If a worry is still there, write it down and choose a time later today to look at it.', type: 'storm', rain: 1, rainKind: 'glints', word: 'Stormy',
     feel: "I can't stop worrying", forLine: "for when you can't stop worrying", line: 'for stormy days', ask: 'Feeling stormy?',
@@ -372,6 +373,12 @@ const J = [
       steady: ['Through your nose. Normal-sized breaths, with an easy, long breath out.'],
       pause: ['A short hold at the top. If it feels tight, make it shorter.'],
       free: ['Breathe your own way. Sit for a moment before you stand up.'],
+    },
+    hereHow: { // Sunrise's lines (here only; the rooms keep the lines above)
+      sigh: ['In through your nose as the light fills the first ring, then a small sip more to the outer one. A long breath out through your mouth, or your nose if people are near.',
+        'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
+      steady: ['Through your nose. Breathe in as the light grows to the ring, and let it settle on a long breath out.'],
+      free: ['Breathe your own way. The sun keeps rising. Sit for a moment before you stand up.'],
     },
     after: 'Any flutter left is your body getting ready. Tell yourself "I\'m excited". In the room, two quiet sighs will bring this back.',
     type: 'thunder', rain: .45, rainKind: 'streaks', word: 'Thunder',
@@ -2019,7 +2026,7 @@ function startSession() {
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
     wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
   SESS.cur = breathPattern();
-  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sPause.textContent = 'Pause';
+  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
@@ -2039,7 +2046,7 @@ function veil(o, night = false) {
 veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
 // The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
 function showStep(n) {
-  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((sess.classList.contains('tide') && SESS.j.tideHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and Calm's Tide its own
+  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && (((sess.classList.contains('tide') || sess.classList.contains('sunrise')) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
   const put = (q) => { sStep.innerHTML = `<b>${s.w}</b> · ${s.c}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
   clearTimeout(showStep.t); put(0);
   let q = 0;
@@ -2561,11 +2568,15 @@ const Pull = (() => {
   // over the bottom of the sea. On each breath in the water comes up the sand to a row of pebbles; on each breath out it slides back
   // and leaves wet sand behind; on Hum's breath out the foam fizzes. A sailboat crosses the horizon over the session with the time
   // above it, passing a buoy where each step is due. Drawn in screen space, so it reads the same on a phone and a wide screen.
-  let tideK = 0, tideT = 0;
-  function tideStep() { // eases in as a session starts here on Calm, out when it ends (on the clock, so it works with reduced motion too)
-    const now = performance.now() / 1000, dt = Math.min(.1, now - (tideT || now)); tideT = now;
-    const want = SESS.on && SESS.i === 0 ? 1 : 0; tideK = want ? Math.min(1, tideK + dt / 2.2) : Math.max(0, tideK - dt / 1.6);
+  let tideK = 0;
+  const GUIDE = [{ k: 0, t: 0 }, { k: 0, t: 0, prog: 0 }]; // Calm's tide, Ready's sun
+  function guideStep(i) { // eases in as a session starts here on the card, out when it ends (on the clock, so it works with reduced motion too)
+    const G = GUIDE[i], now = performance.now() / 1000, dt = Math.min(.1, now - (G.t || now)); G.t = now;
+    const want = SESS.on && SESS.i === i ? 1 : 0; G.k = want ? Math.min(1, G.k + dt / 2.2) : Math.max(0, G.k - dt / 1.6);
+    if (want) G.prog = clamp(elapsedNow() / SESS.total);
+    return G.k;
   }
+  function tideStep() { tideK = guideStep(0); }
   const PEBBLES = (() => { const r = seed(23); return Array.from({ length: 9 }, (_, n) => ({ u: (n + .2 + r() * .6) / 9, rx: 3 + r() * 4, ry: 2 + r() * 1.6, dy: r() * 6 })); })();
   const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
   function tide(c, w, h, H0, t, B) {
@@ -2631,10 +2642,28 @@ const Pull = (() => {
     sky.addColorStop(0, mixA(RD.sky[0], RB.sky[0], kc)); sky.addColorStop(1, mixA(RD.sky[1], RB.sky[1], kc)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
     world();
     // the sun, from beside the far range at dusk to low behind the dunes in the morning; a wide soft glow
-    const es = ease3((p - .14) / .86), sunX = lerp(298, 262, es), sunY = 446, glow = lerp(70, 242, kc) * (1 + .08 * b * settle);
+    const es = ease3((p - .14) / .86); let sunX = lerp(298, 262, es), sunY = 446, sunR = 11, glow = lerp(70, 242, kc) * (1 + .08 * b * settle);
+    // Sunrise (chosen 2026-12-05 from the "Hush · Ready session guides" canvas over Caravan, Lantern and Wind): in a session here the sun
+    // moves to the middle and rises over the session with the time in it; a ring of light grows out to a dotted ring on each breath in
+    // and settles on the long breath out (during the sighs an inner ring marks the first fill, the outer one the small sip more).
+    const kS = ease3(guideStep(1)); let rings = null;
+    if (kS > 0) {
+      const u = Math.min(1.3, Math.max(.8, h / 844)), topY = cy + (Math.max(.3 * h, 280) - h / 2) / s, G = GUIDE[1];
+      const r = (46 + 104 * B.k) * u / s, lw = 1 / s;
+      sunX = lerp(sunX, (x0 + x1) / 2, kS); sunY = lerp(446, lerp(Math.min(446, 437 - 36 / s), topY, Spa.ease(G.prog)), kS); sunR = lerp(11, 36 / s, kS); glow = lerp(glow, r * 1.35, kS);
+      c.save(); c.translate(sunX, sunY); c.rotate(t * .026); // slow rays, brighter on the breath in
+      for (let ry = 0; ry < 12; ry++) { const a = ry * Math.PI / 6; c.fillStyle = `rgba(255,243,220,${(.05 + .07 * B.k) * kS})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - .03) * 360, Math.sin(a - .03) * 360); c.lineTo(Math.cos(a + .03) * 360, Math.sin(a + .03) * 360); c.closePath(); c.fill(); }
+      c.restore();
+      const ring = (R, al, dash, wd) => { c.setLineDash(dash.map((x) => x * lw)); c.strokeStyle = `rgba(255,246,230,${al * kS})`; c.lineWidth = wd * lw; c.beginPath(); c.arc(sunX, sunY, R, 0, 7); c.stroke(); };
+      rings = () => { c.save(); ring(150 * u / s, .6, [2, 6], 1); if (SESS.on && SESS.j.steps[SESS.step] === 'sigh') ring(129 * u / s, .35, [1, 5], 1); ring(r, .9, [], 1.5); c.restore(); };
+    }
     const hg = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, glow); hg.addColorStop(0, mixA('#fff0d4', RB.sun, kc, .6)); hg.addColorStop(.25, mixA('#ffd8b0', '#ffe4b8', kc, .28)); hg.addColorStop(1, 'rgba(255,220,170,0)');
     c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
-    c.fillStyle = mixA(RD.sun, RB.sun, kc); c.beginPath(); c.arc(sunX, sunY, 11, 0, 7); c.fill();
+    if (rings) rings(); // over the glow, behind the dunes
+    c.fillStyle = mixA(RD.sun, RB.sun, kc); c.beginPath(); c.arc(sunX, sunY, sunR, 0, 7); c.fill();
+    if (kS > 0 && SESS.on) { // the time, in the sun (drawn here so the dunes cover it while the sun is low)
+      c.fillStyle = `rgba(106,58,36,${kS})`; c.font = `400 ${17 / s}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(Spa.fmtClock(Math.ceil(Math.max(0, SESS.total - elapsedNow()) / 1000)), sunX, sunY + .5 / s); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; }
     // birds, small and far: scattered at first, then a V beating its wings on the breaths and gliding on the holds
     const kb = smooth(.5, 1, p);
     if (kb > 0) { c.strokeStyle = `rgba(70,52,58,${.55 * kb})`; c.lineWidth = .8; c.lineCap = 'round';
