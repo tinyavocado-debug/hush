@@ -3975,25 +3975,24 @@ const Pull = (() => {
     const out = B.ph === 2 || B.ph === 3, hum = P.out === 'hum' && B.ph === 2;
     const HV = hum && LIGHT_HUM !== 'fireworks' ? LIGHT_HUM : '', cxm = w / 2, cym = hz * .62; // Hum's own way, if trialled
     if (!out) { if (FW.got > 0) FW.fx.push({ k: 'burst', x: cxm, y: cym, t0: t, u, R: R * Math.sqrt(FW.got) * .8 }); FW.got = 0; FW.fired.fill(false); }
-    if (HV === 'gather' && FW.got > 0) { const rb = Math.max(R * .9, R * Math.sqrt(FW.got) * .8) * (1 + .03 * Math.sin(t * 40)); // the bubble they gather into, buzzing
-      soapFilm(c, FW.tg, FW.tmp, FW.big, cxm + .8 * u * Math.sin(t * 47), cym, rb, t, kF); }
+    if (HV === 'gather' && FW.got > 0) { const rb = Math.max(R * .9, R * Math.sqrt(FW.got) * .8); // the bubble they gather into
+      soapFilm(c, FW.tg, FW.tmp, FW.big, cxm, cym, rb, t, kF); }
     for (let j = 0; j < n; j++) {
       const x = n > 1 ? x0 + gap * j : w / 2, y = hz * .62 + 28 * u * Math.sin(j * 1.9 + (SESS.bAll || 0)) + 4 * u * Math.sin(t * 2 + j);
-      let r = R, pop = -1, gx = x + (hum && !HV ? 1.2 * Math.sin(t * 30 + j) : 0), gy = y;
+      let r = R, pop = -1, gx = x, gy = y; // no shaking on the hum (Ingrid 2026-12-05: it felt agitating)
       if (!out) { // budding: each starts after the one before but takes about half the breath in to swell
         const W = n > 1 ? .55 : 1, s0 = n > 1 ? (j / (n - 1)) * (1 - W) : 0, qb = clamp((B.k - s0) / W), g = Spa.ease(qb);
         r = R * g * (1 + .08 * Math.sin(Math.PI * g));
         if (qb > 0 && qb < .7) { const sz = (4 + 9 * (1 - qb / .7)) * u; c.fillStyle = `rgba(255,251,234,${.95 * kF})`; c.beginPath();
           c.moveTo(x, y - sz); c.lineTo(x + sz * .22, y - sz * .22); c.lineTo(x + sz, y); c.lineTo(x + sz * .22, y + sz * .22); c.lineTo(x, y + sz); c.lineTo(x - sz * .22, y + sz * .22); c.lineTo(x - sz, y); c.lineTo(x - sz * .22, y - sz * .22); c.closePath(); c.fill(); }
-      } else if (HV === 'ripple' || HV === 'fizz') { // Ripple, Fizz: they all buzz with the hum, more as each one's turn comes, then it goes as rings of sound or a fizz of tiny bubbles
-        const k = order.indexOf(j), popAt = (k + .75) / n, f = B.ph === 3 ? 1 : B.f, near = clamp(1 - (popAt - f) * n);
-        r = R * (1 + (.025 + .05 * near) * Math.sin(t * 40 + j * 2.3)); gx = x + (.6 + 1.6 * near) * u * Math.sin(t * 47 + j);
+      } else if (HV === 'ripple' || HV === 'fizz') { // Ripple, Fizz: one a second, each goes as rings of sound or a fizz of tiny bubbles
+        const k = order.indexOf(j), popAt = (k + .75) / n, f = B.ph === 3 ? 1 : B.f;
         if (f >= popAt - .001) { r = 0; if (!FW.fired[j]) { FW.fired[j] = true;
           FW.fx.push(HV === 'ripple' ? { k: 'ring', x, y, t0: t, j, u, R } : { k: 'fizz', x, y, t0: t, j, u, R, d: Array.from({ length: 22 }, () => ({ a: Math.random() * 7, s: Math.random(), r: 1.4 + Math.random() * 3, w: Math.random() * 7 })) }); } }
       } else if (HV === 'gather') { // Gather: one a second they float in to the middle and join into one bubble, which goes off as you breathe in
         const k = order.indexOf(j), f = B.ph === 3 ? 1 : B.f, g = Spa.ease(clamp((f - k / n) / (.75 / n)));
         if (g >= 1) { r = 0; if (!FW.fired[j]) { FW.fired[j] = true; FW.got++; } }
-        else { gx = lerp(x, cxm, g); gy = lerp(y, cym, g); r = R * (1 - .3 * g) * (1 + .03 * Math.sin(t * 40 + j)); }
+        else { gx = lerp(x, cxm, g); gy = lerp(y, cym, g); r = R * (1 - .3 * g); }
       } else { // one goes off each second of the breath out
         const popAt = (order.indexOf(j) + .75) / n, f = B.ph === 3 ? 1 : B.f, pt = (f - popAt) * P.exhale / 1000;
         if (f >= popAt - .001) { r = 0; if (pt < .45) pop = pt / .45; }
