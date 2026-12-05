@@ -368,8 +368,7 @@
   .info .scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; outline: none;
     background: linear-gradient(180deg, var(--top) 0, var(--deep) 90px) local no-repeat; } /* the ground's top colour scrolls away with the words */
   .info .col { position: relative; max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 78px) 28px calc(env(safe-area-inset-bottom, 0px) + 56px) 64px; }
-  .info .root { position: absolute; left: 36px; top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: 70px; width: 1px;
-    background: linear-gradient(rgb(var(--rgb)), rgba(246,234,214,.24) 22%, rgba(246,234,214,.1)); }
+  .info .roots { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; overflow: visible; } /* one root, its branches drawn from it (drawRoot) */
   .info .sprout { position: absolute; left: 23px; top: calc(env(safe-area-inset-top, 0px) + 50px); width: 26px; height: 22px; fill: none; stroke: rgb(var(--rgb)); stroke-width: 1.3; }
   .info h2 { margin: 0; font: 300 48px/1 var(--serif); color: var(--ink); }
   .info .for { margin: 8px 0 0; font: italic 300 20px/1.25 var(--serif); color: var(--soft); }
@@ -384,7 +383,6 @@
   .info .warn .mine { margin: 0 0 10px; font-size: 15px; line-height: 1.45; font-weight: 400; color: #fbf7ee; }
   .info .warn li { margin: 0 0 9px; font-size: 13.5px; line-height: 1.45; color: var(--soft); }
   .info .obs li { position: relative; padding: 12px 0 4px; }
-  .info .obs li svg { position: absolute; left: -30px; top: 0; width: 30px; height: 22px; fill: none; stroke: rgba(246,234,214,.35); stroke-width: 1; }
   .info .obs b { font-weight: 500; font-size: 12.5px; letter-spacing: .02em; color: #fbf7ee; } .info .obs b i { font-style: normal; font-weight: 300; color: var(--faint); }
   .info .obs p { margin: 3px 0 0; font: italic 400 17px/1.3 var(--serif); color: rgba(246,234,214,.9); }
   .info .up { margin-top: 32px; padding: 11px 28px; border-radius: 99px; border: 1px solid rgba(246,234,214,.4); font-size: 15px; text-align: center; }
@@ -2522,24 +2520,42 @@ function showInfo() {
   if (open < 0) return;
   const j = J[open], d = INFO[JID[open]];
   infoEl.style.setProperty('--rgb', j.rgb); infoEl.style.setProperty('--top', d.top); infoEl.style.setProperty('--deep', d.deep);
-  const root = '<svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 0C2 12 12 17 28 18"/></svg>';
   infoEl.innerHTML = `<svg class="edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C110 0 200 38 300 16S370 10 390 18V40H0Z"/></svg>
     <div class="scroll" tabindex="-1"><div class="col">
-      <span class="root" aria-hidden="true"></span>
+      <svg class="roots" aria-hidden="true"></svg>
       <svg class="sprout" viewBox="0 0 26 22" aria-hidden="true"><path d="M13 22V8M13 10C6 10 3 6 3 1C9 1 13 4 13 10M13 8C18 8 23 5 23 0C17 0 13 3 13 8"/></svg>
       <h2 id="infoName">${j.name}</h2><p class="for">${j.forLine}</p>
       <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${d.tip[1]}</span></section>
       <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${s}</span></li>`).join('')}</ul></section>
       <section class="sec warn"><h3>Weather warnings</h3><p class="mine">${d.care}</p><ul>${CARE.map((t) => `<li>${t}</li>`).join('')}</ul>
         <span class="src">NHS Inform · NCCIH · breathwork safety guides</span></section>
-      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li>${root}<b>${w} <i>${y}</i></b><p>${f}</p></li>`).join('')}</ul></section>
+      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li><b>${w} <i>${y}</i></b><p>${f}</p></li>`).join('')}</ul></section>
       <button type="button" class="ghost up" data-act="up">Back up</button>
     </div></div>`;
   infoEl.querySelector('.up').onclick = hideInfo;
+  drawRoot(); document.fonts?.ready.then(drawRoot);
   document.body.classList.add('info-open'); infoBtn.setAttribute('aria-expanded', 'true');
   infoEl.querySelector('.scroll').focus({ preventScroll: true });
   track(`info/${JID[open]}`);
 }
+// The root is one line from the sprout down to the last study, and each study branches off it: the branch leaves the root
+// heading down, then turns to meet the study's name, ending in a small dot. One gradient runs down the whole drawing,
+// so a branch is the same colour as the root where it leaves it.
+function drawRoot() {
+  const col = infoEl.querySelector('.col'), svg = col?.querySelector('.roots'); if (!svg) return;
+  const c = col.getBoundingClientRect(), y = (el) => el.getBoundingClientRect().top - c.top;
+  const sp = col.querySelector('.sprout'), x = 36.5, top = y(sp) + sp.getBoundingClientRect().height - 1;
+  const ends = [...col.querySelectorAll('.obs b')].map((b) => y(b) + b.getBoundingClientRect().height / 2), H = col.scrollHeight;
+  if (!ends.length) return;
+  const start = (yn) => yn - 26, last = start(ends[ends.length - 1]);
+  const branches = ends.map((yn) => `M${x} ${start(yn)}C${x} ${yn - 8} ${x + 8} ${yn} ${x + 21} ${yn}`).join('');
+  svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${c.width} ${H}`);
+  svg.innerHTML = `<defs><linearGradient id="rootG" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${last + 30}">
+      <stop offset="0" style="stop-color: rgb(var(--rgb))"/><stop offset=".22" stop-color="rgb(246,234,214)" stop-opacity=".34"/><stop offset="1" stop-color="rgb(246,234,214)" stop-opacity=".3"/></linearGradient></defs>
+    <path d="M${x} ${top}V${last}${branches}" fill="none" stroke="url(#rootG)" stroke-width="1.1" stroke-linecap="round"/>
+    ${ends.map((yn) => `<circle cx="${x + 22.5}" cy="${yn}" r="1.7" fill="url(#rootG)"/>`).join('')}`;
+}
+addEventListener('resize', () => document.body.classList.contains('info-open') && drawRoot());
 function hideInfo() {
   if (!document.body.classList.contains('info-open')) return;
   document.body.classList.remove('info-open'); infoBtn.setAttribute('aria-expanded', 'false'); infoBtn.focus({ preventScroll: true });
