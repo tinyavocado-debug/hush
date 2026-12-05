@@ -501,7 +501,7 @@ const J = [
       sigh: ['In through your nose as the bubbles swell, then a little more. Let it all out through your mouth, a big heavy sigh, and set them off one by one.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
       body: ['A slow, full breath in through your nose as the bubbles swell. Let it all go in one breath out.'],
-      hum: [new URLSearchParams(location.search).get('lighthum') === 'gather' ? 'Lips closed. Hum as they float together, one each second, and feel it buzz.' : 'Lips closed. Hum as they go off, one each second, and feel it buzz.'],
+      hum: [!['fireworks', 'ripple', 'fizz'].includes(new URLSearchParams(location.search).get('lighthum')) ? 'Lips closed. Hum as they float together, one each second, and feel it buzz.' : 'Lips closed. Hum as they go off, one each second, and feel it buzz.'],
       rise: ['Sit up tall as three bubbles swell, and stay tall as you set them off.', 'A little quicker now, with normal-sized breaths.'],
     },
     after: 'If you can, stand up and get some daylight, even for a minute.',
@@ -2973,7 +2973,7 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
-const LIGHT_HUM = ['fireworks', 'ripple', 'fizz', 'gather'].includes(new URLSearchParams(location.search).get('lighthum')) ? new URLSearchParams(location.search).get('lighthum') : 'fireworks'; // Lighter's bubbles on Hum's breath out (2026-12-05 trial): fireworks (as before), ripple, fizz or gather
+const LIGHT_HUM = ['fireworks', 'ripple', 'fizz', 'gather'].includes(new URLSearchParams(location.search).get('lighthum')) ? new URLSearchParams(location.search).get('lighthum') : 'gather'; // Lighter's bubbles on Hum's breath out: Gather (chosen 2026-12-05); fireworks (as before), ripple or fizz
 const HUM_TEST = new URLSearchParams(location.search).has('humtest'); // preview: every breath of a Lighter session is Hum's
 const LIGHT_STEPS = ['barge', 'thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'barge'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Barge (chosen 2026-12-05, after Thread); thread, freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
@@ -3973,7 +3973,7 @@ const Pull = (() => {
     const P = SESS.cur || { exhale: 6000, out: '' }, n = Math.max(1, Math.min(8, Math.round(P.exhale / 1000))), order = FW_ORDER[n - 1];
     const u = Math.min(1.4, Math.max(.9, h / 844)), R = 18 * u, span = Math.min(w - 80, 440 * u), x0 = w / 2 - span / 2, gap = n > 1 ? span / (n - 1) : 0;
     const out = B.ph === 2 || B.ph === 3, hum = P.out === 'hum' && B.ph === 2;
-    const HV = hum && LIGHT_HUM !== 'fireworks' ? LIGHT_HUM : '', cxm = w / 2, cym = hz * .62; // Hum's own way, if trialled
+    const HV = hum && LIGHT_HUM !== 'fireworks' ? LIGHT_HUM : '', cxm = w / 2, cym = hz * .62; // Hum's own way (Gather)
     if (!out) { if (FW.got > 0) FW.fx.push({ k: 'burst', x: cxm, y: cym, t0: t, u, R: R * Math.sqrt(FW.got) * .8 }); FW.got = 0; FW.fired.fill(false); }
     if (HV === 'gather' && FW.got > 0) { const rb = Math.max(R * .9, R * Math.sqrt(FW.got) * .8); // the bubble they gather into
       soapFilm(c, FW.tg, FW.tmp, FW.big, cxm, cym, rb, t, kF); }
