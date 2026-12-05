@@ -160,6 +160,7 @@
   .big .q { opacity: 0; transform: translateY(-14px); transition-duration: .5s; }
   .big .a { opacity: 1; transform: none; transition-delay: .25s; }
   .big .f { opacity: 1; transform: none; transition-delay: .7s; }
+  body:has(#sess:not([hidden])) .big .f { opacity: 0; transform: translateY(10px); transition-delay: 0s; } /* in a session only the card's name stays (2026-12-05) */
   .big .hills { height: 52%; }
   .big .sun { bottom: 56%; }
   .sun { transition: opacity 1.4s, transform 1.6s ease-out, bottom 1.1s cubic-bezier(.3, 0, .2, 1) !important; }
@@ -355,7 +356,7 @@
     border: 1px solid var(--line); background: rgba(239,230,216,.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     font: italic 400 23px/1 var(--serif); opacity: 0; pointer-events: none; transition: opacity .6s, background .4s, transform .2s; -webkit-tap-highlight-color: transparent; }
   body:not(:has(.fs-btn)) .info-btn { right: calc(env(safe-area-inset-right, 0px) + 10px); }
-  body:has(#card.on) .info-btn, body.info-open .info-btn { opacity: 1; pointer-events: auto; }
+  body.card-open:not(:has(#sess:not([hidden]))) .info-btn, body.info-open .info-btn { opacity: 1; pointer-events: auto; } /* from early in the opening (was: once the steps panel showed) */
   body.info-open .info-btn { background: rgba(239,230,216,.16); right: calc(env(safe-area-inset-right, 0px) + 10px); } /* the ground covers the full screen button, so the × takes the corner */
   .info-btn:active { transform: scale(.94); }
   .info-btn svg { display: none; width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
@@ -368,8 +369,7 @@
   .info .scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; outline: none;
     background: linear-gradient(180deg, var(--top) 0, var(--deep) 90px) local no-repeat; } /* the ground's top colour scrolls away with the words */
   .info .col { position: relative; max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 78px) 28px calc(env(safe-area-inset-bottom, 0px) + 56px) 64px; }
-  .info .root { position: absolute; left: 36px; top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: 70px; width: 1px;
-    background: linear-gradient(rgb(var(--rgb)), rgba(246,234,214,.24) 22%, rgba(246,234,214,.1)); }
+  .info .roots { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; overflow: visible; } /* one root, its branches drawn from it (drawRoot) */
   .info .sprout { position: absolute; left: 23px; top: calc(env(safe-area-inset-top, 0px) + 50px); width: 26px; height: 22px; fill: none; stroke: rgb(var(--rgb)); stroke-width: 1.3; }
   .info h2 { margin: 0; font: 300 48px/1 var(--serif); color: var(--ink); }
   .info .for { margin: 8px 0 0; font: italic 300 20px/1.25 var(--serif); color: var(--soft); }
@@ -379,12 +379,15 @@
   .info .warn::before { background: #f2b66d; } .info .warn h3 { color: #f2b66d; }
   .info .tip { margin: 0; font: italic 400 22px/1.32 var(--serif); color: #fbf7ee; text-wrap: pretty; }
   .info .src { display: block; margin-top: 4px; font-size: 11px; color: var(--faint); }
+  .info .src a { color: inherit; text-decoration: underline; text-decoration-color: rgba(246,234,214,.3); text-underline-offset: 3px; }
+  .info .src a:hover { color: var(--soft); text-decoration-color: currentColor; }
+  .info .obs b a { color: inherit; text-decoration: underline; text-decoration-color: rgba(246,234,214,.3); text-underline-offset: 3px; }
+  .info .obs b a:hover { text-decoration-color: currentColor; }
   .info ul { list-style: none; margin: 0; padding: 0; }
   .info .also li { padding: 10px 0; border-bottom: 1px solid rgba(246,234,214,.1); font-size: 15px; line-height: 1.45; color: var(--ink); }
   .info .warn .mine { margin: 0 0 10px; font-size: 15px; line-height: 1.45; font-weight: 400; color: #fbf7ee; }
   .info .warn li { margin: 0 0 9px; font-size: 13.5px; line-height: 1.45; color: var(--soft); }
   .info .obs li { position: relative; padding: 12px 0 4px; }
-  .info .obs li svg { position: absolute; left: -30px; top: 0; width: 30px; height: 22px; fill: none; stroke: rgba(246,234,214,.35); stroke-width: 1; }
   .info .obs b { font-weight: 500; font-size: 12.5px; letter-spacing: .02em; color: #fbf7ee; } .info .obs b i { font-style: normal; font-weight: 300; color: var(--faint); }
   .info .obs p { margin: 3px 0 0; font: italic 400 17px/1.3 var(--serif); color: rgba(246,234,214,.9); }
   .info .up { margin-top: 32px; padding: 11px 28px; border-radius: 99px; border: 1px solid rgba(246,234,214,.4); font-size: 15px; text-align: center; }
@@ -498,7 +501,7 @@ const J = [
       sigh: ['In through your nose as the bubbles swell, then a little more. Let it all out through your mouth, a big heavy sigh, and set them off one by one.',
         'Feeling dizzy? Make the breaths smaller, or breathe normally for a few breaths.'],
       body: ['A slow, full breath in through your nose as the bubbles swell. Let it all go in one breath out.'],
-      hum: ['Lips closed. Hum as they go off, one each second, and feel it buzz.'],
+      hum: [!['fireworks', 'ripple', 'fizz'].includes(new URLSearchParams(location.search).get('lighthum')) ? 'Lips closed. Hum as they float together, one each second, and feel it buzz.' : 'Lips closed. Hum as they go off, one each second, and feel it buzz.'],
       rise: ['Sit up tall as three bubbles swell, and stay tall as you set them off.', 'A little quicker now, with normal-sized breaths.'],
     },
     after: 'If you can, stand up and get some daylight, even for a minute.',
@@ -697,6 +700,7 @@ function A(node, kf, o) {
 function choose(i) {
   if (open >= 0 || busy) return;
   open = i; busy = true; anims = [];
+  setTimeout(() => open === i && document.body.classList.add('card-open'), T(500)); // the i comes in as the card opens, not after it settles
   const j = J[i], el = list.querySelector(`[data-i="${i}"]`), from = { ...rectIn(el), r: getComputedStyle(el).borderRadius }, to = target();
   const others = [...list.querySelectorAll('.it')].filter((b) => b !== el).map((b) => ({ b, k: +b.dataset.i, r: rectIn(b) }));
   const maxD = Math.max(...others.map((o) => Math.abs(o.k - i)));
@@ -803,7 +807,7 @@ function go(j) {
 }
 function back() {
   if (open < 0 || busy || SESS.on) return;
-  busy = true; card.classList.remove('on'); veil(0);
+  busy = true; card.classList.remove('on'); veil(0); document.body.classList.remove('card-open');
   if (PULL) Pull.back(backOut); else backOut(); // Pull back: the scene returns almost to the close-up first, then the card shrinks
 }
 function backOut() {
@@ -818,7 +822,7 @@ function settle() { // put the card back in its row, as it was
   const el = floating;
   if (el) { el.classList.remove('float', 'clear', 'big'); ['top', 'left', 'width', 'height'].forEach((p) => (el.style[p] = '')); list.children[+el.dataset.i].appendChild(el); }
   list.querySelectorAll('.it').forEach((b) => (b.style.transformOrigin = ''));
-  floating = null; open = -1; busy = false; setupRain(); if (PULL) Pull.reset();
+  floating = null; open = -1; busy = false; document.body.classList.remove('card-open'); setupRain(); if (PULL) Pull.reset();
 }
 list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) choose(+b.dataset.i); });
 card.addEventListener('click', (e) => {
@@ -2517,29 +2521,63 @@ const INFO = {
     obs: [['Levinson et al.', 2014, 'Counting breaths to ten cut mind-wandering over four weeks of practice.'],
       ['Ma et al.', 2017, 'Eight weeks of belly breathing improved attention and lowered a stress hormone.'],
       ['Zaccaro et al.', 2018, 'A review of slow breathing found people calmer and more alert.']] } };
+// Each source's page, keyed by the first word of its name and its year (checked 2026-12-05 against PubMed and Crossref).
+const SRC_URL = {
+  Balban2023: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/', Arch2006: 'https://pubmed.ncbi.nlm.nih.gov/16460668/',
+  Vlemincx2016: 'https://pubmed.ncbi.nlm.nih.gov/27404329/', Van2014: 'https://doi.org/10.1007/s10484-014-9253-x',
+  Brooks2014: 'https://pubmed.ncbi.nlm.nih.gov/24364682/', Röttger2021: 'https://doi.org/10.1007/s10484-020-09485-w',
+  McAllister2026: 'https://doi.org/10.1016/j.cpnec.2026.100360', Laborde2022: 'https://doi.org/10.1016/j.neubiorev.2022.104711',
+  Laborde2019: 'https://pubmed.ncbi.nlm.nih.gov/30736268/', Scullin2018: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5758411/',
+  Wilkes2017: 'https://pubmed.ncbi.nlm.nih.gov/27494342/', Fincham2023: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/',
+  American2021: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7853203/', AASM2021: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7853203/',
+  Tsai2015: 'https://hub.tmu.edu.tw/en/publications/efficacy-of-paced-breathing-for-insomnia-enhances-vagal-activity-/',
+  Broomfield2005: 'https://research-portal.uea.ac.uk/en/publications/towards-a-valid-reliable-measure-of-sleep-effort/',
+  Levinson2014: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4208398/', Ma2017: 'https://www.frontiersin.org/articles/10.3389/fpsyg.2017.00874/full',
+  Zaccaro2018: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6137615/', McGowan2013: 'https://eld.bl.uk/catalog/100170937688_0x000001',
+  Bae2021: 'https://doi.org/10.1111/psyp.13905', Screen: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9974389/' };
+const srcUrl = (label) => SRC_URL[label.split(/[ ,]/)[0] + (label.match(/\d{4}/)?.[0] || '')];
+const linked = (label, text = label) => { const u = srcUrl(label); return u ? `<a href="${u}" target="_blank" rel="noopener">${text}</a>` : text; }; // "From Hush" stays plain
 const infoEl = document.getElementById('info'), infoBtn = document.getElementById('infoBtn');
 function showInfo() {
   if (open < 0) return;
   const j = J[open], d = INFO[JID[open]];
   infoEl.style.setProperty('--rgb', j.rgb); infoEl.style.setProperty('--top', d.top); infoEl.style.setProperty('--deep', d.deep);
-  const root = '<svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 0C2 12 12 17 28 18"/></svg>';
   infoEl.innerHTML = `<svg class="edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C110 0 200 38 300 16S370 10 390 18V40H0Z"/></svg>
     <div class="scroll" tabindex="-1"><div class="col">
-      <span class="root" aria-hidden="true"></span>
+      <svg class="roots" aria-hidden="true"></svg>
       <svg class="sprout" viewBox="0 0 26 22" aria-hidden="true"><path d="M13 22V8M13 10C6 10 3 6 3 1C9 1 13 4 13 10M13 8C18 8 23 5 23 0C17 0 13 3 13 8"/></svg>
       <h2 id="infoName">${j.name}</h2><p class="for">${j.forLine}</p>
-      <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${d.tip[1]}</span></section>
-      <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${s}</span></li>`).join('')}</ul></section>
+      <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${linked(d.tip[1])}</span></section>
+      <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${linked(s)}</span></li>`).join('')}</ul></section>
       <section class="sec warn"><h3>Weather warnings</h3><p class="mine">${d.care}</p><ul>${CARE.map((t) => `<li>${t}</li>`).join('')}</ul>
-        <span class="src">NHS Inform · NCCIH · breathwork safety guides</span></section>
-      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li>${root}<b>${w} <i>${y}</i></b><p>${f}</p></li>`).join('')}</ul></section>
+        <span class="src"><a href="https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/tips-for-doing-breathing-and-relaxation-exercises" target="_blank" rel="noopener">NHS Inform</a> · <a href="https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know" target="_blank" rel="noopener">NCCIH</a> · <a href="https://casrai.org/salud/en/guides/breathwork" target="_blank" rel="noopener">breathwork safety guides</a></span></section>
+      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li><b>${linked(`${w} ${y}`, `${w} <i>${y}</i>`)}</b><p>${f}</p></li>`).join('')}</ul></section>
       <button type="button" class="ghost up" data-act="up">Back up</button>
     </div></div>`;
   infoEl.querySelector('.up').onclick = hideInfo;
+  drawRoot(); document.fonts?.ready.then(drawRoot);
   document.body.classList.add('info-open'); infoBtn.setAttribute('aria-expanded', 'true');
   infoEl.querySelector('.scroll').focus({ preventScroll: true });
   track(`info/${JID[open]}`);
 }
+// The root is one line from the sprout down to the last study, and each study branches off it: the branch leaves the root
+// heading down, then turns to meet the study's name, ending in a small dot. One gradient runs down the whole drawing,
+// so a branch is the same colour as the root where it leaves it.
+function drawRoot() {
+  const col = infoEl.querySelector('.col'), svg = col?.querySelector('.roots'); if (!svg) return;
+  const c = col.getBoundingClientRect(), y = (el) => el.getBoundingClientRect().top - c.top;
+  const sp = col.querySelector('.sprout'), x = 36.5, top = y(sp) + sp.getBoundingClientRect().height - 1;
+  const ends = [...col.querySelectorAll('.obs b')].map((b) => y(b) + b.getBoundingClientRect().height / 2), H = col.scrollHeight;
+  if (!ends.length) return;
+  const start = (yn) => yn - 26, last = start(ends[ends.length - 1]);
+  const branches = ends.map((yn) => `M${x} ${start(yn)}C${x} ${yn - 8} ${x + 8} ${yn} ${x + 21} ${yn}`).join('');
+  svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${c.width} ${H}`);
+  svg.innerHTML = `<defs><linearGradient id="rootG" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${last + 30}">
+      <stop offset="0" style="stop-color: rgb(var(--rgb))"/><stop offset=".22" stop-color="rgb(246,234,214)" stop-opacity=".34"/><stop offset="1" stop-color="rgb(246,234,214)" stop-opacity=".3"/></linearGradient></defs>
+    <path d="M${x} ${top}V${last}${branches}" fill="none" stroke="url(#rootG)" stroke-width="1.1" stroke-linecap="round"/>
+    ${ends.map((yn) => `<circle cx="${x + 22.5}" cy="${yn}" r="1.7" fill="url(#rootG)"/>`).join('')}`;
+}
+addEventListener('resize', () => document.body.classList.contains('info-open') && drawRoot());
 function hideInfo() {
   if (!document.body.classList.contains('info-open')) return;
   document.body.classList.remove('info-open'); infoBtn.setAttribute('aria-expanded', 'false'); infoBtn.focus({ preventScroll: true });
@@ -2555,6 +2593,7 @@ const inLead = (n) => !!SESS.j.lead && n < SESS.j.lead.breaths;
 function breathPattern() { // the pattern of the breath about to start
   const L = SESS.j.lead;
   if (inLead(SESS.bAll)) { const u = L.breaths > 1 ? SESS.bAll / (L.breaths - 1) : 1; return toPat('lead', L.from.map((x, q) => x + (L.to[q] - x) * u)); }
+  if (HUM_TEST && SESS.i === 3) return patternOf('hum', SESS.bN);
   return patternOf(SESS.j.steps[SESS.step], SESS.bN);
 }
 function stepAt(el) { // which step the clock says it is
@@ -2601,8 +2640,8 @@ stepsLook(STEPS_LOOK);
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
   showStep.n = n;
-  const ti = list.children[SESS.i], ta = ti?.querySelector('.a'), tf = ti?.querySelector('.f'); // the card's name and line, to line the step up with
-  if (ta && tf) { const a = ta.getBoundingClientRect(), f = tf.getBoundingClientRect(); sess.style.setProperty('--tt', `${Math.round(a.top)}px`); sess.style.setProperty('--th', `${Math.round(f.bottom - a.top)}px`); }
+  const ta = list.children[SESS.i]?.querySelector('.a'); // the card's name, to line the step up with (its line under it is hidden in a session)
+  if (ta) { const a = ta.getBoundingClientRect(); sess.style.setProperty('--tt', `${Math.round(a.top)}px`); sess.style.setProperty('--th', `${Math.round(a.height)}px`); }
   const T = STEPS_LOOK === 'title'; // Title: the step's name alone first, then each line alone
   const head = `<span class="s-head"><b class="s-name">${s.w}</b>${s.c ? `<span class="s-sep"> · </span><span class="s-c">${s.c}</span>` : ''}</span>`;
   const put = (q) => { sStep.innerHTML = `${T && q >= 0 ? '' : head}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
@@ -2934,6 +2973,8 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
+const LIGHT_HUM = ['fireworks', 'ripple', 'fizz', 'gather'].includes(new URLSearchParams(location.search).get('lighthum')) ? new URLSearchParams(location.search).get('lighthum') : 'gather'; // Lighter's bubbles on Hum's breath out: Gather (chosen 2026-12-05); fireworks (as before), ripple or fizz
+const HUM_TEST = new URLSearchParams(location.search).has('humtest'); // preview: every breath of a Lighter session is Hum's
 const LIGHT_STEPS = ['barge', 'thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'barge'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Barge (chosen 2026-12-05, after Thread); thread, freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
 const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (like Calm's boat): Stars (chosen 2026-12-05); sheep, lights or off
@@ -3925,32 +3966,67 @@ const Pull = (() => {
   // in a jumbled order, each as a small firework of colour with sparkles falling. So the breath out can be counted by the bubbles.
   const FW_ORDER = [[0], [1, 0], [2, 0, 1], [1, 3, 0, 2], [2, 4, 0, 3, 1], [3, 0, 5, 2, 4, 1], [3, 6, 1, 4, 0, 5, 2], [4, 1, 7, 3, 6, 0, 5, 2]];
   const FW_COLS = ['232,98,138', '245,166,35', '143,106,216', '63,167,214'];
-  const FW = { tmp: null, tg: null, bubs: Array.from({ length: 8 }, (_, j) => ({ spin: (j % 2 ? .18 : -.22), hue: j * .9, ph: j * 1.3 })) };
+  const FW = { tmp: null, tg: null, bubs: Array.from({ length: 8 }, (_, j) => ({ spin: (j % 2 ? .18 : -.22), hue: j * .9, ph: j * 1.3 })), fired: Array(8).fill(false), fx: [], got: 0, big: { spin: .12, hue: 2.1, ph: .4 } };
   function budding(c, w, h, t, B, kF, hz) {
     if (!SESS.on && kF <= 0) return;
     if (!FW.tmp) { FW.tmp = document.createElement('canvas'); FW.tmp.width = FW.tmp.height = Math.ceil(140 * DPR); FW.tg = FW.tmp.getContext('2d'); }
     const P = SESS.cur || { exhale: 6000, out: '' }, n = Math.max(1, Math.min(8, Math.round(P.exhale / 1000))), order = FW_ORDER[n - 1];
     const u = Math.min(1.4, Math.max(.9, h / 844)), R = 18 * u, span = Math.min(w - 80, 440 * u), x0 = w / 2 - span / 2, gap = n > 1 ? span / (n - 1) : 0;
     const out = B.ph === 2 || B.ph === 3, hum = P.out === 'hum' && B.ph === 2;
+    const HV = hum && LIGHT_HUM !== 'fireworks' ? LIGHT_HUM : '', cxm = w / 2, cym = hz * .62; // Hum's own way (Gather)
+    if (!out) { if (FW.got > 0) FW.fx.push({ k: 'burst', x: cxm, y: cym, t0: t, u, R: R * Math.sqrt(FW.got) * .8 }); FW.got = 0; FW.fired.fill(false); }
+    if (HV === 'gather' && FW.got > 0) { const rb = Math.max(R * .9, R * Math.sqrt(FW.got) * .8); // the bubble they gather into
+      soapFilm(c, FW.tg, FW.tmp, FW.big, cxm, cym, rb, t, kF); }
     for (let j = 0; j < n; j++) {
       const x = n > 1 ? x0 + gap * j : w / 2, y = hz * .62 + 28 * u * Math.sin(j * 1.9 + (SESS.bAll || 0)) + 4 * u * Math.sin(t * 2 + j);
-      let r = R, pop = -1;
+      let r = R, pop = -1, gx = x, gy = y; // no shaking on the hum (Ingrid 2026-12-05: it felt agitating)
       if (!out) { // budding: each starts after the one before but takes about half the breath in to swell
         const W = n > 1 ? .55 : 1, s0 = n > 1 ? (j / (n - 1)) * (1 - W) : 0, qb = clamp((B.k - s0) / W), g = Spa.ease(qb);
         r = R * g * (1 + .08 * Math.sin(Math.PI * g));
         if (qb > 0 && qb < .7) { const sz = (4 + 9 * (1 - qb / .7)) * u; c.fillStyle = `rgba(255,251,234,${.95 * kF})`; c.beginPath();
           c.moveTo(x, y - sz); c.lineTo(x + sz * .22, y - sz * .22); c.lineTo(x + sz, y); c.lineTo(x + sz * .22, y + sz * .22); c.lineTo(x, y + sz); c.lineTo(x - sz * .22, y + sz * .22); c.lineTo(x - sz, y); c.lineTo(x - sz * .22, y - sz * .22); c.closePath(); c.fill(); }
+      } else if (HV === 'ripple' || HV === 'fizz') { // Ripple, Fizz: one a second, each goes as rings of sound or a fizz of tiny bubbles
+        const k = order.indexOf(j), popAt = (k + .75) / n, f = B.ph === 3 ? 1 : B.f;
+        if (f >= popAt - .001) { r = 0; if (!FW.fired[j]) { FW.fired[j] = true;
+          FW.fx.push(HV === 'ripple' ? { k: 'ring', x, y, t0: t, j, u, R } : { k: 'fizz', x, y, t0: t, j, u, R, d: Array.from({ length: 22 }, () => ({ a: Math.random() * 7, s: Math.random(), r: 1.4 + Math.random() * 3, w: Math.random() * 7 })) }); } }
+      } else if (HV === 'gather') { // Gather: one a second they float in to the middle and join into one bubble, which goes off as you breathe in
+        const k = order.indexOf(j), f = B.ph === 3 ? 1 : B.f, g = Spa.ease(clamp((f - k / n) / (.75 / n)));
+        if (g >= 1) { r = 0; if (!FW.fired[j]) { FW.fired[j] = true; FW.got++; } }
+        else { gx = lerp(x, cxm, g); gy = lerp(y, cym, g); r = R * (1 - .3 * g); }
       } else { // one goes off each second of the breath out
         const popAt = (order.indexOf(j) + .75) / n, f = B.ph === 3 ? 1 : B.f, pt = (f - popAt) * P.exhale / 1000;
         if (f >= popAt - .001) { r = 0; if (pt < .45) pop = pt / .45; }
       }
-      if (r > .8) soapFilm(c, FW.tg, FW.tmp, FW.bubs[j], x + (hum ? 1.2 * Math.sin(t * 30 + j) : 0), y, r, t, kF);
+      if (r > .8) soapFilm(c, FW.tg, FW.tmp, FW.bubs[j], gx, gy, r, t, kF);
       if (pop >= 0) { const Rb = (22 + 6 * (j % 2)) * u, a = pop; c.strokeStyle = `rgba(${FW_COLS[j % 4]},${(1 - a) * kF})`; c.lineWidth = 2.2 * u; c.lineCap = 'round'; c.beginPath();
         for (let m = 0; m < 12; m++) { const an = m * Math.PI / 6 + j, r1 = Rb * (.4 + .9 * a), r2 = Rb * (.8 + 1.3 * a);
           c.moveTo(x + r1 * Math.cos(an), y + r1 * Math.sin(an) + 10 * u * a * a); c.lineTo(x + r2 * Math.cos(an), y + r2 * Math.sin(an) + 14 * u * a * a); }
         c.stroke(); c.fillStyle = `rgba(255,251,234,${(1 - a) * kF})`;
         for (let m = 0; m < 8; m++) { const an = m * Math.PI / 4 + j + .4, d = Rb * (1.2 + 1.6 * a); c.beginPath(); c.arc(x + d * Math.cos(an), y + 20 * u * a + d * Math.sin(an) + 12 * u * a * a, 1.5 * u, 0, 7); c.fill(); } }
     }
+    humFx(c, t, kF);
+  }
+  function humFx(c, t, kF) { // what Hum's bubbles leave behind (trial): rings of sound, a fizz of tiny bubbles, or the gathered bubble going off
+    FW.fx = FW.fx.filter((e) => t - e.t0 < (e.k === 'burst' ? 1.1 : 1.7) && t >= e.t0);
+    c.save(); c.lineCap = 'round';
+    FW.fx.forEach((e) => { const age = t - e.t0, u = e.u;
+      if (e.k === 'ring') { // a soft flash, then three rings spreading out like sound
+        if (age < .25) { const fa = 1 - age / .25, gr = c.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.R * 1.3); gr.addColorStop(0, `rgba(255,251,234,${.5 * fa * kF})`); gr.addColorStop(1, 'rgba(255,251,234,0)'); c.fillStyle = gr; c.beginPath(); c.arc(e.x, e.y, e.R * 1.3, 0, 7); c.fill(); }
+        for (let i = 0; i < 3; i++) { const a = clamp((age - i * .2) / 1.2); if (a <= 0 || a >= 1) continue;
+          c.strokeStyle = i === 0 ? `rgba(255,251,234,${.85 * (1 - a) * kF})` : `rgba(${FW_COLS[(e.j + i) % 4]},${.7 * (1 - a) * kF})`; c.lineWidth = (.5 + 1.6 * (1 - a)) * u;
+          c.beginPath(); c.arc(e.x, e.y, e.R * .8 + 48 * u * Spa.ease(a), 0, 7); c.stroke(); } }
+      else if (e.k === 'fizz') { // the bubble breaks into tiny ones that fizz upwards and fade
+        const a = age / 1.7; e.d.forEach((d) => { const px = e.x + Math.cos(d.a) * e.R * (.8 + .6 * a) + 5 * u * Math.sin(age * 5 + d.w), py = e.y + Math.sin(d.a) * e.R * .8 - (14 + 40 * d.s) * u * age, rr = d.r * u * (1 - .4 * a), al = (1 - a) * (1 - a) * kF;
+          c.fillStyle = `rgba(${FW_COLS[Math.floor(d.w) % 4]},${.3 * al})`; c.strokeStyle = `rgba(255,252,240,${.85 * al})`; c.lineWidth = .7;
+          c.beginPath(); c.arc(px, py, rr, 0, 7); c.fill(); c.stroke(); c.fillStyle = `rgba(255,255,255,${al})`; c.beginPath(); c.arc(px + rr * .35, py - rr * .35, rr * .3, 0, 7); c.fill(); }); }
+      else { // burst: the gathered bubble goes off as one big firework
+        const a = age / 1.1, Rb = e.R + 6 * u; c.lineWidth = 2.4 * u;
+        for (let m = 0; m < 20; m++) { const an = m * Math.PI / 10, r1 = Rb * (.4 + 1.1 * a), r2 = Rb * (.8 + 1.6 * a);
+          c.strokeStyle = `rgba(${FW_COLS[m % 4]},${(1 - a) * kF})`; c.beginPath(); c.moveTo(e.x + r1 * Math.cos(an), e.y + r1 * Math.sin(an) + 14 * u * a * a); c.lineTo(e.x + r2 * Math.cos(an), e.y + r2 * Math.sin(an) + 20 * u * a * a); c.stroke(); }
+        c.fillStyle = `rgba(255,251,234,${(1 - a) * kF})`;
+        for (let m = 0; m < 14; m++) { const an = m * Math.PI / 7 + .3, d = Rb * (1.3 + 1.8 * a); c.beginPath(); c.arc(e.x + d * Math.cos(an), e.y + 26 * u * a + d * Math.sin(an) + 16 * u * a * a, 1.7 * u, 0, 7); c.fill(); } }
+    });
+    c.restore();
   }
   function breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy) {
     const kc = smooth(.3, 1, p), b = B.k * settle + .5 * (1 - settle), W = LW;
