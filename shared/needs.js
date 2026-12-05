@@ -31,7 +31,7 @@
     rise: { t: [4, 0, 3, 0], inw: 'sit up tall', out: 'let go' }, // about 8.5 breaths a minute, the breath in a little longer
     // Sleepy (2026-12-03): `outs` gives each breath out its own word, going round; `count` counts the breaths out down to one;
     // `words` is how many breaths of a step show their words (one round here, then you carry on in your head).
-    heavy: { t: [4, 0, 6, 0], outs: ['jaw loose', 'shoulders down', 'hands heavy', 'belly soft', 'legs heavy', 'feet heavy'], words: 6 },
+    heavy: { t: [4, 0, 6, 0] }, // the body parts on each breath out (jaw loose, shoulders down…) were taken off the screen 2026-12-05 (Ingrid); the how line still names them
     count: { t: [4, 0, 8, 0], count: 10, words: 10 },
     even: { t: [5, 0, 5, 0] }, // Focused: Ocean's counts without the throat sound it never asked for
     tally: { t: [5, 0, 5, 0], count: 10, up: true, words: 3 }, // Focused: the first three breaths out are counted for you, then you count on in your head

@@ -2980,8 +2980,10 @@ const Pull = (() => {
           const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
           c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
         } else { // dance: the first Dance's movement (2026-12-05), and each breath in flows its own way (Ingrid: back to the first, with different directions)
-          const sg = SESS.on && SESS.i === 4 && SESS.cur?.split && B.ph === 0 ? SESS.cur.split : 0; // the sighs in two pushes, as the words say: the first fill, then a little more
-          const bk = sg ? (B.f < sg ? .7 * Spa.ease(B.f / sg) : .7 + .3 * Spa.ease((B.f - sg) / (1 - sg))) : B.k;
+          // The dance answers the breath at once (Ingrid 2026-12-05: it came too late on the breath in and stayed lively too long on the
+          // breath out): a quick start that settles (1 - (1-f)³) instead of the slow-in, slow-out of B.k. The sighs go in two pushes, as the words say.
+          const live = SESS.on && SESS.i === 4 && liveBreath, sg = live && SESS.cur?.split && B.ph === 0 ? SESS.cur.split : 0, quick = (u) => 1 - (1 - clamp(u)) ** 3;
+          const bk = !live ? B.k : sg ? (B.f < sg ? .7 * quick(B.f / sg) : .7 + .3 * quick((B.f - sg) / (1 - sg))) : B.ph === 0 ? quick(B.f) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - quick(B.f) : 0;
           const sp = .3 + 1.7 * bk, nB = SESS.bAll || 0, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
           if (SLEEP_FX.n !== nB) { SLEEP_FX.prevDir = SLEEP_FX.dir || dirsOf(nB - 1); SLEEP_FX.dir = dirsOf(nB, SLEEP_FX.prevDir); SLEEP_FX.n = nB; }
           const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .3)) : 1; // the curtains ease round to their new way while the lights are still faint
