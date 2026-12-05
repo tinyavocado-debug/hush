@@ -31,6 +31,8 @@
 
 ## Settled
 
+- **Full screen** (`shared/fullscreen.js`, added 2026-12-05): a round button with four corners, like presentation mode. It sits left of the notes mark in the top-right corner (alone in that corner on What do you need?), and in a session it shows only with the controls. F also toggles it, and Esc leaves full screen without closing a card. Browsers leave full screen when the page changes, so every page has the button. Not shown where a page can't go full screen (iPhone Safari) or in the installed app.
+
 - The **− and +** buttons sit either side of the timer, halfway up, in every room (moved 2026-11-27 from the bottom corners). In Orbit the dial is now at most 72% of the screen width (was 78%) so they fit on a narrow phone.
 
 - The picker's background is **Lanterns** (chosen 2026-11-19, replacing the old brown): a quiet midnight blue-black, and each room's card glows in its own colour (violet, amber, teal) like a lit window, the glows breathing slowly out of step. The rule: the background stays neutral and the cards bring the colour. Also tried: Aurora, Dusk, Inkwash, Fireflies, Opal and Jellies (they brought their own colours, which fought the cards), Thread (a twilight running indigo, wine, teal under the cards) and Moonstone (pale grey, each card casting a coloured shadow).
