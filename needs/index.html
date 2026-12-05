@@ -2735,6 +2735,7 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
 const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
 const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null };
+let SLEEPY_RIB = null; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
 const DANCE_DIRS = [[1, 1, 1, 1], [-1, -1, -1, -1], [1, -1, 1, -1], [-1, 1, -1, 1], [1, 1, -1, -1], [-1, -1, 1, 1]];
 function dirsOf(n, prev) {
@@ -2891,8 +2892,17 @@ const Pull = (() => {
           const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${a})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
           c.fillStyle = ag; c.fillRect(soft ? ax - 1.5 : ax, top, soft ? 6 : 3.2, hh); } };
       const lumOf = (ax, ph) => .5 + .5 * Math.sin(ax / 23 + t * .5 + ph);
-      if (ka > 0 && kS < 1) [['95,208,184', 190, 0], ['180,156,240', 250, 2.1]].forEach(([rgb3, base, ph]) => // the card's own two curtains
-        strips(rgb3, (ax) => base + 36 * Math.sin(ax / 80 + t * .18 + ph) + 12 * Math.sin(ax / 31 + t * .4), (ax) => 120 + 30 * Math.sin(ax / 47 + ph), (ax) => .22 * ka * lumOf(ax, ph), 1 - kS));
+      // the card's own northern lights (back to the first open card's Aurora, Ingrid 2026-12-05): two ribbons, teal low over the far ridge and
+      // lilac between the first two hills, brightest along their lower edge and fading upwards, brighter on the breath in. Sizes are in
+      // screen pixels (divided by s), so they look the same on a phone and a wide screen. In a session they give way to the Dance.
+      const ribbon = (col, baseF, amp, hr, sp, ph) => { const al = ka * (1 - kS); if (al <= .003) return; c.globalCompositeOperation = 'lighter';
+        for (let ax = x0; ax <= x1; ax += 3 / s) { const xs = ax * s, base = baseF(ax) - (Math.sin(xs * .011 + t * sp + ph) * amp + Math.sin(xs * .027 - t * sp * 1.6) * amp * .45) / s;
+          const hh = (hr[0] + (hr[1] - hr[0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + ph))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + ph))) * (.55 + .45 * b) * al;
+          const g = c.createLinearGradient(0, base, 0, base - hh); g.addColorStop(0, `rgba(${col},${.32 * glow})`); g.addColorStop(.25, `rgba(${col},${.17 * glow})`); g.addColorStop(1, `rgba(${col},0)`);
+          c.fillStyle = g; c.fillRect(ax, base - hh, 3.2 / s, hh + 4 / s); }
+        c.globalCompositeOperation = 'source-over'; };
+      ribbon('120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0);
+      SLEEPY_RIB = () => ribbon('176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2); // drawn after the far ridge, behind the next hill
       if (kS > 0) {
         const COLS = ['95,208,184', '180,156,240', '120,220,150', '150,170,250', '95,208,184', '200,150,230'], top0 = cy - h / s / 2; // top0: the top of the sky in view
         if (SLEEP_GUIDE === 'bloom') {
@@ -2938,6 +2948,7 @@ const Pull = (() => {
     }
     // the land, far to near
     band(c, H[0], x0, x1, col(2));
+    if (i === 4 && SLEEPY_RIB) { SLEEPY_RIB(); SLEEPY_RIB = null; }
     band(c, H[1], x0, x1, col(3));
     if (i === 2) {
       c.fillStyle = mix('#45335a', '#9aa88f', kc); W.houses.forEach((hs) => c.fillRect(hs.x, hs.base - hs.h, hs.w, hs.h + 3));
