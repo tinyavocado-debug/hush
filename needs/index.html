@@ -250,8 +250,6 @@
   .sess.controls .s-ctl, .sess.paused .s-ctl { opacity: 1; pointer-events: auto; }
   /* Sleepy's dark: deepens over the scene through the session; at the end it covers the closing card until tapped */
   .veil { position: absolute; inset: 0; z-index: 6; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s ease; }
-  .dimmer { position: fixed; inset: 0; z-index: 6; background: #05060c; opacity: 0; pointer-events: none; } /* the way in: Dim */
-  .sess.entering .s-step, .sess.entering .s-word, .sess.entering .s-dots, .sess.entering .s-time { opacity: 0 !important; } /* the words wait a moment */
   .veil.night { position: fixed; z-index: 60; pointer-events: auto; cursor: pointer; }
   .sess.dark:not(.controls):not(.paused) .s-dots, .sess.dark:not(.controls):not(.paused) .s-time { opacity: 0; }
   .s-dots, .s-time { transition: opacity 2s; }
@@ -333,7 +331,6 @@
   <ul class="list" id="list"></ul>
   <div class="card" id="card" role="dialog" aria-live="polite"></div>
   <div class="veil" id="veil"></div>
-  <div class="dimmer" id="dimmer"></div>
   <div class="sess" id="sess" hidden>
     <p class="s-step" id="sStep" aria-live="polite"></p>
     <p class="s-word" id="sWord" aria-live="polite"></p>
@@ -2396,34 +2393,18 @@ function stepAt(el) { // which step the clock says it is
   for (; k < sh.length - 1; k++) { acc += sh[k]; if (el < acc * SESS.total) break; }
   return k;
 }
-// The way from the card into the session (trial 2026-12-05, ?enter=soft|dim|fold, `now` the way it was): Soft, the panel sinks away
-// slowly, the words follow a moment later and the first breath waits until the scene has settled; Dim, the same with a brief dimming
-// of the screen, like closing your eyes for a moment; Fold, the panel shrinks into the scene as it fades.
-const ENTER = ['soft', 'dim', 'fold', 'now'].includes(new URLSearchParams(location.search).get('enter')) ? new URLSearchParams(location.search).get('enter') : 'soft';
-function enterSession() {
-  if (ENTER === 'now') { card.classList.remove('on'); return; }
-  const fold = ENTER === 'fold';
-  card.style.transition = fold ? 'opacity .9s ease, transform 1.1s cubic-bezier(.5, 0, .2, 1), filter 1s' : 'opacity 1s ease, transform 1.2s cubic-bezier(.3, 0, .2, 1)';
-  card.style.transformOrigin = '50% 30%';
-  card.classList.remove('on');
-  card.style.transform = fold ? 'translateY(-70px) scale(.35)' : 'translateY(36px)'; if (fold) card.style.filter = 'blur(6px)';
-  if (ENTER === 'dim') { const d = $('#dimmer'); d.style.transition = 'opacity .7s ease'; d.style.opacity = '.42';
-    setTimeout(() => { d.style.transition = 'opacity 1.6s ease'; d.style.opacity = '0'; }, 750); }
-}
-function clearEnter() { card.style.transition = card.style.transform = card.style.filter = card.style.transformOrigin = ''; }
 function startSession() {
   const i = open; if (i < 0 || busy || !floating) return;
   const j = J[i];
-  Spa.audio.ensure(); enterSession();
+  Spa.audio.ensure(); card.classList.remove('on');
   const n = j.steps.length, sum = j.share ? j.share.reduce((a, x) => a + x, 0) : n;
   Object.assign(SESS, { on: true, i, j, share: j.share ? j.share.map((x) => x / sum) : j.steps.map(() => 1 / n), total: minutes * 60000,
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
-    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '', settle: ENTER === 'now' ? SETTLE : 2800 });
+    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
   SESS.cur = breathPattern();
   sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('budding', PULL && i === 3); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
-  if (ENTER !== 'now') { sess.classList.add('entering'); clearTimeout(enterSession.t); enterSession.t = setTimeout(() => sess.classList.remove('entering'), ENTER === 'fold' ? 1300 : 1100); } // the words follow a moment later
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
   const snd = hereSound ?? j.sound ?? 'silence'; SESS.sound = snd === 'silence' ? null : snd;
   if (SESS.sound) { Spa.audio.startAmbience(SESS.sound); SESS.sndB = -1; } // the sound follows the breath (Sleepy's waves, so you can close your eyes)
@@ -2472,7 +2453,7 @@ function elapsedNow() { return (SESS.paused ? SESS.pausedAt : Date.now()) - SESS
 function sessFrame() {
   if (!SESS.on) return;
   requestAnimationFrame(sessFrame);
-  const el = elapsedNow(), left = Math.max(0, SESS.total - el), into = el - (SESS.settle || SETTLE);
+  const el = elapsedNow(), left = Math.max(0, SESS.total - el), into = el - SETTLE;
   let b;
   if (into < 0) b = { stage: 'out', f: 1, k: 0, cycle: -1 }; // a moment of stillness first
   else {
@@ -2501,7 +2482,7 @@ function showControls() { sess.classList.add('controls'); clearTimeout(showContr
 function finishSession(early) {
   if (!SESS.on) return;
   const j = SESS.j, rested = Math.min(SESS.total, elapsedNow()), quiet = !!j.quiet; // Sleepy ends with no bells
-  SESS.on = false; liveBreath = null; sess.hidden = true; clearEnter(); sess.classList.remove('dark'); Spa.wake.off(); document.title = 'Hush · What do you need?';
+  SESS.on = false; liveBreath = null; sess.hidden = true; sess.classList.remove('dark'); Spa.wake.off(); document.title = 'Hush · What do you need?';
   if (SESS.sound) { Spa.audio.dim(false); Spa.audio.stopAmbience(early ? 3 : j.quiet ? 30 : 12); } // at the end the sound fades out (Sleepy's waves over half a minute)
   if (early) { if (j.quiet !== true) Spa.audio.bell(0.2, .32, 196); }
   else if (!quiet) { Spa.audio.bell(0.6, .5, 196); Spa.audio.bell(4.6, .42, 196); Spa.audio.bell(8.6, .35, 196); }
@@ -2943,10 +2924,30 @@ const Pull = (() => {
           const sp = .3 + 1.7 * bk, nB = SESS.bAll || 0, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
           if (SLEEP_FX.n !== nB) { SLEEP_FX.prevDir = SLEEP_FX.dir || dirsOf(nB - 1); SLEEP_FX.dir = dirsOf(nB, SLEEP_FX.prevDir); SLEEP_FX.n = nB; }
           const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .3)) : 1; // the curtains ease round to their new way while the lights are still faint
-          [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].forEach(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
-            const d = SLEEP_FX.prevDir[q] + (SLEEP_FX.dir[q] - SLEEP_FX.prevDir[q]) * mixK; SLEEP_FX.p[q] += (dt || .016) * sp * d; const T = SLEEP_FX.p[q];
-            strips(COLS[q], (ax) => y0 + amp * Math.sin(ax / 70 + T * .5 + ph) + amp * .35 * Math.sin(ax / 27 + T * 1.1 + ph), () => tall,
-              (ax) => (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + T * .9 + ph)), kS, true); });
+          // The card's two ribbons turn into the Dance on the first breath in (Ingrid, 2026-12-05): until then the session shows them just as
+          // the card did; as you breathe in, teal and lilac lift off the hills and stretch into the top two curtains, their glow moving from
+          // the lower edge up into the curtain, while the other two curtains fade in below. M runs 0 to 1 over that first breath in.
+          if (SLEEP_FX.sid !== SESS.start) { SLEEP_FX.sid = SESS.start; SLEEP_FX.morph = 0; }
+          const pre = !liveBreath || liveBreath.cycle === -1;
+          if (SESS.on && SESS.i === 4 && !pre) SLEEP_FX.morph = SESS.bAll === 0 && B.ph === 0 ? Math.max(SLEEP_FX.morph, B.f) : 1;
+          const M = Spa.ease(SLEEP_FX.morph), mix3 = (c1, c2) => { const x = c1.split(',').map(Number), y = c2.split(',').map(Number); return x.map((v, n) => Math.round(v + (y[n] - v) * M)).join(','); };
+          const RIB = [['120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0], ['176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2]];
+          const CUR = [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].map(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
+            const d = SLEEP_FX.prevDir[q] + (SLEEP_FX.dir[q] - SLEEP_FX.prevDir[q]) * mixK; SLEEP_FX.p[q] += (dt || .016) * sp * d; return { y0, ph, T: SLEEP_FX.p[q] }; });
+          const curtain = (q, light) => { // light: the ribbon's own pass, added on as the card does ('lighter'), fading out as M grows
+            const C = CUR[q], R = RIB[q], w = R ? (light ? (1 - M) ** 2 : M) : M, col = R ? mix3(R[0], COLS[q]) : COLS[q];
+            if (w * kS <= .003) return;
+            for (let ax = x0; ax <= x1; ax += 3 / s) {
+              const top = C.y0 + amp * Math.sin(ax / 70 + C.T * .5 + C.ph) + amp * .35 * Math.sin(ax / 27 + C.T * 1.1 + C.ph), aD = (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + C.T * .9 + C.ph));
+              let yT = top, yB = top + tall, p1 = .25, a1 = aD, aE = 0;
+              if (R && M < 1) { const xs = ax * s, base = R[1](ax) - (Math.sin(xs * .011 + t * R[4] + R[5]) * R[2] + Math.sin(xs * .027 - t * R[4] * 1.6) * R[2] * .45) / s;
+                const hh = (R[3][0] + (R[3][1] - R[3][0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + R[5]))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + R[5]))) * (.55 + .45 * b) * ka;
+                yT = base - hh + (top - base + hh) * M; yB = base + 4 / s + (top + tall - base - 4 / s) * M; p1 = .75 - .5 * M; a1 = .17 * glow + (aD - .17 * glow) * M; aE = .32 * glow * (1 - M) ** 3; } // the crisp lower edge melts away early in the lift, so it never reads as a hill rising
+              const k2 = w * kS * .52, g = c.createLinearGradient(0, yT, 0, yB); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(p1, `rgba(${col},${Math.min(.8, a1) * k2})`); g.addColorStop(1, `rgba(${col},${aE * k2})`);
+              c.fillStyle = g; c.fillRect(ax - 1.5 / s, yT, 6 / s, yB - yT); } };
+          [0, 1, 2, 3].forEach((q) => curtain(q, false));
+          if (M < 1) { c.globalCompositeOperation = 'lighter'; curtain(0, true); c.globalCompositeOperation = 'source-over';
+            const cardRib = SLEEPY_RIB; SLEEPY_RIB = () => { if (cardRib) cardRib(); c.globalCompositeOperation = 'lighter'; curtain(1, true); c.globalCompositeOperation = 'source-over'; }; } // lilac stays between the hills while it lifts
         }
       }
       const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
