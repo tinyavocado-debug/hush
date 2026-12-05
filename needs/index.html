@@ -279,10 +279,6 @@
   .pal-try { position: fixed; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 50; display: flex; gap: 4px; }
   .pal-try button { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; color: var(--faint); background: rgba(10,10,16,.6); border: 1px solid var(--line); }
   .stage:has(.float) ~ .pal-try { display: none; }
-  .bub-try { position: fixed; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 65; display: none; gap: 4px; }
-  .bub-try.show { display: flex; }
-  .bub-try button { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; color: rgba(246,234,214,.7); background: rgba(10,10,16,.45); border: 1px solid rgba(246,234,214,.2); }
-  .bub-try button.on { color: #f6ead6; border-color: rgba(246,234,214,.6); }
   .pal-try button.on { color: var(--ink); border-color: rgba(246,234,214,.5); }
 
   /* ---------- Cards at rest, round 13 (2026-12-03): each card its own landscape, one palette per look. Prints, Afterglow, Evening; Before is round 12. ---------- */
@@ -2755,14 +2751,6 @@ const Pull = (() => {
     tree: ['#3e3a58', '#29263f'], haze: '#8f84a0', hazeA: [.4, .3, .16, .06, 0], rim: 0 };
   const LB = { sky: ['#8fc4ee', '#fbf3d6'], land: [['#c4daa4', '#b4cf92'], ['#abd084', '#9bc475'], ['#92c366', '#82b558'], ['#7cb452', '#6ca547'], ['#6ca546', '#5e943d']],
     tree: ['#a4d07c', '#548a3e'], haze: '#fbf6e0', hazeA: [.45, .3, .15, .05, 0], rim: .55 };
-  // Bubbles back on the hills (trial 2026-12-05): Woods (Breeze's trees stay), Open (bare hills, like the old Bubbles card), Close (open hills
-  // and a few big bubbles drifting near). ?bub=woods|open|close, or the letters at the bottom left while Lighter is open.
-  let BUB = ['woods', 'open', 'close'].includes(new URLSearchParams(location.search).get('bub')) ? new URLSearchParams(location.search).get('bub') : 'woods';
-  const bubTry = document.createElement('div'); bubTry.className = 'bub-try';
-  bubTry.innerHTML = ['woods', 'open', 'close'].map((k) => `<button data-b="${k}" class="${k === BUB ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
-  bubTry.addEventListener('click', (ev) => { const bt = ev.target.closest('button'); if (!bt) return; ev.stopPropagation(); BUB = bt.dataset.b;
-    bubTry.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === bt)); const q = new URLSearchParams(location.search); q.set('bub', BUB); history.replaceState(null, '', `?${q}${location.hash}`); });
-  document.body.appendChild(bubTry);
   const LHILLS = [[464, 4, 80, .4], [480, 6, 62, 1.4], [536, 16, 95, 2], [656, 26, 128, 1], [812, 14, 110, .3]];
   const lhill = (n, x) => { const q = LHILLS[n]; return q[0] - q[1] * Math.sin(x / q[2] + q[3]) - q[1] * .4 * Math.sin(x / (q[2] * .37) + q[3] * 2); };
   const LW = (() => {
@@ -2779,9 +2767,6 @@ const Pull = (() => {
     W.blobs = []; for (let cb = -260; cb < 680; cb += 34) W.blobs.push({ x: cb, dy: (r() - .5) * 16, r: 50 + r() * 30, keep: r() < .45, hy: 120 + r() * 150 });
     for (let q2 = 0; q2 < 4; q2++) { r(); r(); r(); r(); r(); }
     W.flowers = Array.from({ length: 70 }, () => ({ x: r() * 420 - 10, v: r(), c: r() < .6 ? '#fffbe8' : '#ffe48a' }));
-    const rb = seed(91); // the bubbles: the far ones small, from the middle hill; the near ones bigger, from the near hill
-    W.bubs = Array.from({ length: 18 }, (_, k) => { const far = k % 3 === 0; return { k, x0: rb() * 400 - 20, hill: far ? 2 : 3, r: far ? 3.5 + rb() * 2.5 : 6 + rb() * 7, sp: .6 + rb() * .6, off: rb() * 4000, ph: rb() * 7 }; });
-    W.big = Array.from({ length: 5 }, (_, k) => ({ k: k + 50, fx: (k + .5) / 5 + (rb() - .5) * .12, r: 16 + rb() * 18, sp: .6 + rb() * .4, off: rb() * 5000, ph: rb() * 7 }));
     return W;
   })();
   function breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy) {
@@ -2801,29 +2786,21 @@ const Pull = (() => {
       const [base, amp] = LHILLS[n], gr = c.createLinearGradient(0, base - amp * 1.5, 0, base + 90); gr.addColorStop(0, lc(n, 0)); gr.addColorStop(1, lc(n, 1));
       c.fillStyle = gr; c.beginPath(); c.moveTo(x0, 1000); for (let x = x0; x <= x1; x += 4) c.lineTo(x, lhill(n, x)); c.lineTo(x1, 1000); c.closePath(); c.fill();
       const ra = LB.rim * kc; if (ra > .01) { c.strokeStyle = `rgba(255,248,224,${ra})`; c.lineWidth = n < 2 ? .6 : 1; c.beginPath(); for (let x = x0; x <= x1; x += 4) (x === x0 ? c.moveTo(x, lhill(n, x)) : c.lineTo(x, lhill(n, x))); c.stroke(); }
-      const woods = BUB === 'woods';
-      if (n < 2 && woods) treeline(c, W.lines[n], n, tc, lc);
-      if (n === 2 && woods) trees(c, W.mid, 2, tc, b, settle);
-      if (n === 3) { if (woods) trees(c, W.near, 3, tc, b, settle); grass(c, 3, x0, x1, t, kc); }
+      if (n < 2) treeline(c, W.lines[n], n, tc, lc);
+      if (n === 2) trees(c, W.mid, 2, tc, b, settle);
+      if (n === 3) { trees(c, W.near, 3, tc, b, settle); grass(c, 3, x0, x1, t, kc); }
       if (n === 4) { grass(c, 4, x0, x1, t, kc); flowers(c, kc); }
       if (n === 1 && kl < 1) { const kf = 1 - smooth(.06, .7, p), fg = c.createLinearGradient(0, 450, 0, 500); fg.addColorStop(0, 'rgba(190,180,210,0)'); fg.addColorStop(.5, `rgba(190,180,210,${.42 * kf})`); fg.addColorStop(1, 'rgba(190,180,210,0)'); c.fillStyle = fg; c.fillRect(x0, 440 - 60 * (1 - kf), x1 - x0, 70); }
       const ha = lerp(LD.hazeA[n], LB.hazeA[n], kc);
       if (ha > .005) { const top = base - amp * 1.6 - 10, hz = c.createLinearGradient(0, top, 0, base + 60);
         hz.addColorStop(0, mixA(LD.haze, LB.haze, kc, 0)); hz.addColorStop(.3, mixA(LD.haze, LB.haze, kc, ha)); hz.addColorStop(1, mixA(LD.haze, LB.haze, kc, ha * .45)); c.fillStyle = hz; c.fillRect(x0, top, x1 - x0, 1000 - top); }
     }
-    const kr = smooth(.55, 1, p); // soap bubbles float up from the hills, faster on each breath in; now and then one pops in a sparkle
-    if (kr > 0) {
-      const sm = Math.min(1, 1.7 / s), bg = Math.min(1, 2.4 / s); // on a wide screen the view is zoomed in: keep the bubbles about the size they are on a phone
-      W.bubs.forEach((bu) => { const L = 480, run = lift * 24 * bu.sp + bu.off, n = Math.floor(run / L), u = (run % L) / L, popAt = .4 + .6 * hsh(n, bu.k);
-        const y0 = lhill(bu.hill, bu.x0) - 2, y = y0 - u * L, x = bu.x0 + 16 * Math.sin(lift * .45 * bu.sp + bu.ph) + 30 * u, a = kr * smooth(0, .04, u);
-        if (u < popAt) soap(c, x, y, bu.r * sm * (.4 + .6 * smooth(0, .05, u)), t, bu.ph, a, false);
-        else if (u < popAt + .035) pop(c, x, y, bu.r * sm, (u - popAt) / .035, a); });
-      if (BUB === 'close') { const vh = h / s; W.big.forEach((bu) => { // a few big ones drifting close by, the hills and the sun caught in their skins
-        const run = lift * 18 * bu.sp + bu.off, n = Math.floor(run / 1000), u = (run % 1000) / 1000, popAt = hsh(n, bu.k) < .4 ? .55 + .4 * hsh(n + 7, bu.k) : 2;
-        const y = lerp(cy + vh / 2 + bu.r * bg * 1.2, cy - vh / 2 - bu.r * bg * 1.2, u), x = cx + (bu.fx - .5) * (w / s) * .9 + 22 * Math.sin(lift * .3 * bu.sp + bu.ph);
-        if (u < popAt) soap(c, x, y, bu.r * bg, t, bu.ph, kr, true); else if (u < popAt + .03) pop(c, x, y, bu.r * bg, (u - popAt) / .03, kr); });
-      }
-    }
+    const kr = smooth(.55, 1, p); // dandelion seeds float up, faster on each breath in
+    if (kr > 0) W.seeds.forEach((sd) => { const y = 740 - ((lift * 26 * sd.sp + sd.off) % 760), x = sd.x + 40 * Math.sin(lift * .3 * sd.sp + sd.ph) + ((lift * 8 * sd.sp) % 60), a = kr * smooth(-20, 80, y) * (1 - smooth(600, 740, y)); if (a <= 0) return;
+      const sz = 1.6 + 1.6 * sd.z; c.strokeStyle = `rgba(255,255,250,${.55 * a})`; c.lineWidth = .3;
+      for (let k = 0; k < 9; k++) { const an = k / 9 * Math.PI * 2 + sd.ph + Math.sin(t + sd.ph) * .2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(an) * sz, y + Math.sin(an) * sz * .8 - sz * .3); c.stroke(); }
+      c.fillStyle = `rgba(255,255,250,${.35 * a})`; c.beginPath(); c.arc(x, y - sz * .3, sz * .9, 0, 7); c.fill();
+      c.strokeStyle = `rgba(120,100,70,${.6 * a})`; c.lineWidth = .35; c.beginPath(); c.moveTo(x, y); c.lineTo(x + .3, y + sz * 1.3); c.stroke(); });
     screen();
   }
   function treeline(c, line, n, tc, lc) { // a soft wood: a darker band low on the ridge, then crowns lit from the upper right, fading into the hill below
@@ -2850,28 +2827,6 @@ const Pull = (() => {
       c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x + gust * hh * .3, y - hh * .5, x + gust * hh * .7, y - hh); c.stroke();
     }
   }
-  const hsh = (n, k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-  function soap(c, x, y, r, t, ph, a, big) { // one soap bubble: a clear skin, colours sliding round it, a window of light
-    if (a <= .01 || r <= .2) return;
-    c.save(); c.translate(x, y); const wob = 1 + .045 * Math.sin(t * 2.6 + ph); c.scale(wob, 2 - wob);
-    const g = c.createRadialGradient(0, 0, r * .55, 0, 0, r); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.85, `rgba(255,255,255,${.07 * a})`); g.addColorStop(1, `rgba(255,255,255,${.34 * a})`);
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
-    if (big) { c.save(); c.beginPath(); c.arc(0, 0, r * .97, 0, 7); c.clip(); // the land below, curved upside down in the skin, and the sky above
-      const lg = c.createLinearGradient(0, r * .2, 0, r); lg.addColorStop(0, 'rgba(110,165,80,0)'); lg.addColorStop(1, `rgba(110,165,80,${.2 * a})`);
-      c.fillStyle = lg; c.fillRect(-r, r * .2, r * 2, r);
-      const sg = c.createLinearGradient(0, -r, 0, -r * .3); sg.addColorStop(0, `rgba(150,200,240,${.14 * a})`); sg.addColorStop(1, 'rgba(150,200,240,0)');
-      c.fillStyle = sg; c.fillRect(-r, -r, r * 2, r * .7); c.restore(); }
-    c.lineWidth = big ? Math.max(.8, r * .05) : Math.max(.7, r * .12);
-    [['255,150,200', 0], ['130,220,255', 2.1], ['255,236,140', 4.2]].forEach(([col, off]) => { const s0 = t * .7 + ph + off;
-      c.strokeStyle = `rgba(${col},${(big ? .45 : .55) * a})`; c.beginPath(); c.arc(0, 0, r - c.lineWidth / 2, s0, s0 + (big ? 1.6 : 1.3)); c.stroke(); });
-    c.fillStyle = `rgba(255,255,255,${.85 * a})`; c.beginPath(); c.ellipse(r * .38, -r * .42, r * .2, r * .11, .7, 0, 7); c.fill(); // lit from the upper right, like the trees
-    if (big) { c.fillStyle = `rgba(255,255,255,${.4 * a})`; c.beginPath(); c.ellipse(-r * .45, r * .5, r * .09, r * .05, .7, 0, 7); c.fill(); }
-    c.restore();
-  }
-  function pop(c, x, y, r, k, a) {
-    c.strokeStyle = `rgba(255,255,255,${.6 * (1 - k) * a})`; c.lineWidth = Math.max(.4, r * .1); c.beginPath(); c.arc(x, y, r * (1 + k * .6), 0, 7); c.stroke();
-    c.fillStyle = `rgba(255,250,230,${(1 - k) * a})`; for (let q = 0; q < 6; q++) { const an = q / 6 * 6.28 + .3; c.beginPath(); c.arc(x + Math.cos(an) * r * (1 + k * 1.4), y + Math.sin(an) * r * (1 + k * 1.4), Math.max(.4, r * .12), 0, 7); c.fill(); }
-  }
   function flowers(c, kc) { if (kc <= 0) return; c.globalAlpha = kc * .9; LW.flowers.forEach((f) => { c.fillStyle = f.c; c.beginPath(); c.arc(f.x, lhill(4, f.x) + 4 + f.v * 40, .9 + f.v * .8, 0, 7); c.fill(); }); c.globalAlpha = 1; }
   // which card is opening, and how far
   let canv = [], sel = -1, p = 0, tw = null, last = performance.now(), openedAt = 0;
@@ -2887,7 +2842,6 @@ const Pull = (() => {
     const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
     if (tw) { const k = Math.min(1, (now - tw.t0) / tw.ms); p = lerp(tw.from, tw.to, k); if (k >= 1) { const d = tw.done; tw = null; if (d) d(); } }
     lift += dt * (.8 + .9 * (sel === 3 ? breathOf(3, t).k : 0));
-    const lo = open === 3 && sel === 3; if (bubTry.classList.contains('show') !== lo) bubTry.classList.toggle('show', lo);
     canv.forEach((cv, i) => {
       if (open >= 0 && i !== open) return; // the other cards are out of sight
       const el = cv.parentNode, w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
