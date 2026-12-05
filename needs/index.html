@@ -1620,7 +1620,7 @@ const TULIP_STYLES = {
       g.fillStyle = '#6a5c5c'; g.beginPath(); g.moveTo(mx - 5 * u, mb - mh); g.quadraticCurveTo(mx, mb - mh - 7 * u, mx + 5 * u, mb - mh); g.closePath(); g.fill();
     });
     let ang = 0, last = 0;
-    const mill = (c, t, v) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v); // the sails turn faster on each breath in
+    const mill = (c, t, v, go = 1) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v) * go; // the sails turn faster on each breath in (go: 0 holds them still, Freewheel's mill ahead)
       windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); };
     return {
       land, mill, u, top,
@@ -2424,7 +2424,7 @@ function startSession() {
   Spa.audio.ensure(); card.classList.remove('on');
   const n = j.steps.length, sum = j.share ? j.share.reduce((a, x) => a + x, 0) : n;
   Object.assign(SESS, { on: true, i, j, share: j.share ? j.share.map((x) => x / sum) : j.steps.map(() => 1 / n), total: minutes * 60000,
-    start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
+    start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, stepT: [0], bN: 0, bAll: 0, bStart: 0,
     wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '', pre: false });
   SESS.cur = breathPattern();
   sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('rs-caravan', PULL && i === 1 && READY_STEPS === 'caravan'); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('ls-on', PULL && i === 3 && LIGHT_STEPS !== 'off'); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sPause.textContent = 'Pause';
@@ -2479,7 +2479,7 @@ function nextBreath(el) {
   if (!inLead(S.bAll)) {
     const want = stepAt(el);
     if (want > S.step && S.bN >= ((S.j.least || [])[S.step] || 0)) { // `least`: a step's fewest breaths before the next may start
-      S.step = want; S.bN = 0; S.wordsUntil = S.bAll + wordsOf(S.j.steps[want]);
+      S.step = want; S.stepT[want] = el; S.bN = 0; S.wordsUntil = S.bAll + wordsOf(S.j.steps[want]);
       showStep(want); if (S.j.quiet !== true) Spa.audio.bell(0, .22, 294);
     } else if (wasLead) { S.wordsUntil = S.bAll + WORD_BREATHS; showStep(S.step); if (S.j.quiet !== true) Spa.audio.bell(0, .22, 294); }
   }
@@ -2790,7 +2790,7 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
-const LIGHT_STEPS = ['balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'balloon'; // Lighter's Budding fireworks: how the steps show (2026-12-05 trial, like Calm's boat): balloon, bike or off
+const LIGHT_STEPS = ['freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'freewheel'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Freewheel (chosen 2026-12-05); balloon, bike or off
 const READY_STEPS = ['caravan', 'dial', 'off'].includes(new URLSearchParams(location.search).get('readysteps')) ? new URLSearchParams(location.search).get('readysteps') : 'caravan'; // Ready's Sunrise: how the steps show (2026-12-05 trial, like Calm's boat): caravan, dial or off
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0, sun: null }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
@@ -3449,8 +3449,9 @@ const Pull = (() => {
     if (ks > 0) { const gl = (60 + 6 * b * settle) * u, hg = c.createRadialGradient(sx, sy, 0, sx, sy, gl); hg.addColorStop(0, `rgba(255,240,205,${.8 * ks})`); hg.addColorStop(.3, `rgba(255,232,190,${.3 * ks})`); hg.addColorStop(1, 'rgba(255,230,190,0)');
       c.fillStyle = hg; c.fillRect(sx - gl, sy - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,228,170,${ks})`; c.beginPath(); c.arc(sx, sy, 14 * u, 0, 7); c.fill(); }
     c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
-    c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
-    const kF = ease3(guideStep(3));
+    const kF = ease3(guideStep(3)), fw = kF > 0 && LIGHT_STEPS === 'freewheel';
+    c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b, fw ? FWH.far : 1); c.globalAlpha = 1;
+    if (fw) freewheel(c, t, kF, Wf, u, TH.R.top, B);
     if (kF > 0 && LIGHT_STEPS === 'bike') bikeRide(c, t, kF, Wf, u, TH.R.top);
     const kl = smooth(.06, .75, p); // the low cloud lifts and clears
     if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
@@ -3479,6 +3480,65 @@ const Pull = (() => {
     c.strokeStyle = 'rgba(110,90,80,.8)'; c.lineWidth = .8 * u; c.beginPath(); c.moveTo(bx - .36 * r, by + 1.32 * r); c.lineTo(bx - .22 * r, by + 1.78 * r); c.moveTo(bx + .36 * r, by + 1.32 * r); c.lineTo(bx + .22 * r, by + 1.78 * r); c.stroke();
     c.fillStyle = '#8a6a52'; c.fillRect(bx - .24 * r, by + 1.78 * r, .48 * r, .34 * r);
     c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
+  }
+  // Freewheel (chosen 2026-12-05 from the "Hush · Lighter steps" canvas, from Bike; like Calm's boat): a cyclist on an upright Dutch bike rides a road
+  // along the far ridge, in from the left edge, pedalling as you breathe in and freewheeling as you breathe out, with a basket of tulips on the front
+  // and a pink scarf that lifts on the breath in. Windmills of slightly different sizes stand evenly across the screen where each step starts, the
+  // step's name under each (the scene's own windmill is the last one); each stands still until the rider has passed it, then turns.
+  // The rider reaches each mill as its step is due and waits there, if need be, until the step really starts (stepT), so it never jumps.
+  const FWH = { mills: [], far: 1, last: 0 }, MILL_SZ = [.88, .78];
+  const FW_BIKE = (() => {
+    const fxy = (x, y) => x.toFixed(2) + ' ' + y.toFixed(2), circ = (x, y, r) => 'M' + fxy(x - r, y) + ' a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0 a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0 ';
+    const knee = (hx, hy, px, py) => { const L1 = 7.2, L2 = 7.6, dx = px - hx, dy = py - hy, d = Math.min(L1 + L2 - .05, Math.hypot(dx, dy)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      const mx = hx + a * dx / d, my = hy + a * dy / d, nx = -dy / d, ny = dx / d, sg = nx > 0 ? 1 : -1; return [mx + sg * hh * nx, my + sg * hh * ny]; };
+    return (roll, cr, kb, t) => { // drawn round the point where the bike meets the road, in its own units
+      const wr = 5.5, wy = -wr, rx = -8.5, fx = 9, sx = -1.8, sy = -15.6, tx = 7.4, ty = -17.2, hipx = -1.6, hipy = -16.6; let spokes = '';
+      [rx, fx].forEach((ax) => { for (let q = 0; q < 3; q++) { const a = roll + q * Math.PI / 3; spokes += 'M' + fxy(ax + wr * Math.cos(a), wy + wr * Math.sin(a)) + ' L' + fxy(ax - wr * Math.cos(a), wy - wr * Math.sin(a)) + ' '; } });
+      const leg = (a) => { const px = 3.2 * Math.cos(a), py = wy + 3.2 * Math.sin(a), [kx, ky] = knee(hipx, hipy, px, py); return 'M' + fxy(hipx, hipy) + ' L' + fxy(kx, ky) + ' L' + fxy(px, py) + ' l1.6 0'; };
+      const w1 = .7 * Math.sin(t * 5.2) - 1.2 * kb, w2 = .9 * Math.sin(t * 5.2 - .8) - 2.6 * kb;
+      return { wheels: circ(rx, wy, wr) + circ(fx, wy, wr), spokes, legNear: leg(cr), legFar: leg(cr + Math.PI),
+        frame: 'M' + fxy(rx, wy) + ' L' + fxy(0, wy) + ' L' + fxy(sx, sy + .8) + ' M' + fxy(sx - 2, sy) + ' L' + fxy(sx + 2, sy) + ' M' + fxy(0, wy) + ' Q' + fxy(3, -9) + ' ' + fxy(tx, ty) +
+          ' L' + fxy(fx, wy) + ' M' + fxy(tx, ty) + ' Q' + fxy(tx - .4, ty - 2.4) + ' ' + fxy(4.2, -19.6) + ' M' + fxy(rx, wy) + ' L' + fxy(sx, sy + 2),
+        body: 'M' + fxy(-5.6, -14.2) + ' Q' + fxy(-4.4, -21) + ' ' + fxy(-2.8, -26.4) + ' L' + fxy(1.3, -26.4) + ' Q' + fxy(1.8, -20.5) + ' ' + fxy(2.6, -15.2) + ' Q' + fxy(-1.4, -13.4) + ' ' + fxy(-5.6, -14.2) + ' Z ' +
+          circ(-.6, -29.4, 2.6) + circ(-3.3, -30.6, 1.3) + 'M' + fxy(.4, -25) + ' L' + fxy(3.2, -21.6) + ' L' + fxy(4.4, -19.4) + ' L' + fxy(3.6, -19.2) + ' L' + fxy(2.2, -21.2) + ' L' + fxy(-.6, -24) + ' Z',
+        scarf: 'M' + fxy(-.2, -27.2) + ' Q' + fxy(-5, -26.4 + w1) + ' ' + fxy(-10.5, -25.2 + w2) + ' L' + fxy(-10, -23.6 + w2) + ' Q' + fxy(-5, -24.8 + w1) + ' ' + fxy(-.6, -25.4) + ' Z',
+        basket: 'M' + fxy(tx + .6, ty - 1.2) + ' L' + fxy(tx + 6.4, ty - 1.2) + ' L' + fxy(tx + 5.6, ty + 2.8) + ' L' + fxy(tx + 1.4, ty + 2.8) + ' Z',
+        tulips: [circ(tx + 2, ty - 2.2, 1.4), circ(tx + 3.5, ty - 3.4, 1.4), circ(tx + 5, ty - 2.2, 1.4)] };
+    };
+  })();
+  function millAt(c, x, base, S, ang) { // a windmill like the scene's own (the land's mill), S its size; the sails keep to the fading alpha
+    const a0 = c.globalAlpha, hy = base - 32 * S, L = 22 * S;
+    c.fillStyle = '#8a7a78'; c.beginPath(); c.moveTo(x - 6 * S, base); c.lineTo(x - 3.5 * S, base - 30 * S); c.lineTo(x + 3.5 * S, base - 30 * S); c.lineTo(x + 6 * S, base); c.closePath(); c.fill();
+    c.fillStyle = '#6a5c5c'; c.beginPath(); c.moveTo(x - 5 * S, base - 30 * S); c.quadraticCurveTo(x, base - 37 * S, x + 5 * S, base - 30 * S); c.closePath(); c.fill();
+    c.save(); c.translate(x, hy);
+    for (let q = 0; q < 4; q++) { c.save(); c.rotate(ang + q * Math.PI / 2);
+      c.strokeStyle = '#6a5c5c'; c.lineWidth = L * .04; c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.stroke();
+      c.fillStyle = 'rgba(250,244,232,.92)'; c.fillRect(L * .2, L * .025, L * .8, L * .19);
+      c.globalAlpha = a0 * .45; c.lineWidth = L * .015; for (let k = 1; k < 6; k++) { c.beginPath(); c.moveTo(L * (.2 + k * .8 / 6), L * .025); c.lineTo(L * (.2 + k * .8 / 6), L * .215); c.stroke(); } c.globalAlpha = a0;
+      c.restore(); }
+    c.fillStyle = '#6a5c5c'; c.beginPath(); c.arc(0, 0, L * .06, 0, 7); c.fill(); c.restore();
+  }
+  function freewheel(c, t, kF, W, u, top, B) {
+    const N = SESS.j.steps.length, xAt = (f) => lerp(-.06 * W, .98 * W, f), ry = (x) => top(0, x) + 4 * u, farX = W * .72;
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
+    const pf = SESS.on ? (st + clamp((el - T0) / Math.max(1, end - T0))) / N : 1;
+    const dt = FWH.last ? Math.min(.05, t - FWH.last) : 0; FWH.last = t;
+    c.save(); c.globalAlpha = kF; let mi = 0;
+    c.strokeStyle = '#fbf3e0'; c.lineWidth = 2.2 * u; c.lineCap = 'round'; c.globalAlpha = .85 * kF; c.beginPath(); for (let x = 0; x <= W; x += 4) (x ? c.lineTo(x, ry(x)) : c.moveTo(x, ry(x))); c.stroke(); c.globalAlpha = kF; // the road
+    for (let n = 1; n < N; n++) { const x = xAt(n / N), passed = SESS.step >= n;
+      if (Math.abs(x - farX) < 14 * u) FWH.far += ((passed ? 1 : 1 - kF) - FWH.far) * Math.min(1, dt * 1.5); // the scene's own mill is this one
+      else { const m = FWH.mills[n] || (FWH.mills[n] = { ang: n * .7, go: 0 }); m.go += ((passed ? 1 : 0) - m.go) * Math.min(1, dt * 1.5); m.ang += dt * (.25 + 1.3 * B.k) * m.go;
+        millAt(c, x, top(0, x) + 2 * u, MILL_SZ[mi++ % MILL_SZ.length] * u, m.ang); }
+      c.fillStyle = `rgba(255,255,255,${(passed ? 1 : .8) * kF})`; c.shadowColor = 'rgba(60,80,60,.45)'; c.shadowBlur = 3; c.font = `500 ${11.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
+      c.fillText(ST[SESS.j.steps[n]].w, x, ry(x) + 14 * u); c.shadowColor = 'transparent'; c.textAlign = 'start'; }
+    const X = xAt(pf), sc = .9 * u, cr = 2 * Math.PI * ((SESS.bAll || 0) + (B.ph === 0 ? Spa.ease(B.f) : 1)) + .6, P = FW_BIKE(X / (5.5 * sc), cr, B.k, t);
+    c.translate(X, ry(X)); c.scale(sc, sc); c.lineCap = 'round'; c.lineJoin = 'round';
+    const stroke = (d, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.stroke(new Path2D(d)); }, fill = (d, col) => { c.fillStyle = col; c.fill(new Path2D(d)); };
+    stroke(P.legFar, '#8a7a80', 2); stroke(P.wheels, '#4a3a40', 1.1); c.globalAlpha = kF * .6; stroke(P.spokes, '#4a3a40', .45); c.globalAlpha = kF;
+    stroke(P.frame, '#4a3a40', 1.3); fill(P.scarf, '#e8628a'); fill(P.body, '#4a3a40'); stroke(P.legNear, '#4a3a40', 2.3);
+    fill(P.basket, '#b08a62'); fill(P.tulips[0], '#e8628a'); fill(P.tulips[1], '#f5a623'); fill(P.tulips[2], '#8f6ad8');
+    c.restore();
   }
   // Bike: a cyclist rides along the poplar ridge to the windmill over the session, past a little flag with each step's name.
   function bikeRide(c, t, kF, W, u, top) {
