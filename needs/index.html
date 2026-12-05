@@ -253,6 +253,11 @@
   .veil.night { position: fixed; z-index: 60; pointer-events: auto; cursor: pointer; }
   .sess.dark:not(.controls):not(.paused) .s-dots, .sess.dark:not(.controls):not(.paused) .s-time { opacity: 0; }
   .s-dots, .s-time { transition: opacity 2s; }
+  /* Calm's Tide (2026-12-05): the words go up into the sky under the title; the boat on the horizon carries the time and the buoys the steps */
+  .sess.tide { top: calc(176px + env(safe-area-inset-top, 0px)); }
+  .sess.tide .s-word { margin-top: 2vh; }
+  .sess.tide .s-dots, .sess.tide .s-time { display: none; }
+  .sess.tide .s-ctl { margin-top: auto; }
   .where-rooms, .where-sounds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
   .where-sounds:empty { display: none; }
   .where-rooms button, .where-sounds button { min-height: 40px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); font-size: 14px; }
@@ -352,6 +357,8 @@ const J = [
     // Reworked 2026-12-03 from the research on worry: ease in, sighs first, one long main step, attention brought back, free breathing to close.
     steps: ['sigh', 'lengthen', 'hum', 'free'], share: [17, 55, 20, 8], least: [6], nudge: 60000, // at least six sighs, even in five minutes
     lead: { w: 'Settle', c: 'slower with each breath', how: ['Through your nose. Normal-sized breaths, just slower.'], from: [3, 0, 4, 0], to: [3, 0, 6, 0], breaths: 4 },
+    tideHow: { lengthen: ['Normal-sized breaths through your nose. Breathe in as the water comes up the sand, out as it slides back. Each breath out grows a little longer.',
+      'When a worry pulls you away, notice it, and come back to the water.'], hum: ['Lips closed. Hum as the water slides back.'] }, // Tide's lines (here only; the rooms keep "watch the light")
     after: 'If a worry is still there, write it down and choose a time later today to look at it.', type: 'storm', rain: 1, rainKind: 'glints', word: 'Stormy',
     feel: "I can't stop worrying", forLine: "for when you can't stop worrying", line: 'for stormy days', ask: 'Feeling stormy?',
     from: ['#433a5e', '#9a7484', '#2f2a40'], to: ['#5c7fb8', '#f6cfae', '#3b5878'], cc: 'rgba(120,104,136,.95)', sp: '40s' },
@@ -2012,7 +2019,7 @@ function startSession() {
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
     wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
   SESS.cur = breathPattern();
-  sess.hidden = false; sess.classList.remove('controls', 'paused'); sPause.textContent = 'Pause';
+  sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
   showStep(j.lead ? -1 : 0);
   if (j.quiet !== true) Spa.audio.bell(0.4, 0.45, 196);
@@ -2032,7 +2039,7 @@ function veil(o, night = false) {
 veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
 // The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
 function showStep(n) {
-  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && SESS.j.how?.[SESS.j.steps[n]]) || s.how || []; // a card can give a step its own lines (Ready)
+  const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((sess.classList.contains('tide') && SESS.j.tideHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and Calm's Tide its own
   const put = (q) => { sStep.innerHTML = `<b>${s.w}</b> · ${s.c}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
   clearTimeout(showStep.t); put(0);
   let q = 0;
@@ -2454,7 +2461,8 @@ const Pull = (() => {
     const kc = smooth(.3, 1, p), col = (n) => mix(cd.dusk[n], cd.day[n], kc);
     const kz = ease3((p - .06) / .88), vw = 260 * Math.pow(400 / 260, kz);
     let s = w / vw; if (h / s > 900) s = h / 900;
-    const vh = h / s, cx = 200, cy = Math.min(900 - vh / 2, Math.max(vh / 2, lerp(455, 450, kz)));
+    const vh = h / s, cx = 200; let cy = Math.min(900 - vh / 2, Math.max(vh / 2, lerp(455, 450, kz)));
+    if (i === 0) { tideStep(); if (tideK > 0) { const cyT = SEA - (.55 * h - h / 2) / s; if (cyT > cy) cy = lerp(cy, cyT, ease3(tideK)); } } // Tide: on a wide screen the view eases down so the beach has room
     const settle = smooth(.85, 1, p), B = breathOf(i, t), b = B.k * settle + .5 * (1 - settle);
     const world = () => c.setTransform(DPR * s, 0, 0, DPR * s, DPR * (w / 2 - cx * s), DPR * (h / 2 - cy * s));
     const screen = () => c.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2510,7 +2518,7 @@ const Pull = (() => {
       W.wins.forEach((wn) => { const a = 1 - smooth(wn.th, wn.th + .05, p); if (a <= 0) return; c.fillStyle = `rgba(255,211,145,${a})`; c.fillRect(wn.x, wn.y, 2.4, 3); });
     }
     if (i === 5) { c.fillStyle = mix('#141a3a', '#4c6272', kc); W.pines.forEach((pn) => { const bs = H[1](pn.x) + 1.5; c.beginPath(); c.moveTo(pn.x - pn.h * .28, bs); c.lineTo(pn.x, bs - pn.h); c.lineTo(pn.x + pn.h * .28, bs); c.closePath(); c.fill(); }); }
-    if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); return; } // Calm looks out over the sea
+    if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); if (tideK > 0) tide(c, w, h, h / 2 + (SEA - cy) * s, t, B); return; } // Calm looks out over the sea
     band(c, H[2], x0, x1, col(4));
     const lean = (b - .5) * .05 * settle;
     if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, lean * .6)); }
@@ -2548,6 +2556,58 @@ const Pull = (() => {
       c.fillStyle = `rgba(214,232,240,${.35 * kw})`; c.beginPath(); c.moveTo(x0, shore(x0) - 2); for (let x = x0; x <= x1; x += 6) c.lineTo(x, shore(x) - 2); for (let x = x1; x >= x0; x -= 6) c.lineTo(x, edge(x)); c.closePath(); c.fill();
       c.strokeStyle = `rgba(255,255,255,${.7 * kw})`; c.lineWidth = 1.6; c.beginPath(); for (let x = x0; x <= x1; x += 6) (x === x0 ? c.moveTo(x, edge(x)) : c.lineTo(x, edge(x))); c.stroke();
     }
+  }
+  // Tide (chosen 2026-12-05 from the "Hush · Calm session guides" canvas over Swell and Sunrise): in a Calm session a beach slides up
+  // over the bottom of the sea. On each breath in the water comes up the sand to a row of pebbles; on each breath out it slides back
+  // and leaves wet sand behind; on Hum's breath out the foam fizzes. A sailboat crosses the horizon over the session with the time
+  // above it, passing a buoy where each step is due. Drawn in screen space, so it reads the same on a phone and a wide screen.
+  let tideK = 0, tideT = 0;
+  function tideStep() { // eases in as a session starts here on Calm, out when it ends (on the clock, so it works with reduced motion too)
+    const now = performance.now() / 1000, dt = Math.min(.1, now - (tideT || now)); tideT = now;
+    const want = SESS.on && SESS.i === 0 ? 1 : 0; tideK = want ? Math.min(1, tideK + dt / 2.2) : Math.max(0, tideK - dt / 1.6);
+  }
+  const PEBBLES = (() => { const r = seed(23); return Array.from({ length: 9 }, (_, n) => ({ u: (n + .2 + r() * .6) / 9, rx: 3 + r() * 4, ry: 2 + r() * 1.6, dy: r() * 6 })); })();
+  const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
+  function tide(c, w, h, H0, t, B) {
+    const k = ease3(tideK), band = h - H0, top = H0 + band * .36, rest = top + band * .05, peak = h - Math.max(52, band * .15);
+    const off = (1 - k) * (h - top + 20); // the beach slides up from below
+    c.save(); c.translate(0, off);
+    const sandTop = (x) => top + 6 * Math.sin(x / (w / 4.3) + .6) + 3 * Math.sin(x / (w / 11) + 2);
+    const sand = c.createLinearGradient(0, top, 0, h); sand.addColorStop(0, '#e6d2ae'); sand.addColorStop(1, '#d6bb90');
+    c.fillStyle = sand; c.beginPath(); c.moveTo(0, h + 30); for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, sandTop(x)); c.lineTo(w, h + 30); c.closePath(); c.fill();
+    const b = B.k, out = B.ph === 2 || B.ph === 3, wave = (x, y0) => y0 + 5 * Math.sin(x / 40 + t * 1.1) + 3 * Math.sin(x / 17 - t * 1.6);
+    const y0 = rest + (peak - rest) * b;
+    if (out && B.f < 1) { // wet sand where the water reached, drying as it slides back
+      c.fillStyle = `rgba(168,139,98,${(.3 * (1 - B.f)).toFixed(3)})`; c.beginPath(); c.moveTo(0, y0);
+      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, wave(x, peak)); c.lineTo(w, y0); c.closePath(); c.fill();
+    }
+    c.fillStyle = '#9c8462'; PEBBLES.forEach((q) => { c.beginPath(); c.ellipse(q.u * w, peak + 12 + q.dy, q.rx, q.ry, 0, 0, 7); c.fill(); });
+    const wash = c.createLinearGradient(0, top - 8, 0, y0 + 4); // deep by the sea, shallow and see-through near the edge, so the sand shows
+    wash.addColorStop(0, 'rgba(92,136,171,.95)'); wash.addColorStop(.55, 'rgba(126,170,196,.62)'); wash.addColorStop(1, 'rgba(196,222,226,.28)');
+    c.fillStyle = wash; c.beginPath(); c.moveTo(0, top - 8); c.lineTo(w, top - 8);
+    for (let x = w + 6; x >= -6; x -= 6) c.lineTo(x, wave(x, y0)); c.closePath(); c.fill();
+    const edge = () => { c.beginPath(); for (let x = -6; x <= w + 6; x += 6) (x < 0 ? c.moveTo(x, wave(x, y0)) : c.lineTo(x, wave(x, y0))); };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    edge(); c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 7; c.stroke();
+    edge(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+    if (SESS.on && out && SESS.cur?.out === 'hum') { // Hum: the foam fizzes
+      c.fillStyle = '#fff'; FIZZ.forEach((z) => { const x = z.u * w, a = .5 + .5 * Math.sin(t * 13 + z.ph); c.globalAlpha = a; c.fillRect(x - 1.5, wave(x, y0) - z.dy, 3, 3); }); c.globalAlpha = 1;
+    }
+    c.restore();
+    if (!SESS.on && tideK <= 0) return;
+    // the voyage: a sailboat crosses the horizon over the session, the time above it, a buoy where each step is due
+    const el = SESS.on ? elapsedNow() : SESS.total, prog = Math.min(1, Math.max(0, el / SESS.total)), L = w * .06, R2 = w * .94;
+    c.globalAlpha = k; c.textAlign = 'center';
+    let acc = 0; const sh = SESS.share || [];
+    sh.forEach((x, n) => { if (n === 0) { acc += x; return; } const bx = L + (R2 - L) * acc; acc += x;
+      c.fillStyle = SESS.step >= n ? '#2d4a6c' : '#f6e7d0'; c.strokeStyle = '#2d4a6c'; c.lineWidth = 1; c.beginPath(); c.arc(bx, H0 + 1, 3, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#2b4669'; c.font = '400 10.5px Jost, system-ui, sans-serif'; c.fillText(ST[SESS.j.steps[n]].w, bx, H0 + 18); });
+    const bx = L + (R2 - L) * prog, by = H0 - 1 - 3 * b;
+    c.fillStyle = '#2d4a6c'; c.beginPath(); c.moveTo(bx - 10, by); c.lineTo(bx + 10, by); c.lineTo(bx + 7, by + 4.5); c.lineTo(bx - 7, by + 4.5); c.closePath(); c.fill();
+    c.fillStyle = '#fdf6ea'; c.beginPath(); c.moveTo(bx - 1, by - 1); c.lineTo(bx - 1, by - 21); c.lineTo(bx + 10, by - 2); c.closePath(); c.fill();
+    c.fillStyle = '#f1e2cc'; c.beginPath(); c.moveTo(bx - 3.5, by - 2); c.lineTo(bx - 3.5, by - 14); c.lineTo(bx - 10, by - 2); c.closePath(); c.fill();
+    c.fillStyle = '#1d3550'; c.font = '400 16px Jost, system-ui, sans-serif'; c.fillText(Spa.fmtClock(Math.ceil(Math.max(0, SESS.total - el) / 1000)), Math.min(w - 30, Math.max(30, bx)), by - 30);
+    c.globalAlpha = 1; c.textAlign = 'start';
   }
   // Ready (Backlit, chosen 2026-12-03 from the design canvas over Haze and Crests; it replaced a flatter, cartoon-like desert the same day):
   // a Moroccan desert with the sun low behind the dunes. The dunes are shaded with gradients, their skylines glow, haze pales the far rows
