@@ -3557,7 +3557,7 @@ const Pull = (() => {
         c.strokeStyle = `rgba(206,198,232,${.55 * kG})`; c.lineWidth = 1.2 * u; c.beginPath();
         [-5, 0, 5].forEach((dx) => { c.moveTo(xm + dx * u, fy); c.lineTo(xm + dx * u, fy - 8 * u); }); c.moveTo(xm - 6.5 * u, fy - 3.5 * u); c.lineTo(xm + 6.5 * u, fy - 3.5 * u); c.moveTo(xm - 6.5 * u, fy - 7 * u); c.lineTo(xm + 6.5 * u, fy - 7 * u); c.stroke();
         label(m.w, xm, fy + 16 * u, m.done); });
-      c.translate(X, ridge(X) + 1 * u - hop * 15 * u); c.scale(u, u); c.globalAlpha = kG; // the sheep, facing right
+      c.translate(X, ridge(X) + 1 * u - hop * 15 * u); c.scale(1.3 * u, 1.3 * u); c.globalAlpha = kG; // the sheep, facing right
       c.strokeStyle = '#8c88ac'; c.lineWidth = 1.4; [-4, -1.6, 2.6, 5].forEach((lx, n) => { c.beginPath(); c.moveTo(lx, -5); c.lineTo(lx + hop * (n < 2 ? -2 : 2), -.4 - hop * 2.2); c.stroke(); });
       c.fillStyle = '#ece8f6'; [[-4.2, -8.2, 3.6], [-.2, -9.6, 4], [3.8, -8.4, 3.5], [-1.6, -6.8, 3.6], [2.4, -6.8, 3.4]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
       const nod = B.ph === 2 ? 1.2 * Spa.ease(B.f) : B.ph === 3 ? 1.2 : 1.2 * (1 - Spa.ease(B.f)) * (B.ph === 0 ? 1 : 0); // the head dips a little on the breath out
