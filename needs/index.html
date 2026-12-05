@@ -1476,11 +1476,123 @@ const TUL = {
   meadow: { cols: ['#e8a5a3', '#f1dc96', '#e4b6cc', '#c9b8de'], field: [55, 35], gap: [130, 90], path: ['#a9d08a', '#9cc77c', '#b2d594'], leaf: .2, size: .85, hi: .22, lo: .08, canal: '#a6cbe6', veil: .1, mill: ['#8a7a78', '#6a5c5c'] },
   wash: { cols: ['#f1bcb6', '#f5e3a6', '#f2c8d8', '#d5c4e8', '#f7f1e6'], field: [150, 120], gap: [22, 0], path: ['#a8cd8c'], leaf: .1, wash: true, canal: '#a6cbe6', veil: .12, mill: ['#8a7a78', '#6a5c5c'] },
 };
-const TUL_KEYS = Object.keys(TUL);
-let tulLook = TUL_KEYS.includes(new URLSearchParams(location.search).get('tul')) ? new URLSearchParams(location.search).get('tul') : 'pastel';
+const TUL_KEYS = ['bold', 'close', 'rolling', 'paper']; // the buttons; pastel, meadow and wash (colour only) are still at ?tul=
+let tulLook = [...TUL_KEYS, 'pastel', 'meadow', 'wash'].includes(new URLSearchParams(location.search).get('tul')) ? new URLSearchParams(location.search).get('tul') : 'close';
 let landLook = LAND_KEYS.includes(new URLSearchParams(location.search).get('land')) ? new URLSearchParams(location.search).get('land') : 'islands';
 function landCanvas(W, H, fn) { const cv = document.createElement('canvas'); cv.width = Math.ceil(W * DPR); cv.height = Math.ceil(H * DPR); const g = cv.getContext('2d'); g.scale(DPR, DPR); fn(g); return cv; }
 function softCrown(g, x, y, R, light, dark) { const gr = g.createRadialGradient(x + R * .35, y - R * .4, R * .1, x, y, R * 1.1); gr.addColorStop(0, light); gr.addColorStop(1, dark); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
+// The tulips drawn three other ways (2026-12-05, Ingrid: not just the colours, the design). Bold is the first try.
+// Close: a low view along a grassy bank, a handful of tall tulips against the sky, swaying with the breath; far fields in the haze.
+// Rolling: soft rolling hills, the tulip rows curving along each hill instead of running to the horizon; a windmill on a far hill.
+// Paper: a paper-cut landscape, layers of hills casting soft shadows, paper tulips along their edges, paper clouds and windmill.
+function windmill(c, hx, hy, L, ang, bar, cloth) {
+  c.save(); c.translate(hx, hy);
+  for (let q = 0; q < 4; q++) { c.save(); c.rotate(ang + q * Math.PI / 2);
+    c.strokeStyle = bar; c.lineWidth = L * .04; c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.stroke();
+    c.fillStyle = cloth; c.fillRect(L * .2, L * .025, L * .8, L * .19);
+    c.strokeStyle = bar; c.globalAlpha = .45; c.lineWidth = L * .015; for (let k = 1; k < 6; k++) { c.beginPath(); c.moveTo(L * (.2 + k * .8 / 6), L * .025); c.lineTo(L * (.2 + k * .8 / 6), L * .215); c.stroke(); } c.globalAlpha = 1;
+    c.restore(); }
+  c.fillStyle = bar; c.beginPath(); c.arc(0, 0, L * .06, 0, 7); c.fill(); c.restore();
+}
+function tulipHead(c, s, col, lit) { // a tulip's cup, its foot at (0,0): three petal tips, the front petal a little lighter
+  const w = s * .74, h = s;
+  const g = c.createLinearGradient(-w / 2, -h, w / 2, 0); g.addColorStop(0, lit || col); g.addColorStop(1, col);
+  c.fillStyle = g; c.beginPath(); c.moveTo(-w * .5, -h * .92); c.bezierCurveTo(-w * .64, -h * .3, -w * .34, 0, 0, 0); c.bezierCurveTo(w * .34, 0, w * .64, -h * .3, w * .5, -h * .92);
+  c.quadraticCurveTo(w * .3, -h * .78, w * .16, -h * .72); c.quadraticCurveTo(w * .06, -h * .9, 0, -h * 1.02); c.quadraticCurveTo(-w * .06, -h * .9, -w * .16, -h * .72); c.quadraticCurveTo(-w * .3, -h * .78, -w * .5, -h * .92); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-w * .16, -h * .72); c.quadraticCurveTo(0, -h * 1.0, w * .16, -h * .72); c.bezierCurveTo(w * .26, -h * .3, w * .1, -h * .04, 0, -h * .03); c.bezierCurveTo(-w * .1, -h * .04, -w * .26, -h * .3, -w * .16, -h * .72); c.fill();
+  c.fillStyle = 'rgba(70,20,40,.12)'; c.beginPath(); c.moveTo(-w * .5, -h * .92); c.bezierCurveTo(-w * .64, -h * .3, -w * .34, 0, 0, 0); c.bezierCurveTo(-w * .3, -h * .1, -w * .42, -h * .4, -w * .5, -h * .92); c.fill();
+}
+const TULIP_STYLES = {
+  close(W, H) {
+    const u = Math.min(W / 400, H / 700), r = seeded(17), hz = H * .565, bank = (x) => H * .62 - (6 + 5 * Math.sin(x / (90 * u) + 1) + 3 * Math.sin(x / (31 * u))) * u;
+    const COLS = [['#e8615c', '#f59a8c'], ['#f4a3b8', '#fbd0dc'], ['#f2cf5e', '#fbe7a0'], ['#f6eee2', '#ffffff'], ['#b38fd6', '#d6c0ee'], ['#ef9668', '#f8c4a2']];
+    const back = landCanvas(W, H, (g) => {
+      const bands = ['#efc8c8', '#bfd9a6', '#f3e2b0', '#bfd9a6', '#dcd0ea', '#bfd9a6', '#f2cfd8', '#bfd9a6']; // the far fields, flat in the haze
+      let y = hz; bands.forEach((col, k) => { const th = (2 + k * 1.6) * u; g.fillStyle = col; g.fillRect(0, y, W, th + 1); y += th; }); g.fillStyle = '#b5d49c'; g.fillRect(0, y, W, H - y);
+      g.fillStyle = '#8fb486'; g.beginPath(); g.moveTo(0, hz + 1); for (let x = 0; x <= W; x += 3) g.lineTo(x, hz - (1.5 + 1.5 * Math.sin(x * .04)) * u); g.lineTo(W, hz + 1); g.closePath(); g.fill();
+      for (let x = r() * 40; x < W; x += (30 + r() * 70) * u) { g.fillStyle = 'rgba(120,160,120,.8)'; g.beginPath(); g.ellipse(x, hz - 6 * u, 2 * u, 7 * u, 0, 0, 7); g.fill(); }
+      const hzg = g.createLinearGradient(0, hz - 10 * u, 0, H * .64); hzg.addColorStop(0, 'rgba(230,238,240,.55)'); hzg.addColorStop(1, 'rgba(230,238,240,.2)'); g.fillStyle = hzg; g.fillRect(0, hz - 10 * u, W, H * .64 - hz + 10 * u);
+      const bg = g.createLinearGradient(0, H * .58, 0, H); bg.addColorStop(0, '#a6d184'); bg.addColorStop(1, '#5f9a48'); g.fillStyle = bg; // the bank
+      g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 3) g.lineTo(x, bank(x)); g.lineTo(W, H); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(200,235,160,.7)'; g.lineWidth = .8 * u; g.lineCap = 'round'; for (let x = 0; x < W; x += 2.2 * u) { const y0 = bank(x) + 2 * u, hh = (4 + r() * 6) * u; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + hh * .2, y0 - hh * .6, x + hh * .4, y0 - hh); g.stroke(); }
+    });
+    const T = [];
+    for (let k = 0; k < 16; k++) T.push({ fx: (k + r() * .8) / 16, stem: (26 + r() * 16) * u, s: (8 + r() * 3) * u, c: COLS[Math.floor(r() * COLS.length)], ph: r() * 7, far: true });
+    [[.05, 96], [.15, 78], [.22, 108], [.34, 84], [.47, 100], [.58, 74], [.66, 104], [.79, 88], [.88, 112], [.97, 80]].forEach(([fx, st], k) => T.push({ fx: fx + (r() - .5) * .03, stem: st * u, s: (19 + r() * 7) * u, c: COLS[k % COLS.length], ph: r() * 7, leaf: r() < .5 ? -1 : 1 }));
+    return {
+      spawn: () => H * .62 + r() * 30 * u,
+      draw(c, t, v) {
+        c.drawImage(back, 0, 0, W, H);
+        T.forEach((tp) => { const bx = tp.fx * W, by = bank(bx) + (tp.far ? 3 : 14) * u, lean = (v - .5) * (tp.far ? .03 : .06) + Math.sin(t * .6 + tp.ph) * .02; // they lean a little in the breeze of each breath in
+          const hx = bx + Math.sin(lean) * tp.stem, hy = by - Math.cos(lean) * tp.stem;
+          c.globalAlpha = tp.far ? .75 : 1;
+          if (tp.leaf) { c.fillStyle = '#6ea84c'; const L = tp.stem * .55, d = tp.leaf; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + d * 16 * u, by - L * .5, bx + d * (12 * u) + lean * L, by - L); c.quadraticCurveTo(bx + d * 3 * u, by - L * .5, bx, by); c.fill(); }
+          c.strokeStyle = tp.far ? '#7fb35c' : '#64a046'; c.lineWidth = (tp.far ? 1.2 : 2.6) * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + Math.sin(lean) * tp.stem * .3, by - tp.stem * .55, hx, hy); c.stroke();
+          c.save(); c.translate(hx, hy); c.rotate(lean); tulipHead(c, tp.s, tp.c[0], tp.c[1]); c.restore(); c.globalAlpha = 1; });
+      },
+    };
+  },
+  rolling(W, H) {
+    const u = Math.min(W / 400, H / 700), r = seeded(23);
+    const HL = [[.53, 6, 120, .4, '#cfe0b4'], [.59, 10, 95, 2.1, '#b8d69a'], [.68, 16, 140, 1, '#a2cb82'], [.8, 22, 170, 2.8, '#8dbf6e']];
+    const top = (n, x) => { const [b, a, p, ph] = HL[n]; return H * b - a * u * (1 + Math.sin(x / (p * u) + ph)) - a * .4 * u * Math.sin(x / (p * .37 * u) + ph * 2); };
+    const BANDS = ['#eaa6a2', '#f2dc94', '#e9b9cc', '#f6efe2', '#cdb7e2', '#efbb98'];
+    const land = landCanvas(W, H, (g) => {
+      HL.forEach(([, , , , col], n) => {
+        const hg = g.createLinearGradient(0, H * HL[n][0] - 30 * u, 0, H); hg.addColorStop(0, col); hg.addColorStop(1, HL[Math.min(3, n + 1)][4]); g.fillStyle = hg;
+        const hill = new Path2D(); hill.moveTo(0, H); for (let x = 0; x <= W; x += 3) hill.lineTo(x, top(n, x)); hill.lineTo(W, H); hill.closePath(); g.fill(hill);
+        g.save(); g.clip(hill); let o = (6 + n * 7) * u; // tulip rows along the hill's curve, green between
+        for (let k = 0; k < 3; k++) { const th = (5 + n * 8) * u * (1 + k * .3), col2 = BANDS[(k + n * 2) % BANDS.length];
+          g.fillStyle = col2; g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x) + o); for (let x = W; x >= 0; x -= 3) g.lineTo(x, top(n, x) + o + th); g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = Math.max(.5, th * .07); [.33, .66].forEach((f) => { g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x) + o + th * f); g.stroke(); });
+          o += th + (6 + n * 8) * u * (1 + k * .3); }
+        g.restore();
+        g.strokeStyle = 'rgba(255,250,230,.35)'; g.lineWidth = .8 * u; g.beginPath(); for (let x = 0; x <= W; x += 3) g.lineTo(x, top(n, x)); g.stroke(); // the ridge catching the light
+        if (n === 1) for (let k = 0; k < 5; k++) { const x = (k / 5 + .05 + r() * .08) * W; if (Math.abs(x - W * .72) < 30 * u) continue; const hh = (10 + r() * 6) * u, pg = g.createLinearGradient(x - 2.5 * u, 0, x + 2.5 * u, 0); // a few poplars
+          pg.addColorStop(0, '#6f9a62'); pg.addColorStop(1, '#a6cc8c'); g.fillStyle = pg; g.beginPath(); g.ellipse(x, top(1, x) - hh / 2 + 1 * u, 2.4 * u, hh / 2, 0, 0, 7); g.fill(); }
+        const ha = [.4, .25, .1, 0][n]; if (ha) { g.fillStyle = `rgba(226,236,240,${ha})`; g.fill(hill); }
+      });
+      const mx = W * .72, mb = top(0, W * .72) + 2 * u, mh = 30 * u; g.fillStyle = '#8a7a78'; g.beginPath(); g.moveTo(mx - 6 * u, mb); g.lineTo(mx - 3.5 * u, mb - mh); g.lineTo(mx + 3.5 * u, mb - mh); g.lineTo(mx + 6 * u, mb); g.closePath(); g.fill();
+      g.fillStyle = '#6a5c5c'; g.beginPath(); g.moveTo(mx - 5 * u, mb - mh); g.quadraticCurveTo(mx, mb - mh - 7 * u, mx + 5 * u, mb - mh); g.closePath(); g.fill();
+    });
+    let ang = 0, last = 0;
+    return {
+      spawn: () => H * .74 + r() * 30 * u,
+      draw(c, t, v) { c.drawImage(land, 0, 0, W, H); const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v);
+        windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); },
+    };
+  },
+  paper(W, H) {
+    const u = Math.min(W / 400, H / 700), r = seeded(31);
+    const LAY = [[.5, 7, 150, .3, '#d3e4c4', 0], [.555, 10, 110, 1.9, '#bcdaa6', 11], [.615, 13, 160, .8, '#a2ce8c', 8], [.72, 18, 130, 2.6, '#88bc74', 6]];
+    const edge = (n, x) => { const [b, a, p, ph] = LAY[n]; return H * b - a * u * Math.sin(x / (p * u) + ph) - a * .35 * u * Math.sin(x / (p * .29 * u) + ph * 3); };
+    const PAP = ['#f1a8a0', '#f6d98c', '#f4c4d2', '#fffaf0', '#d2bfe6'];
+    const shadow = (g, k = 1) => { g.shadowColor = 'rgba(50,60,40,.36)'; g.shadowBlur = 9 * u * k; g.shadowOffsetY = 3 * u * k; };
+    const land = landCanvas(W, H, (g) => {
+      LAY.forEach(([, , , , col, nt], n) => {
+        shadow(g); g.fillStyle = col; g.beginPath(); g.moveTo(-10, H + 10); for (let x = -10; x <= W + 10; x += 4) g.lineTo(x, edge(n, x) + (r() - .5) * .5 * u); g.lineTo(W + 10, H + 10); g.closePath(); g.fill();
+        if (n === 0) { const mx = W * .26, mb = edge(0, mx) + 3 * u, mh = 28 * u; g.fillStyle = '#fbf6ec'; g.beginPath(); g.moveTo(mx - 6 * u, mb); g.lineTo(mx - 3.5 * u, mb - mh); g.lineTo(mx, mb - mh - 6 * u); g.lineTo(mx + 3.5 * u, mb - mh); g.lineTo(mx + 6 * u, mb); g.closePath(); g.fill(); }
+        if (nt) { const s = (6 + n * 4) * u, step = W / Math.max(nt, Math.round(nt * W / (400 * u) * .6)); for (let k = 0; k < Math.round(W / step); k++) { const x = step * (k + .5) + (r() - .5) * step * .4, y = edge(n, x) + 2 * u, st = s * 1.6, col2 = PAP[(k + n) % PAP.length]; // paper tulips standing on the layer's edge
+          shadow(g, .6); g.fillStyle = col; g.fillRect(x - s * .07, y - st, s * .14, st); g.beginPath(); g.ellipse(x + s * .3, y - st * .35, s * .32, s * .1, -.6, 0, 7); g.fill();
+          g.fillStyle = col2; g.beginPath(); const w = s * .8; g.moveTo(x - w / 2, y - st - s); g.lineTo(x - w * .2, y - st - s * .7); g.lineTo(x, y - st - s * 1.05); g.lineTo(x + w * .2, y - st - s * .7); g.lineTo(x + w / 2, y - st - s); g.quadraticCurveTo(x + w / 2, y - st, x, y - st); g.quadraticCurveTo(x - w / 2, y - st, x - w / 2, y - st - s); g.fill(); } }
+        g.shadowColor = 'transparent';
+      });
+      for (let k = 0; k < 2600; k++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(60,50,40,.035)'; g.fillRect(r() * W, H * .45 + r() * H * .55, 1.2, 1.2); } // a little paper grain
+    });
+    const clouds = [[.18, .2, 1], [.7, .13, .8], [.5, .32, .6]].map(([fx, fy, k], n) => ({ fx, y: fy * H, k, ph: n * 2 }));
+    const cloud = (c, x, y, k) => { shadow(c, .8); c.fillStyle = '#fffdf8'; c.beginPath(); const s = 22 * u * k; c.moveTo(x - s * 1.6, y); c.arc(x - s * .8, y - s * .1, s * .55, Math.PI, 0); c.arc(x, y - s * .35, s * .75, Math.PI, 0); c.arc(x + s * .9, y - s * .05, s * .5, Math.PI, 0); c.lineTo(x + s * 1.6, y); c.closePath(); c.fill(); c.shadowColor = 'transparent'; };
+    let ang = 0, last = 0;
+    return {
+      spawn: () => H * .74 + r() * 30 * u,
+      draw(c, t, v) {
+        clouds.forEach((cl) => cloud(c, ((cl.fx * W + t * 4 * u * cl.k) % (W + 120 * u)) - 60 * u, cl.y + Math.sin(t * .2 + cl.ph) * 2 * u, cl.k)); // paper clouds drifting by
+        c.drawImage(land, 0, 0, W, H);
+        const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v);
+        shadow(c, .5); windmill(c, W * .26, edge(0, W * .26) + 3 * u - 34 * u, 21 * u, ang, '#d9cfc2', '#fffaf0'); c.shadowColor = 'transparent';
+      },
+    };
+  },
+};
 const LANDS = {
   islands(W, H, sx, sy) {
     const u = Math.min(W / 400, H / 700), r = seeded(11), top = H * .76;
@@ -1537,6 +1649,7 @@ const LANDS = {
     };
   },
   tulips(W, H) {
+    if (TULIP_STYLES[tulLook]) return TULIP_STYLES[tulLook](W, H);
     const u = Math.min(W / 400, H / 700), r = seeded(5), hz = H * .52, vx = W * .5, vy = hz - 30 * u, O = TUL[tulLook] || TUL.pastel, COLS = O.cols;
     const strips = []; let x = -W * 2.2, k = 0; // fields in strips that run off to the horizon, green paths (or meadows) between, one strip a canal
     while (x < W * 3.2) { const wide = (k === 7 ? 26 : k % 2 ? O.gap[0] + r() * O.gap[1] : O.field[0] + r() * O.field[1]) * W / 400, kind = k % 2 ? (k === 7 ? 'canal' : 'path') : COLS[(k / 2) % COLS.length]; strips.push({ a: x, b: x + wide, kind, k }); x += wide; k++; }
