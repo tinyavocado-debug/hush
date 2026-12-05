@@ -2735,7 +2735,9 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
 const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
 const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null };
-let SLEEPY_RIB = null; // Sleepy's lilac ribbon, drawn between the first two hills
+let SLEEPY_RIB = null;
+const FOCUS_GUIDE = ['flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'flight'; // Focused's trial
+const FOCUS_FX = { trail: [], sw: 0, lastOut: 0 }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
 const DANCE_DIRS = [[1, 1, 1, 1], [-1, -1, -1, -1], [1, -1, 1, -1], [-1, 1, -1, 1], [1, 1, -1, -1], [-1, -1, 1, 1]];
 function dirsOf(n, prev) {
@@ -2962,9 +2964,18 @@ const Pull = (() => {
     }
     if (i === 5) { // Focused: one bird holds a course for the sun, a few wingbeats as each breath starts, then a long glide
       const kf = smooth(.7, 1, p);
-      if (kf > 0) { const lp = (Math.max(0, since - 2.4) % 16) / 16, fx = lerp(20, cx + 390 - 262.5 * es - 8, lp), fy = lerp(330, cd.sun[1] - 34 * ks + 2, lp) - 26 * Math.sin(Math.PI * lp);
-        const beat = (B.ph === 0 || B.ph === 2) && B.f < .25; c.strokeStyle = `rgba(40,52,70,${kf * (1 - smooth(.8, 1, lp))})`; c.lineWidth = 1.3; c.lineCap = 'round';
+      const kG = ease3(guideStep(5)), kB = kf * (FOCUS_GUIDE === 'flight' ? 1 - kG : 1); // in a session Flight's bird takes over from this one
+      if (kB > 0) { const lp = (Math.max(0, since - 2.4) % 16) / 16, fx = lerp(20, cx + 390 - 262.5 * es - 8, lp), fy = lerp(330, cd.sun[1] - 34 * ks + 2, lp) - 26 * Math.sin(Math.PI * lp);
+        const beat = (B.ph === 0 || B.ph === 2) && B.f < .25; c.strokeStyle = `rgba(40,52,70,${kB * (1 - smooth(.8, 1, lp))})`; c.lineWidth = 1.3; c.lineCap = 'round';
         bird(c, fx, fy, 5, beat ? Math.sin(t * 9) : .55); }
+      if (kG > 0 && FOCUS_GUIDE === 'flight') { // Flight: one bird crosses to the sun over the session, climbing as you breathe in, level on the hold, gliding down as you breathe out
+        const sunX = cx + 390 - 262.5 * es, sunY = cd.sun[1] - 34 * ks, pr = GUIDE[5].prog, bx = lerp(x0 + 30 + .32 * (x1 - x0), sunX - 12, pr), by = lerp(372, sunY + 6, pr) - 40 * B.k;
+        const F = FOCUS_FX, now = performance.now() / 1000; if (SESS.on && !SESS.paused) { F.trail.push([now, by]); while (F.trail.length && now - F.trail[0][0] > 9) F.trail.shift(); }
+        c.save(); c.setLineDash([1.5, 3.5]); c.lineWidth = 1; c.lineCap = 'round'; // its path behind it: the shape of your last few breaths
+        for (let n = 1; n < F.trail.length; n++) { const [t1, y1] = F.trail[n - 1], [t2, y2] = F.trail[n], a = (1 - (now - t2) / 9) * .45 * kG;
+          c.strokeStyle = `rgba(40,52,70,${a})`; c.beginPath(); c.moveTo(bx - (now - t1) * 11, y1); c.lineTo(bx - (now - t2) * 11, y2); c.stroke(); }
+        c.restore(); c.strokeStyle = `rgba(40,52,70,${kG})`; c.lineWidth = 1.5; c.lineCap = 'round';
+        bird(c, bx, by, 6.5, B.ph === 0 ? Math.sin(t * 7) : B.ph === 2 ? .3 : .55); } // wingbeats on the climb, wings held on the hold, a glide down
     }
     // the land, far to near
     band(c, H[0], x0, x1, col(2));
@@ -2998,7 +3009,7 @@ const Pull = (() => {
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
     if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
-    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); }
+    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight') focusGuide(c, w, h, t, dt, B); }
     screen();
   }
   // Calm (2026-12-03): the rolling hills are a far coastline, and the sea opens out in front of them as the view pulls back.
@@ -3035,7 +3046,31 @@ const Pull = (() => {
   // and leaves wet sand behind; on Hum's breath out the foam fizzes. A sailboat crosses the horizon over the session with the time
   // above it, passing a buoy where each step is due. Drawn in screen space, so it reads the same on a phone and a wide screen.
   let tideK = 0;
-  const GUIDE = [{ k: 0, t: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }]; // Calm's tide, Ready's sun, At ease's sway, Lighter's fireworks, Sleepy's lights
+  const GUIDE = [{ k: 0, t: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }, { k: 0, t: 0, prog: 0 }]; // Calm's tide, Ready's sun, At ease's sway, Lighter's fireworks, Sleepy's lights, Focused's
+  // Focused's trial (2026-12-05, ?focusguide=flight|globe|cloud): Flight is drawn with the bird above. Globe: the air is full of snow; each
+  // breath in stirs the flakes up, they hang still on a hold and drift down as you breathe out, and over the session the air clears.
+  // Cloud: your own breath in the cold: a soft cloud of breath drifts up from the bottom of the screen as you breathe out, a faint light
+  // gathers in as you breathe in, and on a hold it stays still.
+  const FLAKES = Array.from({ length: 150 }, () => ({ u: Math.random(), v: .06 + Math.random() * .8, z: Math.random() ** 1.5, ph: Math.random() * 7 }));
+  function focusGuide(c, w, h, t, dt, B) {
+    const kG = ease3(guideStep(5)); if (kG <= 0) return;
+    const F = FOCUS_FX, hold = B.ph === 1 || B.ph === 3, u = Math.min(1.4, Math.max(.9, h / 844)); F.sw += (dt || .016) * (hold ? .04 : 1);
+    if (FOCUS_GUIDE === 'globe') {
+      const spr = flakeSprite(), n = Math.round(FLAKES.length * (1 - .65 * GUIDE[5].prog));
+      for (let q = 0; q < n; q++) { const f = FLAKES[q], x = f.u * w + 16 * f.z * Math.sin(F.sw * .6 + f.ph) * u, y = f.v * h - (30 + 70 * f.z) * u * B.k + 6 * Math.sin(F.sw * .9 + f.ph * 2);
+        const r = (.55 + 2.1 * f.z * f.z) * 2.4 * u; c.globalAlpha = (.35 + .65 * f.z) * .9 * kG; c.drawImage(spr, x - r, y - r, r * 2, r * 2); }
+      c.globalAlpha = 1;
+    } else { // cloud
+      const P = SESS.cur || { inhale: 4000, exhale: 4000, holdIn: 0 }, O = [w / 2, h * .7], K = 11, outS = P.exhale / 1000;
+      if (B.ph === 2) F.lastOut = outS; // the last breath out's cloud keeps drifting and fading while you breathe in
+      for (let q = 0; q < K; q++) { const ub = q / K * .85, ag = B.ph === 2 ? (B.f - ub) * outS : B.ph === 0 ? (1 - ub) * (F.lastOut || outS) + B.f * P.inhale / 1000 : -1;
+        if (ag < 0) continue; const life = ag / (outS * 1.3 + 1.5); if (life >= 1) continue; const side = q % 2 ? 1 : -1;
+        const x = O[0] + side * (6 + ag * 9) * u + 10 * Math.sin(ag * 1.3 + q) * u, y = O[1] - ag * 30 * u - q * 1.5 * u, r = (18 + ag * 28) * u, a = .42 * (1 - life) * Math.min(1, ag * 4) * kG;
+        const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(246,250,255,${a})`); g.addColorStop(.6, `rgba(240,246,252,${a * .5})`); g.addColorStop(1, 'rgba(240,246,252,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+      if (B.ph === 0 || B.ph === 1) { const gr = B.ph === 0 ? (70 - 50 * B.f) * u : 20 * u, ga = (B.ph === 0 ? .12 + .14 * B.f : .26) * kG; // the breath in gathers to a small, still light
+        const g = c.createRadialGradient(O[0], O[1], 0, O[0], O[1], gr); g.addColorStop(0, `rgba(255,252,240,${ga})`); g.addColorStop(1, 'rgba(255,252,240,0)'); c.fillStyle = g; c.fillRect(O[0] - gr, O[1] - gr, gr * 2, gr * 2); }
+    }
+  }
   function guideStep(i) { // eases in as a session starts here on the card, out when it ends (on the clock, so it works with reduced motion too)
     const G = GUIDE[i], now = performance.now() / 1000, dt = Math.min(.1, now - (G.t || now)); G.t = now;
     const want = SESS.on && SESS.i === i ? 1 : 0; G.k = want ? Math.min(1, G.k + dt / 2.2) : Math.max(0, G.k - dt / 1.6);
