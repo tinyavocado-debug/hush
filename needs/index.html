@@ -2946,7 +2946,7 @@ const Pull = (() => {
       c.fillStyle = hg; c.fillRect(sunX - glow, sunY - glow, glow * 2, glow * 2);
       c.fillStyle = `rgba(255,241,212,${sa})`; c.beginPath(); c.arc(sunX, sunY, sunR, 0, 7); c.fill();
     }
-    if (i === 4) { // Sleepy: stars fill the widening sky, the northern lights come up, the moon rises and its glow breathes
+    if (i === 4) { // Sleepy: stars fill the widening sky and the northern lights come up (the moon was taken out 2026-12-05)
       W.stars.forEach((st) => { c.fillStyle = `rgba(255,244,220,${(.35 + .35 * Math.sin(t * 1.2 + st.ph)) * (.55 + .45 * kc)})`; c.fillRect(st.x, st.y, st.r, st.r); });
       const ka = smooth(.35, 1, p) * (.55 + .45 * b);
       // In a session here the northern lights fill the sky as you breathe in and quiet down as you breathe out (trial 2026-12-05,
@@ -2965,7 +2965,7 @@ const Pull = (() => {
       // under them: their lower edge has its own wave, level rather than following the ridges, and fades out over a few pixels below it.
       // Glide (Sleepy's session, chosen 2026-12-05): the ribbons rest low, and a light runs along them from the left as you breathe in, to
       // the far side at the top of the breath, and runs back as you breathe out. It moves at a steady pace (half speed at the turns, never
-      // stopped), so it turns the moment the breath does; the sighs go in two pushes, to a dotted tick, then the small sip more.
+      // stopped), so it turns the moment the breath does; the sighs go in two pushes, the first fill, then the small sip more.
       const glide = SLEEP_GUIDE === 'glide', live = glide && SESS.on && SESS.i === 4 && liveBreath && liveBreath.cycle !== -1;
       const qq = (u) => { u = clamp(u); return .5 * u + .5 * u * u * (3 - 2 * u); }, sg = live && SESS.cur?.split ? SESS.cur.split : 0;
       const gG = !live ? 0 : B.ph === 0 ? (sg ? (B.f < sg ? GLIDE_SIP * qq(B.f / sg) : GLIDE_SIP + (1 - GLIDE_SIP) * qq((B.f - sg) / (1 - sg))) : qq(B.f)) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - qq(B.f) : 0;
@@ -2982,8 +2982,6 @@ const Pull = (() => {
       const RY = SLEEPY_TOP; // the far ridge's highest point, so the lights clear it everywhere
       ribbon('120,226,196', () => RY - 130 / s, 22, [70, 120], .16, 0);
       SLEEPY_RIB = () => ribbon('176,150,250', () => RY - 55 / s, 16, [50, 90], -.11, 2); // drawn after the far ridge, in front of it
-      if (live && sg) { const xm = gx(GLIDE_SIP); c.save(); c.setLineDash([2 / s, 4 / s]); c.lineWidth = 1 / s; c.strokeStyle = `rgba(230,224,255,${.32 * kS})`; // the sighs' first fill
-        c.beginPath(); c.moveTo(xm, RY - 215 / s); c.lineTo(xm, RY - 40 / s); c.stroke(); c.restore(); }
       if (kS > 0) {
         const COLS = ['95,208,184', '180,156,240', '120,220,150', '150,170,250', '95,208,184', '200,150,230'], top0 = cy - h / s / 2; // top0: the top of the sky in view
         if (SLEEP_GUIDE === 'bloom') {
@@ -3035,9 +3033,7 @@ const Pull = (() => {
             const cardRib = SLEEPY_RIB; SLEEPY_RIB = () => { if (cardRib) cardRib(); c.globalCompositeOperation = 'lighter'; curtain(1, true); c.globalCompositeOperation = 'source-over'; }; } // lilac stays between the hills while it lifts
         }
       }
-      const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
-      const mgr = c.createRadialGradient(mx, my, 0, mx, my, mg); mgr.addColorStop(0, `rgba(244,234,210,${.25 + .25 * ks})`); mgr.addColorStop(1, 'rgba(244,234,210,0)'); c.fillStyle = mgr; c.fillRect(mx - mg, my - mg, mg * 2, mg * 2);
-      c.fillStyle = '#f4ead2'; c.beginPath(); c.arc(mx, my, 7, 0, 7); c.fill(); c.fillStyle = col(0); c.beginPath(); c.arc(mx - 3, my - 2.2, 6.3, 0, 7); c.fill();
+      // no moon since 2026-12-05 (Ingrid): the northern lights have the sky to themselves
     }
     if (i === 0) { // the rain cloud drifts off to the left and thins; the rain falls behind the hills
       const kr = smooth(.08, .8, p), cl = c.createRadialGradient(0, 0, 0, 0, 0, 1);
