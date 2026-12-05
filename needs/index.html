@@ -355,7 +355,7 @@
     border: 1px solid var(--line); background: rgba(239,230,216,.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     font: italic 400 23px/1 var(--serif); opacity: 0; pointer-events: none; transition: opacity .6s, background .4s, transform .2s; -webkit-tap-highlight-color: transparent; }
   body:not(:has(.fs-btn)) .info-btn { right: calc(env(safe-area-inset-right, 0px) + 10px); }
-  body:has(#card.on) .info-btn, body.info-open .info-btn { opacity: 1; pointer-events: auto; }
+  body.card-open:not(:has(#sess:not([hidden]))) .info-btn, body.info-open .info-btn { opacity: 1; pointer-events: auto; } /* from early in the opening (was: once the steps panel showed) */
   body.info-open .info-btn { background: rgba(239,230,216,.16); right: calc(env(safe-area-inset-right, 0px) + 10px); } /* the ground covers the full screen button, so the × takes the corner */
   .info-btn:active { transform: scale(.94); }
   .info-btn svg { display: none; width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
@@ -380,6 +380,8 @@
   .info .src { display: block; margin-top: 4px; font-size: 11px; color: var(--faint); }
   .info .src a { color: inherit; text-decoration: underline; text-decoration-color: rgba(246,234,214,.3); text-underline-offset: 3px; }
   .info .src a:hover { color: var(--soft); text-decoration-color: currentColor; }
+  .info .obs b a { color: inherit; text-decoration: underline; text-decoration-color: rgba(246,234,214,.3); text-underline-offset: 3px; }
+  .info .obs b a:hover { text-decoration-color: currentColor; }
   .info ul { list-style: none; margin: 0; padding: 0; }
   .info .also li { padding: 10px 0; border-bottom: 1px solid rgba(246,234,214,.1); font-size: 15px; line-height: 1.45; color: var(--ink); }
   .info .warn .mine { margin: 0 0 10px; font-size: 15px; line-height: 1.45; font-weight: 400; color: #fbf7ee; }
@@ -697,6 +699,7 @@ function A(node, kf, o) {
 function choose(i) {
   if (open >= 0 || busy) return;
   open = i; busy = true; anims = [];
+  setTimeout(() => open === i && document.body.classList.add('card-open'), T(500)); // the i comes in as the card opens, not after it settles
   const j = J[i], el = list.querySelector(`[data-i="${i}"]`), from = { ...rectIn(el), r: getComputedStyle(el).borderRadius }, to = target();
   const others = [...list.querySelectorAll('.it')].filter((b) => b !== el).map((b) => ({ b, k: +b.dataset.i, r: rectIn(b) }));
   const maxD = Math.max(...others.map((o) => Math.abs(o.k - i)));
@@ -803,7 +806,7 @@ function go(j) {
 }
 function back() {
   if (open < 0 || busy || SESS.on) return;
-  busy = true; card.classList.remove('on'); veil(0);
+  busy = true; card.classList.remove('on'); veil(0); document.body.classList.remove('card-open');
   if (PULL) Pull.back(backOut); else backOut(); // Pull back: the scene returns almost to the close-up first, then the card shrinks
 }
 function backOut() {
@@ -818,7 +821,7 @@ function settle() { // put the card back in its row, as it was
   const el = floating;
   if (el) { el.classList.remove('float', 'clear', 'big'); ['top', 'left', 'width', 'height'].forEach((p) => (el.style[p] = '')); list.children[+el.dataset.i].appendChild(el); }
   list.querySelectorAll('.it').forEach((b) => (b.style.transformOrigin = ''));
-  floating = null; open = -1; busy = false; setupRain(); if (PULL) Pull.reset();
+  floating = null; open = -1; busy = false; document.body.classList.remove('card-open'); setupRain(); if (PULL) Pull.reset();
 }
 list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) choose(+b.dataset.i); });
 card.addEventListener('click', (e) => {
@@ -2517,6 +2520,22 @@ const INFO = {
     obs: [['Levinson et al.', 2014, 'Counting breaths to ten cut mind-wandering over four weeks of practice.'],
       ['Ma et al.', 2017, 'Eight weeks of belly breathing improved attention and lowered a stress hormone.'],
       ['Zaccaro et al.', 2018, 'A review of slow breathing found people calmer and more alert.']] } };
+// Each source's page, keyed by the first word of its name and its year (checked 2026-12-05 against PubMed and Crossref).
+const SRC_URL = {
+  Balban2023: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/', Arch2006: 'https://pubmed.ncbi.nlm.nih.gov/16460668/',
+  Vlemincx2016: 'https://pubmed.ncbi.nlm.nih.gov/27404329/', Van2014: 'https://doi.org/10.1007/s10484-014-9253-x',
+  Brooks2014: 'https://pubmed.ncbi.nlm.nih.gov/24364682/', Röttger2021: 'https://doi.org/10.1007/s10484-020-09485-w',
+  McAllister2026: 'https://doi.org/10.1016/j.cpnec.2026.100360', Laborde2022: 'https://doi.org/10.1016/j.neubiorev.2022.104711',
+  Laborde2019: 'https://pubmed.ncbi.nlm.nih.gov/30736268/', Scullin2018: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5758411/',
+  Wilkes2017: 'https://pubmed.ncbi.nlm.nih.gov/27494342/', Fincham2023: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/',
+  American2021: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7853203/', AASM2021: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7853203/',
+  Tsai2015: 'https://hub.tmu.edu.tw/en/publications/efficacy-of-paced-breathing-for-insomnia-enhances-vagal-activity-/',
+  Broomfield2005: 'https://research-portal.uea.ac.uk/en/publications/towards-a-valid-reliable-measure-of-sleep-effort/',
+  Levinson2014: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4208398/', Ma2017: 'https://www.frontiersin.org/articles/10.3389/fpsyg.2017.00874/full',
+  Zaccaro2018: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6137615/', McGowan2013: 'https://eld.bl.uk/catalog/100170937688_0x000001',
+  Bae2021: 'https://doi.org/10.1111/psyp.13905', Screen: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9974389/' };
+const srcUrl = (label) => SRC_URL[label.split(/[ ,]/)[0] + (label.match(/\d{4}/)?.[0] || '')];
+const linked = (label, text = label) => { const u = srcUrl(label); return u ? `<a href="${u}" target="_blank" rel="noopener">${text}</a>` : text; }; // "From Hush" stays plain
 const infoEl = document.getElementById('info'), infoBtn = document.getElementById('infoBtn');
 function showInfo() {
   if (open < 0) return;
@@ -2527,11 +2546,11 @@ function showInfo() {
       <svg class="roots" aria-hidden="true"></svg>
       <svg class="sprout" viewBox="0 0 26 22" aria-hidden="true"><path d="M13 22V8M13 10C6 10 3 6 3 1C9 1 13 4 13 10M13 8C18 8 23 5 23 0C17 0 13 3 13 8"/></svg>
       <h2 id="infoName">${j.name}</h2><p class="for">${j.forLine}</p>
-      <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${d.tip[1]}</span></section>
-      <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${s}</span></li>`).join('')}</ul></section>
+      <section class="sec"><h3>Best conditions</h3><p class="tip">${d.tip[0]}</p><span class="src">${linked(d.tip[1])}</span></section>
+      <section class="sec"><h3>Also clears the sky</h3><ul class="also">${d.also.map(([t, s]) => `<li>${t}<span class="src">${linked(s)}</span></li>`).join('')}</ul></section>
       <section class="sec warn"><h3>Weather warnings</h3><p class="mine">${d.care}</p><ul>${CARE.map((t) => `<li>${t}</li>`).join('')}</ul>
         <span class="src"><a href="https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/tips-for-doing-breathing-and-relaxation-exercises" target="_blank" rel="noopener">NHS Inform</a> · <a href="https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know" target="_blank" rel="noopener">NCCIH</a> · <a href="https://casrai.org/salud/en/guides/breathwork" target="_blank" rel="noopener">breathwork safety guides</a></span></section>
-      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li><b>${w} <i>${y}</i></b><p>${f}</p></li>`).join('')}</ul></section>
+      <section class="sec"><h3>Observations</h3><ul class="obs">${d.obs.map(([w, y, f]) => `<li><b>${linked(`${w} ${y}`, `${w} <i>${y}</i>`)}</b><p>${f}</p></li>`).join('')}</ul></section>
       <button type="button" class="ghost up" data-act="up">Back up</button>
     </div></div>`;
   infoEl.querySelector('.up').onclick = hideInfo;
