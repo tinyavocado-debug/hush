@@ -2781,8 +2781,8 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 // The sun comes in from the right and rises as the view settles. In a session the scene follows the session's breath.
 // The old open scenes (Glow, Formation, Meadow, Bubbles, Aurora, One bird) are still at ?pull=0.
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
-const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
-const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null };
+const SLEEP_GUIDE = ['glide', 'bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'glide'; // Sleepy's guide: Glide (chosen 2026-12-05 from the "Hush · Sleepy aurora" canvas); Dance, Bloom and Fan before it
+const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null }, GLIDE_SIP = .75;
 let SLEEPY_RIB = null;
 // Focused on a wide screen (Ingrid 2026-12-05: not enough of the trees and valleys on a laptop). vh: at least this much of the world's
 // height in view (the width follows the screen); f: where the horizon sits, from the top. Phones and tall screens are unchanged.
@@ -2813,6 +2813,7 @@ const Pull = (() => {
       hills: [[462, 5, 60, 0], [478, 4, 80, 1], [532, 12, 85, 2], [652, 24, 110, 1]], sun: [300, 446] },
   ];
   const DPR = Math.min(2, devicePixelRatio || 1);
+  const SLEEPY_TOP = CARDS[4].hills[0][0] - 1.4 * CARDS[4].hills[0][1]; // the top of Sleepy's far ridge (its two waves at their highest)
   const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
   const ease3 = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -2958,17 +2959,31 @@ const Pull = (() => {
           const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${a})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
           c.fillStyle = ag; c.fillRect(soft ? ax - 1.5 : ax, top, soft ? 6 : 3.2, hh); } };
       const lumOf = (ax, ph) => .5 + .5 * Math.sin(ax / 23 + t * .5 + ph);
-      // the card's own northern lights (back to the first open card's Aurora, Ingrid 2026-12-05): two ribbons, teal low over the far ridge and
-      // lilac between the first two hills, brightest along their lower edge and fading upwards, brighter on the breath in. Sizes are in
-      // screen pixels (divided by s), so they look the same on a phone and a wide screen. In a session they give way to the Dance.
-      const ribbon = (col, baseF, amp, hr, sp, ph) => { const al = ka * (1 - kS); if (al <= .003) return; c.globalCompositeOperation = 'lighter';
+      // the card's own northern lights (back to the first open card's Aurora, Ingrid 2026-12-05): two ribbons, teal high and lilac lower,
+      // brightest along their lower edge and fading upwards, brighter on the breath in. Sizes are in screen pixels (divided by s), so they look
+      // the same on a phone and a wide screen. Since 2026-12-05 (Ingrid: tell the lights from the hills) they float in the sky with dark sky
+      // under them: their lower edge has its own wave, level rather than following the ridges, and fades out over a few pixels below it.
+      // Glide (Sleepy's session, chosen 2026-12-05): the ribbons rest low, and a light runs along them from the left as you breathe in, to
+      // the far side at the top of the breath, and runs back as you breathe out. It moves at a steady pace (half speed at the turns, never
+      // stopped), so it turns the moment the breath does; the sighs go in two pushes, to a dotted tick, then the small sip more.
+      const glide = SLEEP_GUIDE === 'glide', live = glide && SESS.on && SESS.i === 4 && liveBreath && liveBreath.cycle !== -1;
+      const qq = (u) => { u = clamp(u); return .5 * u + .5 * u * u * (3 - 2 * u); }, sg = live && SESS.cur?.split ? SESS.cur.split : 0;
+      const gG = !live ? 0 : B.ph === 0 ? (sg ? (B.f < sg ? GLIDE_SIP * qq(B.f / sg) : GLIDE_SIP + (1 - GLIDE_SIP) * qq((B.f - sg) / (1 - sg))) : qq(B.f)) : B.ph === 1 ? 1 : B.ph === 2 ? 1 - qq(B.f) : 0;
+      const gx = (g) => x0 + 20 + (x1 - x0 - 20) * g, fx = gx(gG), soft = 90 / s, kL = glide ? kS : 0;
+      const glideLit = (ax) => .28 + .72 * (1 - smooth(fx - soft, fx, ax)) + (live && gG > 0 && gG < .995 ? .5 * Math.exp(-(((ax - fx + soft * .4) / (soft * .45)) ** 2)) * Math.min(1, gG * 8) : 0);
+      const ribbon = (col, baseF, amp, hr, sp, ph) => { const al = glide ? lerp(ka, smooth(.35, 1, p), kL) : ka * (1 - kS); if (al <= .003) return; c.globalCompositeOperation = 'lighter';
         for (let ax = x0; ax <= x1; ax += 3 / s) { const xs = ax * s, base = baseF(ax) - (Math.sin(xs * .011 + t * sp + ph) * amp + Math.sin(xs * .027 - t * sp * 1.6) * amp * .45) / s;
-          const hh = (hr[0] + (hr[1] - hr[0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + ph))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + ph))) * (.55 + .45 * b) * al;
-          const g = c.createLinearGradient(0, base, 0, base - hh); g.addColorStop(0, `rgba(${col},${.32 * glow})`); g.addColorStop(.25, `rgba(${col},${.17 * glow})`); g.addColorStop(1, `rgba(${col},0)`);
-          c.fillStyle = g; c.fillRect(ax, base - hh, 3.2 / s, hh + 4 / s); }
+          const lit = kL > 0 ? lerp(1, glideLit(ax), kL) : 1, below = 10 / s;
+          const hh = (hr[0] + (hr[1] - hr[0]) * (.5 + .5 * Math.sin(xs * .018 + t * .25 + ph))) / s, glow = (.35 + .65 * (.5 + .5 * Math.sin(xs * .04 - t * 1.1 + ph))) * (glide && kL > 0 ? lerp(.55 + .45 * b, 1, kL) : .55 + .45 * b) * al * lit;
+          const e = below / (hh + below), g = c.createLinearGradient(0, base + below, 0, base - hh);
+          g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(e, `rgba(${col},${.32 * glow})`); g.addColorStop(e + .25 * (1 - e), `rgba(${col},${.17 * glow})`); g.addColorStop(1, `rgba(${col},0)`);
+          c.fillStyle = g; c.fillRect(ax, base - hh, 3.2 / s, hh + below); }
         c.globalCompositeOperation = 'source-over'; };
-      ribbon('120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0);
-      SLEEPY_RIB = () => ribbon('176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2); // drawn after the far ridge, behind the next hill
+      const RY = SLEEPY_TOP; // the far ridge's highest point, so the lights clear it everywhere
+      ribbon('120,226,196', () => RY - 130 / s, 22, [70, 120], .16, 0);
+      SLEEPY_RIB = () => ribbon('176,150,250', () => RY - 55 / s, 16, [50, 90], -.11, 2); // drawn after the far ridge, in front of it
+      if (live && sg) { const xm = gx(GLIDE_SIP); c.save(); c.setLineDash([2 / s, 4 / s]); c.lineWidth = 1 / s; c.strokeStyle = `rgba(230,224,255,${.32 * kS})`; // the sighs' first fill
+        c.beginPath(); c.moveTo(xm, RY - 215 / s); c.lineTo(xm, RY - 40 / s); c.stroke(); c.restore(); }
       if (kS > 0) {
         const COLS = ['95,208,184', '180,156,240', '120,220,150', '150,170,250', '95,208,184', '200,150,230'], top0 = cy - h / s / 2; // top0: the top of the sky in view
         if (SLEEP_GUIDE === 'bloom') {
@@ -2986,7 +3001,7 @@ const Pull = (() => {
           c.restore();
           const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
           c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
-        } else { // dance: the first Dance's movement (2026-12-05), and each breath in flows its own way (Ingrid: back to the first, with different directions)
+        } else if (SLEEP_GUIDE === 'dance') { // dance: the first Dance's movement (2026-12-05), and each breath in flows its own way (Ingrid: back to the first, with different directions)
           // The dance answers the breath at once (Ingrid 2026-12-05: it came too late on the breath in and stayed lively too long on the
           // breath out): a quick start that settles (1 - (1-f)³) instead of the slow-in, slow-out of B.k. The sighs go in two pushes, as the words say.
           const live = SESS.on && SESS.i === 4 && liveBreath, sg = live && SESS.cur?.split && B.ph === 0 ? SESS.cur.split : 0, quick = (u) => 1 - (1 - clamp(u)) ** 3;
@@ -3001,7 +3016,7 @@ const Pull = (() => {
           const pre = !liveBreath || liveBreath.cycle === -1;
           if (SESS.on && SESS.i === 4 && !pre) SLEEP_FX.morph = SESS.bAll === 0 && B.ph === 0 ? Math.max(SLEEP_FX.morph, B.f) : 1;
           const M = Spa.ease(SLEEP_FX.morph), mix3 = (c1, c2) => { const x = c1.split(',').map(Number), y = c2.split(',').map(Number); return x.map((v, n) => Math.round(v + (y[n] - v) * M)).join(','); };
-          const RIB = [['120,226,196', (ax) => H[0](ax) - 64 / s, 22, [70, 120], .16, 0], ['176,150,250', (ax) => H[1](ax) - 22 / s, 16, [50, 90], -.11, 2]];
+          const RIB = [['120,226,196', () => SLEEPY_TOP - 130 / s, 22, [70, 120], .16, 0], ['176,150,250', () => SLEEPY_TOP - 55 / s, 16, [50, 90], -.11, 2]];
           const CUR = [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].map(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
             const d = SLEEP_FX.prevDir[q] + (SLEEP_FX.dir[q] - SLEEP_FX.prevDir[q]) * mixK; SLEEP_FX.p[q] += (dt || .016) * sp * d; return { y0, ph, T: SLEEP_FX.p[q] }; });
           const curtain = (q, light) => { // light: the ribbon's own pass, added on as the card does ('lighter'), fading out as M grows
