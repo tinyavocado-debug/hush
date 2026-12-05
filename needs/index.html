@@ -3048,8 +3048,9 @@ const Pull = (() => {
     // Streaks of wind cross the valley with the gust, dotted lines on the tallest pines show how far they lean, and the evening comes on.
     const kW = i === 2 ? ease3(guideStep(2)) : 0, sway = (n, amt) => lerp(lean * amt, (.2 * B.k + .006 * Math.sin(t * 2.3 + n) * B.k) * amt, kW);
     if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr, n) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, i === 2 ? sway(n, .8) : lean * .6, kW > 0)); }
-    if (kW > 0) { // the gust: streaks of wind drifting right, strongest on the breath in
-      screen(); const al = (B.ph === 0 ? .5 : .32) * B.k * kW, y0 = h / 2 + (470 - cy) * s; c.strokeStyle = `rgba(255,255,255,${al})`; c.lineWidth = 1.2; c.lineCap = 'round';
+    const gustA = B.ph === 0 ? .5 * B.k : B.ph === 1 ? .5 * B.k : B.ph === 2 ? .5 * (1 - smooth(0, .15, B.f)) : 0; // only on the breath in; gone early in the breath out
+    if (kW > 0 && gustA > 0) { // the gust: streaks of wind drifting right, on the breath in
+      screen(); const al = gustA * kW, y0 = h / 2 + (470 - cy) * s; c.strokeStyle = `rgba(255,255,255,${al})`; c.lineWidth = 1.2; c.lineCap = 'round';
       for (let q = 0; q < 8; q++) { const x = ((t * 70 * Math.max(1, w / 390) + q * w / 4.7) % (w + 160)) - 80, y = y0 + (q + .5) * (h - y0) / 8 + 6 * Math.sin(q * 2.1);
         c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y - 8, x + 60, y); c.quadraticCurveTo(x + 90, y + 8, x + 120, y); c.stroke(); }
       world();
