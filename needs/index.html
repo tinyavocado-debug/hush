@@ -2733,8 +2733,17 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 // The sun comes in from the right and rises as the view settles. In a session the scene follows the session's breath.
 // The old open scenes (Glow, Formation, Meadow, Bubbles, Aurora, One bird) are still at ?pull=0.
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
-const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'bloom'; // Sleepy's trial
-const SLEEP_FX = { dance: 0 };
+const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
+const SLEEP_FX = { dance: 0, n: null, cur: null, prev: null };
+// Sleepy's Dance: a different dance for each breath, from the breath's number, so it is the same if you pause
+function danceOf(n) {
+  let a = (Math.abs(n) * 2654435761 + 977) % 2147483647 || 1; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+  const PAL = [[95, 208, 184], [180, 156, 240], [120, 220, 150], [150, 170, 250], [200, 150, 230], [110, 200, 220]];
+  const lead = Math.floor(r() * 4), dir = r() < .5 ? -1 : 1;
+  return { sx: dir > 0 ? -60 + r() * 120 : 340 + r() * 120, sd: dir,
+    c: [0, 1, 2, 3].map((q) => { const sgn = r() < .5 ? -1 : 1; return { wl1: 45 + r() * 75, wl2: 18 + r() * 24, v1: sgn * (.3 + r() * .5), v2: -sgn * (.6 + r() * .9), ph: r() * 6.28,
+      dy: (r() - .5) * 50, tall: q === lead ? 1.25 + r() * .3 : .7 + r() * .45, br: q === lead ? 1.25 : .65 + r() * .5, su: q === lead ? 1 : .3 + r() * .5, rgb: PAL[Math.floor(r() * PAL.length)] }; }) };
+}
 const Pull = (() => {
   const CARDS = [ // [sky top, horizon, far ridge, second ridge, middle hills, near hills, trees] at dusk (the card at rest) and in the better hour
     { pace: [4, 0, 8, 0], dusk: ['#b9806e', '#f4cf9e', '#c99278', '#a06a5e', '#6e4448', '#4e2e36', '#3a2228'], day: ['#5c7fb8', '#f6cfae', '#a7b5c4', '#8597ab', '#61788f', '#45607a', '#2f4558'],
@@ -2903,11 +2912,17 @@ const Pull = (() => {
           c.restore();
           const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
           c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
-        } else { // dance
+        } else { // dance: each breath in gets its own dance (Ingrid, 2026-12-05: more random, different each time, still flowing)
           const sp = .3 + 1.7 * bk; SLEEP_FX.dance += (dt || .016) * sp; const T = SLEEP_FX.dance, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
-          [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].forEach(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
-            strips(COLS[q], (ax) => y0 + amp * Math.sin(ax / 70 + T * .5 + ph) + amp * .35 * Math.sin(ax / 27 + T * 1.1 + ph), () => tall,
-              (ax) => (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + T * .9 + ph)), kS); });
+          const nB = SESS.bAll || 0; if (SLEEP_FX.n !== nB) { SLEEP_FX.prev = SLEEP_FX.cur || danceOf(nB - 1); SLEEP_FX.cur = danceOf(nB); SLEEP_FX.n = nB; }
+          const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .35)) : 1, P0 = SLEEP_FX.prev, P1 = SLEEP_FX.cur, L = (a, b2) => a + (b2 - a) * mixK; // the new dance blends in while the lights are still faint
+          const sx = L(P0.sx, P1.sx) + (B.ph === 0 ? B.f : 1) * L(P0.sd, P1.sd) * (x1 - x0) * .8; // a surge of light rolls across as you breathe in
+          [110, 190, 270, 350].forEach((base, q) => { const A = P0.c[q], C = P1.c[q], y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240 + L(A.dy, C.dy);
+            const wl1 = L(A.wl1, C.wl1), wl2 = L(A.wl2, C.wl2), v1 = L(A.v1, C.v1), v2 = L(A.v2, C.v2), ph = L(A.ph, C.ph), ta = L(A.tall, C.tall), br = L(A.br, C.br), su = L(A.su, C.su);
+            const rgb3 = [0, 1, 2].map((m) => Math.round(L(A.rgb[m], C.rgb[m]))).join(',');
+            const surge = (ax) => Math.exp(-(((ax - sx) / 70) ** 2)) * bk * su;
+            strips(rgb3, (ax) => y0 + amp * Math.sin(ax / wl1 + T * v1 + ph) + amp * .35 * Math.sin(ax / wl2 + T * v2 + ph * 1.7) - 60 * surge(ax),
+              (ax) => tall * ta * (1 + .4 * surge(ax)), (ax) => (.08 + .22 * bk) * br * (.5 + .5 * Math.sin(ax / 23 + T * .9 * Math.sign(v1) + ph)) * (1 + 1.2 * surge(ax)), kS); });
         }
       }
       const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
