@@ -2874,10 +2874,14 @@ const Pull = (() => {
     const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86);
     if (cd.sun && ks > 0) {
       let sunX = cx + 390 - 262.5 * es, sunY = cd.sun[1] - 34 * ks, sunR = 13, glow = i === 0 ? 92 + 26 * b : 80 + 8 * b; const sa = ks;
-      if (i === 5 && FOCUS_GUIDE === 'trace') { // Trace (Ingrid 2026-12-05): in a session the sun moves to the middle of the screen and grows, and the circle is traced round it
-        const kT = ease3(guideStep(5)), u = Math.min(1.4, Math.max(.9, h / 844)), tx = cx, ty = cy + (.43 * h - h / 2) / s;
-        sunX = lerp(sunX, tx, kT); sunY = lerp(sunY, ty, kT); sunR = lerp(13, 30 * u / s, kT); glow = lerp(glow, (150 + 20 * b) * u / s, kT);
-        FOCUS_FX.sun = [w / 2 + (sunX - cx) * s, h / 2 + (sunY - cy) * s, sunR * s, kT];
+      if (i === 5 && FOCUS_GUIDE === 'trace') { // Trace (Ingrid 2026-12-05): in a session the sun climbs to the middle of the sky and grows, and the circle is traced round it
+        // It rises along a gentle arc (up first, then across, as the sun climbs the sky), over about five seconds, growing as it goes.
+        const kG5 = guideStep(5), live = SESS.on && SESS.i === 5, m = live ? clamp(elapsedNow() / 5000) : ease3(kG5), kT = live ? .5 - .5 * Math.cos(Math.PI * m) : m;
+        const u = Math.min(1.4, Math.max(.9, h / 844)), hy = h / 2 + (H[0](cx) - cy) * s, tx = cx, ty = cy + (hy * .5 - h / 2) / s; // halfway between the top of the screen and the horizon
+        const ux = 1 - kT, sx0 = sunX, sy0 = sunY; // a quadratic arc from the low sun, its bend straight above where it starts
+        sunX = ux * ux * sx0 + 2 * ux * kT * sx0 + kT * kT * tx; sunY = ux * ux * sy0 + 2 * ux * kT * ty + kT * kT * ty;
+        const g = Spa.ease(clamp(kT * 1.1)); sunR = lerp(13, 30 * u / s, g); glow = lerp(glow, (150 + 20 * b) * u / s, g);
+        FOCUS_FX.sun = [w / 2 + (sunX - cx) * s, h / 2 + (sunY - cy) * s, sunR * s, smooth(.55, 1, kT)];
       }
       if (i === 0 && ks > 0) { // Calm: slow rays turning round the sun, brighter on the breath in
         c.save(); c.translate(sunX, sunY); c.rotate(t * .03);
@@ -3073,14 +3077,14 @@ const Pull = (() => {
   function focusGuide(c, w, h, t, dt, B, S) {
     const kG = ease3(guideStep(5)); if (kG <= 0) return;
     const F = FOCUS_FX, hold = B.ph === 1 || B.ph === 3, u = Math.min(1.4, Math.max(.9, h / 844)); F.sw += (dt || .016) * (hold ? .04 : 1);
-    if (FOCUS_GUIDE === 'trace') { // Trace: a fine circle of light draws itself round the sun as you breathe in, rests whole on a hold, and un-draws as you breathe out
-      if (FOCUS_FX.sun) { S.sx = FOCUS_FX.sun[0]; S.sy = FOCUS_FX.sun[1]; } // round the sun where it is now: the middle of the screen
+    if (FOCUS_GUIDE === 'trace') { const kR = FOCUS_FX.sun ? FOCUS_FX.sun[3] : 1; // Trace: a fine circle of light draws itself round the sun as you breathe in, rests whole on a hold, and un-draws as you breathe out
+      if (FOCUS_FX.sun) { S.sx = FOCUS_FX.sun[0]; S.sy = FOCUS_FX.sun[1]; } // round the sun where it is now; the circle fades in as the sun settles
       const R = (FOCUS_FX.sun ? FOCUS_FX.sun[2] + 44 * u : 46 * u), a0 = -Math.PI / 2, inn = B.ph === 0, full = B.ph === 1, from = inn || full ? 0 : B.ph === 2 ? Spa.ease(B.f) : 1, to = inn ? Spa.ease(B.f) : 1;
       c.save(); c.lineCap = 'round';
-      c.strokeStyle = `rgba(255,250,240,${.18 * kG})`; c.lineWidth = 1 * u; c.beginPath(); c.arc(S.sx, S.sy, R, 0, 7); c.stroke(); // the whole circle, faintly
-      if (to - from > .002) { c.shadowColor = 'rgba(255,244,220,.9)'; c.shadowBlur = 6; c.strokeStyle = `rgba(255,250,240,${(full ? .8 + .2 * Math.sin(t * 3) : .9) * kG})`; c.lineWidth = 1.6 * u;
+      c.strokeStyle = `rgba(255,250,240,${.18 * kG * kR})`; c.lineWidth = 1 * u; c.beginPath(); c.arc(S.sx, S.sy, R, 0, 7); c.stroke(); // the whole circle, faintly
+      if (to - from > .002) { c.shadowColor = 'rgba(255,244,220,.9)'; c.shadowBlur = 6; c.strokeStyle = `rgba(255,250,240,${(full ? .8 + .2 * Math.sin(t * 3) : .9) * kG * kR})`; c.lineWidth = 1.6 * u;
         c.beginPath(); c.arc(S.sx, S.sy, R, a0 + from * Math.PI * 2, a0 + to * Math.PI * 2); c.stroke();
-        const ae = a0 + (inn ? to : from) * Math.PI * 2; c.fillStyle = `rgba(255,252,244,${kG})`; c.beginPath(); c.arc(S.sx + R * Math.cos(ae), S.sy + R * Math.sin(ae), 2.2 * u, 0, 7); c.fill(); }
+        const ae = a0 + (inn ? to : from) * Math.PI * 2; c.fillStyle = `rgba(255,252,244,${kG * kR})`; c.beginPath(); c.arc(S.sx + R * Math.cos(ae), S.sy + R * Math.sin(ae), 2.2 * u, 0, 7); c.fill(); }
       c.restore();
     } else if (FOCUS_GUIDE === 'glow') { // Glow: the sun's light spreads across the snow as you breathe in and fades back as you breathe out
       const sg = (30 + 30 * B.k) * u, g2 = c.createRadialGradient(S.sx, S.sy, 0, S.sx, S.sy, sg); g2.addColorStop(0, `rgba(255,248,230,${.35 * B.k * kG})`); g2.addColorStop(1, 'rgba(255,248,230,0)');
