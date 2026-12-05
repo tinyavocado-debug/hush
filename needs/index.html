@@ -259,7 +259,7 @@
   .sess.tide .s-dots, .sess.tide .s-time { display: none; }
   .sess.tide .s-ctl { margin-top: auto; }
   .sess.sunrise .s-time { display: none; }
-  /* How the step and its lines are shown, trial 2026-12-05: Now (as before), Eyebrow, Title, Glass. ?steps= or the letters at the bottom left in a session */
+  /* How the step and its lines are shown, Now chosen 2026-12-05; Eyebrow, Title and Glass were tried and stay at ?steps= */
   .sess.st-eyebrow .s-step, .sess.st-glass .s-step { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
   .sess.st-eyebrow .s-name, .sess.st-glass .s-name { font-weight: 500; }
   .sess.st-eyebrow .s-how { margin-top: 10px; max-width: 26ch; font: italic 300 20px/1.35 var(--serif); letter-spacing: 0; text-transform: none; color: rgba(255,250,240,.94); }
@@ -278,10 +278,6 @@
     .sess.st-title .s-step { justify-content: center; align-items: flex-end; }
     .sess.st-glass .s-step { align-items: flex-end; min-height: 0; top: calc(var(--tt, 28px) + var(--th, 110px) / 2); transform: translateY(-50%); }
   }
-  .st-try { position: absolute; z-index: 9; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; }
-  .sess[hidden] ~ .st-try { display: none; }
-  .st-try button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; font-size: 11px; color: rgba(255,250,240,.6); background: rgba(18,14,22,.35); }
-  .st-try button[aria-pressed="true"] { color: #1a1420; background: rgba(255,250,240,.85); }
   /* At ease's Sway: the time, dots, step and words up in the sky under the title, so the pines have the lower screen */
   .sess.sway { top: calc(168px + env(safe-area-inset-top, 0px)); }
   .sess.sway .s-time { order: -2; font: 300 44px/1 var(--serif); letter-spacing: 0; color: #fffaf0; }
@@ -361,7 +357,6 @@
     <p class="s-time" id="sTime"></p>
     <div class="s-ctl"><button type="button" class="ghost" id="sPause">Pause</button><button type="button" class="ghost" id="sEnd">End</button></div>
   </div>
-  <div class="st-try" id="stTry" aria-label="Trial: how the step is shown"></div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -2450,16 +2445,12 @@ function veil(o, night = false) {
 veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
 // The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
 const STEPS_LOOKS = { now: 'Now', eyebrow: 'Eyebrow', title: 'Title', glass: 'Glass' };
-let STEPS_LOOK = [new URLSearchParams(location.search).get('steps'), localStorage.getItem('hush-steps')].find((k) => k in STEPS_LOOKS) || 'now';
+let STEPS_LOOK = [new URLSearchParams(location.search).get('steps')].find((k) => k in STEPS_LOOKS) || 'now'; // Now is chosen (2026-12-05); ?steps=eyebrow|title|glass shows the others
 function stepsLook(k) {
-  STEPS_LOOK = k; localStorage.setItem('hush-steps', k);
+  STEPS_LOOK = k; localStorage.removeItem('hush-steps');
   Object.keys(STEPS_LOOKS).forEach((x) => sess.classList.toggle('st-' + x, x === k));
-  [...stTry.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k));
   if (SESS.on && showStep.n !== undefined) showStep(showStep.n);
 }
-const stTry = $('#stTry');
-stTry.innerHTML = Object.entries(STEPS_LOOKS).map(([k, w]) => `<button type="button" data-k="${k}" title="${w}">${w[0]}</button>`).join('');
-stTry.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (b) stepsLook(b.dataset.k); });
 stepsLook(STEPS_LOOK);
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
