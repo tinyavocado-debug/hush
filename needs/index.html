@@ -2793,7 +2793,7 @@ let SLEEPY_RIB = null;
 const FOCUS_VIEWS = { both: { vh: 325, f: .36, sun: .64 }, tilt: { vh: 0, f: .27, sun: .82 }, wide: { vh: 460, f: .55, sun: .5 } }; // sun: how far down the sky the sun climbs to in a session
 const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCUS_VIEWS || new URLSearchParams(location.search).get('focusview') === 'off' ? new URLSearchParams(location.search).get('focusview') : 'both';
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
-const LIGHT_STEPS = ['freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'freewheel'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Freewheel (chosen 2026-12-05); balloon, bike or off
+const LIGHT_STEPS = ['thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'thread'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Thread (chosen 2026-12-05); freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
 const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (2026-12-05 trial, like Calm's boat): stars, sheep, lights or off
 const EASE_STEPS = ['walk', 'town', 'off'].includes(new URLSearchParams(location.search).get('easesteps')) ? new URLSearchParams(location.search).get('easesteps') : 'walk'; // At ease's Sway: how the steps show (2026-12-05 trial, like Calm's boat): walk (Walk home), town (Lights out) or off
@@ -3112,7 +3112,7 @@ const Pull = (() => {
       c.fillStyle = col(6); W.near.forEach((tr, n) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? sway(n + 5, 1) : lean * .4, kW > 0));
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
-    if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
+    if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); if (EASE_STEPS !== 'off') easeNames(c); world(); } // the evening comes on through the session
     if (i === 4 && SLEEP_STEPS !== 'off' && GUIDE[4].k > 0) { screen(); const wx = (X) => cx + (X - w / 2) / s, sy = (Y) => h / 2 + (Y - cy) * s; sleepSteps(c, w, h, t, B, (X) => sy(H[1](wx(X))), sy(SLEEPY_TOP)); }
     if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight' && FOCUS_GUIDE !== 'horizon') focusGuide(c, w, h, t, dt, B, { sx: w / 2 + (cx + 390 - 262.5 * es - cx) * s, sy: h / 2 + (cd.sun[1] - 34 * ks - cy) * s, snowY: h / 2 + (590 - cy) * s }); }
     screen();
@@ -3511,6 +3511,7 @@ const Pull = (() => {
     c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
     c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
     if (kF > 0 && LIGHT_STEPS === 'freewheel') freewheel(c, t, kF, Wf, u, TH.R.top, B);
+    if (kF > 0 && LIGHT_STEPS === 'thread') thread(c, t, kF, Wf, u, TH.R.top, B);
     if (kF > 0 && LIGHT_STEPS === 'bike') bikeRide(c, t, kF, Wf, u, TH.R.top);
     const kl = smooth(.06, .75, p); // the low cloud lifts and clears
     if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
@@ -3576,17 +3577,23 @@ const Pull = (() => {
     c.restore();
   }
   // At ease's steps in the scene (2026-12-05 trial, ?easesteps=, like Calm's boat), on the far ridge by the town.
-  // Walk home (walk): a walker with a lantern follows a path along the ridge, past a signpost with each step's name, to a cabin with a lit window.
-  // It reaches each signpost as its step is due and waits there until the step starts (stepT), so it never jumps.
+  // Walk home (walk): a walker with a lantern walks along the ridge, past a signpost with each step's name, to a cabin with a lit window.
+  // The signposts stand evenly across the screen (like Lighter's windmills), so the walker goes at a different speed in each step;
+  // it reaches each signpost as its step is due and waits there until the step starts (stepT), so it never jumps.
   // Lights out (town): the town's windows light up as the session starts, its houses split left to right into the steps by their share;
   // as each step ends its houses go dark, so by the end the town has switched off. The step under way is named under its houses.
-  function easePos() {
+  function easePos() { // 0..1 along the walk, the steps evenly spaced
     if (!SESS.on) return 1;
-    const sh = SESS.share, el = elapsedNow(), st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
-    let a = 0; for (let n = 0; n < st; n++) a += sh[n]; const b = a + sh[st];
-    return lerp(a, b, clamp((el - T0) / Math.max(1, b * SESS.total - T0)));
+    const sh = SESS.share, N = sh.length, el = elapsedNow(), st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += sh[n];
+    return (st + clamp((el - T0) / Math.max(1, end * SESS.total - T0))) / N;
   }
-  const EW = { f: null, t: 0, ph: 0, a: 0 };
+  const EW = { f: null, t: 0, ph: 0, a: 0, names: [] };
+  function easeNames(c) { // the steps' names, drawn over the whole scene so the nearer trees never cover them
+    c.save(); c.textAlign = 'center'; c.shadowColor = 'rgba(30,40,34,.5)'; c.shadowBlur = 4;
+    EW.names.forEach(([tx, x, y, a, sz]) => { c.globalAlpha = a; c.fillStyle = '#fffaf0'; c.font = `400 ${sz}px Jost, system-ui, sans-serif`; c.fillText(tx, x, y); });
+    c.restore();
+  }
   function townGroup(W, hs) { // which step a house belongs to, by where it stands in the town
     const H0 = W.houses[0].x, H1 = W.houses[W.houses.length - 1].x + W.houses[W.houses.length - 1].w, f = (hs.x + hs.w / 2 - H0) / (H1 - H0);
     let acc = 0; for (let n = 0; n < SESS.share.length; n++) { acc += SESS.share[n]; if (f < acc) return n; } return SESS.share.length - 1;
@@ -3597,7 +3604,7 @@ const Pull = (() => {
     const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T = SESS.stepT || [];
     c.save(); c.shadowColor = 'rgba(255,196,120,.9)'; c.shadowBlur = 7 * DPR;
     W.houses.forEach((hs, n) => { const g = townGroup(W, hs);
-      const on = g > st ? .7 : g === st ? .78 + .22 * B.k : .78 * (1 - clamp((el - (T[g + 1] ?? el)) / 3000));
+      const on = g > st ? .7 : g === st ? .78 + .22 * B.k : .78 * (1 - clamp((el - (T[g + 1] ?? -1e9)) / 3000));
       if (on <= .01) return;
       W.swins[n].forEach((wn) => { c.fillStyle = `rgba(255,214,150,${k * on * (.9 + .1 * Math.sin(t * 1.3 + wn.tw))})`; c.fillRect(wn.x, wn.y, 2.6, 3.2); }); });
     c.restore();
@@ -3607,16 +3614,18 @@ const Pull = (() => {
     c.save(); c.textAlign = 'center'; c.font = `400 ${11 * u}px Jost, system-ui, sans-serif`; c.shadowColor = 'rgba(30,40,34,.45)'; c.shadowBlur = 4;
     if (EASE_STEPS === 'town') { // the step under way, named under its houses
       const st = SESS.step || 0, xs = W.houses.filter((hs) => townGroup(W, hs) === st).map((hs) => sx(hs.x + hs.w / 2));
-      if (xs.length) { const x = (Math.min(...xs) + Math.max(...xs)) / 2; c.globalAlpha = k; c.fillStyle = '#fffaf0'; c.fillText(ST[SESS.j.steps[st]].w, x, fy(x) + 16 * u); }
+      EW.names = []; if (xs.length) { const x = (Math.min(...xs) + Math.max(...xs)) / 2; EW.names.push([ST[SESS.j.steps[st]].w, x, fy(x) + 22 * u, k, 12.5 * u]); }
       c.restore(); return;
     }
-    const L = w * .12, R = w * .8, xAt = (f) => lerp(L, R, f), py = (x) => fy(x) + 5 * u;
-    c.globalAlpha = .5 * k; c.strokeStyle = '#f6ecd8'; c.lineWidth = 1.3 * u; c.setLineDash([3 * u, 4 * u]); c.shadowBlur = 0; // the path
-    c.beginPath(); for (let x = L - 14 * u; x <= R; x += 4) (x === L - 14 * u ? c.moveTo(x, py(x)) : c.lineTo(x, py(x))); c.stroke(); c.setLineDash([]); c.shadowBlur = 4;
-    stepMarks().forEach((m) => { const x = xAt(m.f), y = py(x); c.globalAlpha = k * (m.done ? 1 : .8); // a signpost where each step is due
+    const N = SESS.j.steps.length, L = w * .15, R = w * .8, xAt = (f) => lerp(L, R, f), py = (x) => fy(x) + 1.5 * u;
+    c.font = `400 ${12 * u}px Jost, system-ui, sans-serif`;
+    const fu = Math.min(1.7, Math.max(1, w / 760)) * u; // the walker, signposts and cabin a little bigger on a wide screen
+    EW.names = [];
+    stepMarks().forEach((m) => { const x = xAt(m.n / N), y = py(x), u = fu, tu = fu / Math.min(1.7, Math.max(1, w / 760)); c.globalAlpha = k * (m.done ? 1 : .8); // a signpost where each step starts
       c.strokeStyle = '#4a3c2e'; c.lineWidth = 1.3 * u; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 11 * u); c.stroke();
       c.fillStyle = '#eadcc0'; c.beginPath(); c.moveTo(x - 1 * u, y - 11 * u); c.lineTo(x + 6 * u, y - 11 * u); c.lineTo(x + 8 * u, y - 9.3 * u); c.lineTo(x + 6 * u, y - 7.6 * u); c.lineTo(x - 1 * u, y - 7.6 * u); c.closePath(); c.fill();
-      c.fillStyle = m.done ? '#fffaf0' : 'rgba(255,250,240,.82)'; c.fillText(m.w, x, y + 13 * u); });
+      EW.names.push([m.w, x, y + 16 * tu, k * (m.done ? 1 : .82), 12 * tu]); });
+    { const u = fu;
     const hx = R + 11 * u, hb = py(hx) + 1 * u; c.globalAlpha = k; c.shadowBlur = 0; // the cabin at the end, its window lit
     c.fillStyle = '#4a3c34'; c.fillRect(hx - 7 * u, hb - 8 * u, 14 * u, 8 * u); c.fillRect(hx + 3 * u, hb - 15 * u, 2.2 * u, 4 * u);
     c.beginPath(); c.moveTo(hx - 9 * u, hb - 7.6 * u); c.lineTo(hx, hb - 14 * u); c.lineTo(hx + 9 * u, hb - 7.6 * u); c.closePath(); c.fill();
@@ -3634,6 +3643,7 @@ const Pull = (() => {
     const gr = (6 + 2 * B.k) * u, g = c.createRadialGradient(lx, ly, 0, lx, ly, gr); g.addColorStop(0, `rgba(255,214,140,${.75 * k})`); g.addColorStop(1, 'rgba(255,214,140,0)');
     c.globalAlpha = 1; c.fillStyle = g; c.fillRect(lx - gr, ly - gr, gr * 2, gr * 2);
     c.globalAlpha = k; c.fillStyle = '#fff0c8'; c.fillRect(lx - .9 * u, ly - 1.2 * u, 1.8 * u, 2.4 * u);
+    }
     c.restore(); c.textAlign = 'start';
   }
   // Balloon: a striped hot-air balloon rises from over the far hills into the sky over the session, past a small cloud with each step's name.
@@ -3678,6 +3688,28 @@ const Pull = (() => {
         tulips: [circ(tx + 2, ty - 2.2, 1.4), circ(tx + 3.5, ty - 3.4, 1.4), circ(tx + 5, ty - 2.2, 1.4)] };
     };
   })();
+  // Thread (chosen 2026-12-05 from the "Hush · Lighter steps" canvas, over Lone rider and Rider and ticks; like Calm's boat): a hairline of light
+  // is drawn along the far ridge, left to right, over the session, its tip brighter on each breath in. A small notch, and the step's name in small
+  // capitals above it, where each step starts: evenly across the screen, except the last, which stands just right of the windmill (Ingrid).
+  // The line reaches each notch as its step is due and waits there until the step really starts (SESS.stepT), so it never jumps.
+  function thread(c, t, kF, W, u, top, B) {
+    const N = SESS.j.steps.length, XA = .04 * W, XB = .96 * W, ry = (x) => top(0, x) + 4 * u;
+    const marks = [XA]; for (let n = 1; n < N; n++) marks.push(lerp(XA, XB, n / N)); marks[N - 1] = Math.max(marks[N - 1], W * .72 + 30 * u); marks.push(XB);
+    const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
+    let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
+    const x = SESS.on ? lerp(marks[st], marks[st + 1], clamp((el - T0) / Math.max(1, end - T0))) : XB;
+    const line = () => { c.beginPath(); c.moveTo(XA, ry(XA)); for (let q = XA + 3; q < x; q += 3) c.lineTo(q, ry(q)); c.lineTo(x, ry(x)); };
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (x > XA + .5) { line(); c.strokeStyle = `rgba(255,246,220,${.3 * kF})`; c.lineWidth = 5 * u; c.stroke(); line(); c.strokeStyle = `rgba(255,250,240,${kF})`; c.lineWidth = 1.2 * u; c.stroke(); }
+    c.font = `500 ${9.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; if ('letterSpacing' in c) c.letterSpacing = `${1.7 * u}px`;
+    for (let n = 1; n < N; n++) { const mx = marks[n], my = ry(mx), passed = SESS.step >= n;
+      c.strokeStyle = `rgba(255,250,240,${.85 * kF})`; c.lineWidth = u; c.beginPath(); c.moveTo(mx, my - 3 * u); c.lineTo(mx, my + 3 * u); c.stroke();
+      c.fillStyle = `rgba(255,255,255,${(passed ? .95 : .55) * kF})`; c.shadowColor = 'rgba(40,60,80,.45)'; c.shadowBlur = 6 * u;
+      c.fillText(ST[SESS.j.steps[n]].w.toUpperCase(), mx, my - 9 * u); c.shadowColor = 'transparent'; }
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    c.fillStyle = `rgba(255,255,255,${kF})`; c.beginPath(); c.arc(x, ry(x), (1.6 + 1.2 * B.k) * u, 0, 7); c.fill(); // the tip, breathing
+    c.restore();
+  }
   function freewheel(c, t, kF, W, u, top, B) {
     const N = SESS.j.steps.length, xAt = (f) => lerp(-.06 * W, .98 * W, f), ry = (x) => top(0, x) + 4 * u;
     const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
