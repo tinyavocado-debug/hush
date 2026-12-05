@@ -2386,7 +2386,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !SESS.on) back();
 // The words show for the first few breaths of each step; a card with `nudge` brings the breath-out word back
 // for one breath about once a minute after that. Sleepy ends quietly, with no bells.
 const JID = ['calm', 'ready', 'ease', 'lighter', 'sleepy', 'focused'];
-const SETTLE = 1500, WORD_BREATHS = 4, FREE_WORD_BREATHS = 2, MIN_MIN = 5, MAX_MIN = 120;
+const SETTLE = 1500, WORD_LEAD = 400, WORD_BREATHS = 4, FREE_WORD_BREATHS = 2, MIN_MIN = 5, MAX_MIN = 120;
 const nstore = Spa.store('needs');
 // A card with `len` keeps its own length (default `len`), and `lens` adds shorter stops below five minutes (Ready's 2-minute top-up).
 const lenKey = (j) => (j.len ? `minutes/${JID[J.indexOf(j)]}` : 'minutes');
@@ -2423,7 +2423,7 @@ function startSession() {
   const n = j.steps.length, sum = j.share ? j.share.reduce((a, x) => a + x, 0) : n;
   Object.assign(SESS, { on: true, i, j, share: j.share ? j.share.map((x) => x / sum) : j.steps.map(() => 1 / n), total: minutes * 60000,
     start: Date.now(), pausedAt: 0, pausedFor: 0, paused: false, step: 0, bN: 0, bAll: 0, bStart: 0,
-    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '' });
+    wordsUntil: (j.lead ? j.lead.breaths : 0) + WORD_BREATHS, cueAt: 0, cueBreath: -1, lastSecs: -1, word: '', pre: false });
   SESS.cur = breathPattern();
   sess.hidden = false; sess.classList.remove('controls', 'paused'); sess.classList.toggle('tide', PULL && i === 0); sess.classList.toggle('sunrise', PULL && i === 1); sess.classList.toggle('sway', PULL && i === 2); sess.classList.toggle('budding', PULL && i === 3); sess.classList.toggle('trace', PULL && i === 5 && FOCUS_GUIDE === 'trace'); sess.classList.toggle('fmist', PULL && i === 5 && FOCUS_GUIDE === 'mist'); sPause.textContent = 'Pause';
   sDots.innerHTML = j.steps.map(() => '<i></i>').join('');
@@ -2501,7 +2501,18 @@ function sessFrame() {
   if (SESS.j.dark) { const letGo = STEP_P[SESS.j.steps[SESS.step]].free; veil(letGo ? .9 : .6 * Math.min(1, el / SESS.total)); sess.classList.toggle('dark', !!letGo); }
   const say = into >= 0 && (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && b.stage === 'out')); // the nudge: the breath-out word, once
   const word = SESS.paused ? 'paused' : say ? wordFor(b, SESS.cur) : '';
-  if (word !== SESS.word) { SESS.word = word; sWord.classList.add('off'); clearTimeout(sessFrame.t); sessFrame.t = setTimeout(() => { sWord.textContent = word; sWord.classList.toggle('off', !word); }, 300); }
+  // The word lands on the turn (2026-12-05; it used to come in 0.3 to 0.75s late): look WORD_LEAD ahead, fade the old word out
+  // before the turn, and put the new one in as the breath turns. Across a breath's end it guesses the next breath in's word.
+  let soon = word;
+  if (!SESS.paused) { const ms = into - SESS.bStart + WORD_LEAD;
+    if (into < 0 || ms < SESS.cur.cycle) { if (ms >= 0) { const a = Spa.breathAt(ms, SESS.cur); soon = (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && a.stage === 'out')) ? wordFor(a, SESS.cur) : ''; } }
+    else soon = b.cycle + 1 < SESS.wordsUntil ? wordFor({ stage: 'in', f: 0, k: 0 }, SESS.cur) : ''; }
+  if (word !== SESS.word) {
+    SESS.word = word; clearTimeout(sessFrame.t);
+    if (sWord.classList.contains('off')) { sWord.textContent = word; sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
+    else { sWord.classList.add('off'); sessFrame.t = setTimeout(() => { sWord.textContent = word; sWord.classList.toggle('off', !word); }, 300); } // a change it didn't see coming
+  } else if (soon !== word && word && !SESS.pre) { SESS.pre = true; sWord.classList.add('off'); }
+  else if (soon === word && SESS.pre) { SESS.pre = false; sWord.classList.toggle('off', !word); } // the guess was wrong: the word stays
   const secs = Math.ceil(left / 1000);
   if (secs !== SESS.lastSecs) { SESS.lastSecs = secs; sTime.textContent = Spa.fmtClock(secs); document.title = `${Spa.fmtClock(secs)} · ${SESS.j.name}`; }
   if (left <= 0 && !SESS.paused) finishSession(false);
@@ -2968,6 +2979,8 @@ const Pull = (() => {
           const og = c.createRadialGradient(ox, oy, 0, ox, oy, 60 + 40 * bk); og.addColorStop(0, `rgba(170,240,220,${(.25 + .25 * bk) * kS})`); og.addColorStop(1, 'rgba(170,240,220,0)');
           c.fillStyle = og; c.fillRect(ox - 110, oy - 110, 220, 220);
         } else { // dance: the first Dance's movement (2026-12-05), and each breath in flows its own way (Ingrid: back to the first, with different directions)
+          const sg = SESS.on && SESS.i === 4 && SESS.cur?.split && B.ph === 0 ? SESS.cur.split : 0; // the sighs in two pushes, as the words say: the first fill, then a little more
+          const bk = sg ? (B.f < sg ? .7 * Spa.ease(B.f / sg) : .7 + .3 * Spa.ease((B.f - sg) / (1 - sg))) : B.k;
           const sp = .3 + 1.7 * bk, nB = SESS.bAll || 0, amp = 6 + 70 * bk, tall = 70 + 150 * bk;
           if (SLEEP_FX.n !== nB) { SLEEP_FX.prevDir = SLEEP_FX.dir || dirsOf(nB - 1); SLEEP_FX.dir = dirsOf(nB, SLEEP_FX.prevDir); SLEEP_FX.n = nB; }
           const mixK = B.ph === 0 ? Spa.ease(clamp(B.f / .3)) : 1; // the curtains ease round to their new way while the lights are still faint
