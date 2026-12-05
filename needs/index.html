@@ -2795,7 +2795,7 @@ const FOCUS_VIEW = new URLSearchParams(location.search).get('focusview') in FOCU
 const FOCUS_GUIDE =['mist', 'trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'mist'; // Focused's guide: Mist (2026-12-05); the trials before it: trace, horizon, glow, flight, globe, cloud
 const LIGHT_STEPS = ['thread', 'freewheel', 'balloon', 'bike', 'off'].includes(new URLSearchParams(location.search).get('lightsteps')) ? new URLSearchParams(location.search).get('lightsteps') : 'thread'; // Lighter's Budding fireworks: how the steps show (like Calm's boat): Thread (chosen 2026-12-05); freewheel, balloon, bike or off
 const FOCUS_STEPS = ['ski', 'trail', 'prints', 'off'].includes(new URLSearchParams(location.search).get('focussteps')) ? new URLSearchParams(location.search).get('focussteps') : 'trail'; // Focused's Mist: how the steps show (like Calm's boat): Trail (chosen 2026-12-05); ski, prints or off
-const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (2026-12-05 trial, like Calm's boat): stars, sheep, lights or off
+const SLEEP_STEPS = ['stars', 'sheep', 'lights', 'off'].includes(new URLSearchParams(location.search).get('sleepsteps')) ? new URLSearchParams(location.search).get('sleepsteps') : 'stars'; // Sleepy: how the steps show (like Calm's boat): Stars (chosen 2026-12-05); sheep, lights or off
 const EASE_STEPS = ['walk', 'town', 'off'].includes(new URLSearchParams(location.search).get('easesteps')) ? new URLSearchParams(location.search).get('easesteps') : 'walk'; // At ease's Sway: how the steps show (2026-12-05 trial, like Calm's boat): walk (Walk home), town (Lights out) or off
 const READY_STEPS = ['caravan', 'dial', 'off'].includes(new URLSearchParams(location.search).get('readysteps')) ? new URLSearchParams(location.search).get('readysteps') : 'caravan'; // Ready's Sunrise: how the steps show (2026-12-05 trial, like Calm's boat): caravan, dial or off
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0, sun: null }; // Sleepy's lilac ribbon, drawn between the first two hills
@@ -3523,7 +3523,7 @@ const Pull = (() => {
   }
   // Lighter's steps in the scene (2026-12-05 trial, like Calm's boat). Where each step after the first is due, as a share of the session.
   function stepMarks() { let acc = 0; const out = []; (SESS.share || []).forEach((x, n) => { if (n > 0) out.push({ f: acc, n, w: ST[SESS.j.steps[n]].w, done: SESS.step >= n }); acc += x; }); return out; }
-  // Sleepy's steps in the scene (2026-12-05 trial, like Calm's boat; ?sleepsteps=stars|sheep|lights|off). Spaced by each step's share of the
+  // Sleepy's steps in the scene (like Calm's boat): Stars, chosen 2026-12-05 over Sheep and Lights out (still at ?sleepsteps=sheep|lights|off) and over the canvas takes Come out, Crescent and Setting star. Spaced by each step's share of the
   // session, so whatever travels goes at one slow pace; it waits at a step's mark if the step starts late (after its fewest breaths).
   // Stars: a small light travels across the sky over the session and draws a constellation behind it, a star with each step's name where it is due.
   // Sheep: a sheep walks the second ridge and hops a little fence as each step starts (counting sheep). Lights out: a cottage on the ridge for
