@@ -425,6 +425,7 @@ const J = [
       free: ['Breathe your own way. Notice how you feel now.'],
     },
     hereHow: { // Sway's lines (here only; the rooms keep the lines above)
+      sigh: ['In through your nose as the tall pine on the left leans to the ring, then a small sip more to touch the star. A long breath out through your mouth, and let your shoulders drop.'],
       steady: ['In through your nose as the gust bends the pines, out as they settle back. If a count feels long, take a shorter one.',
         'When a thought about the day pulls you away, notice it, and come back to the breath out.'],
       recovery: ['A longer breath out, as the pines take their time to straighten. If it runs out early, rest until the next breath in.'],
@@ -3059,7 +3060,9 @@ const Pull = (() => {
     // Sway (chosen 2026-12-05 from the "Hush · At ease session guides" canvas over Hammock, Lights out, Moon, Glow tree, Rings, Owl and Forest wave):
     // in a session here a gust blows through as you breathe in and the pines bend over, their tops most; they straighten on the breath out.
     // Streaks of wind cross the valley with the gust, dotted lines on the tallest pines show how far they lean, and the evening comes on.
-    const kW = i === 2 ? ease3(guideStep(2)) : 0, sway = (n, amt) => lerp(lean * amt, (.2 * B.k + .006 * Math.sin(t * 2.3 + n) * B.k) * amt, kW);
+    const kW = i === 2 ? ease3(guideStep(2)) : 0, sighW = kW > 0 && SESS.on && SESS.cur?.split ? SESS.cur.split : 0;
+    const bW = sighW && B.ph === 0 ? (B.f < sighW ? STAR_M * Spa.ease(B.f / sighW) : STAR_M + (1 - STAR_M) * Spa.ease((B.f - sighW) / (1 - sighW))) : B.k; // the sighs in two pushes: the first fill, then the sip more
+    const sway = (n, amt) => lerp(lean * amt, (.2 * bW + (sighW ? 0 : .006 * Math.sin(t * 2.3 + n) * bW)) * amt, kW); // no flutter in the sighs, so the top lands on the ring and the star
     if (W.mid) { c.fillStyle = col(6); W.mid.forEach((tr, n) => tree(c, tr.x, H[2](tr.x) + 3, tr.h, i === 2 ? sway(n, .8) : lean * .6, kW > 0)); }
     const gustA = B.ph === 0 ? .5 * B.k : B.ph === 1 ? .5 * B.k : B.ph === 2 ? .5 * (1 - smooth(0, .15, B.f)) : 0; // only on the breath in; gone early in the breath out
     if (kW > 0 && gustA > 0) { // the gust: streaks of wind drifting right, on the breath in
@@ -3079,6 +3082,7 @@ const Pull = (() => {
         W.near.filter((tr) => tr.h > 180).forEach((tr) => { const base = H[3](tr.x) + 6; c.beginPath(); for (let q = 0; q <= 10; q++) { const u = q / 10; c.lineTo(tr.x + .2 * tr.h * Math.pow(u, 1.6), base - tr.h * u); } c.stroke(); });
         c.restore(); }
       c.fillStyle = col(6); W.near.forEach((tr, n) => tree(c, tr.x, H[3](tr.x) + 6, tr.h, i === 2 ? sway(n + 5, 1) : lean * .4, kW > 0));
+      if (kW > 0) eveningStar(c, W.near[0], H[3], B, sighW, t, kW, s);
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
     if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
@@ -3195,12 +3199,33 @@ const Pull = (() => {
     return G.k;
   }
   function tideStep() { tideK = guideStep(0); }
+  // Sigh in Sway: Evening star (chosen 2026-12-05 from the "Hush · At ease session guides" canvas over Two lines and Lift off). An evening
+  // star sits where the tall pine on the left puts its top at full lean. In the sighs a dotted ring round it marks where the top lands at the
+  // first fill; the sip more takes the top on to the star and it glints, fading over the first half of the breath out. Through the rest of
+  // the session the star stays, small, and the ring is gone.
+  const STAR_M = .8; let starRingA = 0, starT = 0;
+  function eveningStar(c, tr, hill, B, sigh, t, kW, s) {
+    const sx = tr.x + .2 * tr.h, sy = hill(tr.x) + 6 - tr.h, r = .2 * (1 - STAR_M) * tr.h;
+    starRingA += ((sigh ? 1 : 0) - starRingA) * Math.min(1, Math.max(0, t - starT) / 1.5); starT = t; // the ring fades in and out with the sigh step
+    const inSip = sigh && B.ph === 0 && B.f >= sigh, inFirst = sigh && B.ph === 0 && !inSip;
+    const g = inSip ? Spa.ease((B.f - sigh) / (1 - sigh)) : sigh && B.ph === 2 ? 1 - Spa.ease(Math.min(1, B.f * 2)) : 0;
+    const glow = c.createRadialGradient(sx, sy, 0, sx, sy, 5 + 22 * g); glow.addColorStop(0, `rgba(255,250,240,${(.9 * (.25 + .75 * g) * kW).toFixed(3)})`); glow.addColorStop(1, 'rgba(255,243,220,0)');
+    c.fillStyle = glow; c.beginPath(); c.arc(sx, sy, 5 + 22 * g, 0, Math.PI * 2); c.fill();
+    if (starRingA > .01) {
+      const ringOp = inFirst ? .35 + .45 * Spa.ease(B.f / sigh) : inSip ? .2 + .6 * (1 - g) : .3;
+      c.save(); c.setLineDash([2 / s, 3.2 / s]); c.lineWidth = 1 / s; c.strokeStyle = `rgba(255,248,230,${(ringOp * starRingA * kW).toFixed(3)})`;
+      c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    const L = 3.2 + 13 * g, w = 1.1 + .6 * g; // a four-pointed star, its rays growing as it glints
+    c.fillStyle = `rgba(255,250,240,${((.55 + .45 * g) * kW).toFixed(3)})`; c.beginPath();
+    [[0, -L], [w, -w], [L, 0], [w, w], [0, L], [-w, w], [-L, 0], [-w, -w]].forEach(([x, y], n) => (n ? c.lineTo(sx + x, sy + y) : c.moveTo(sx + x, sy + y))); c.closePath(); c.fill();
+  }
   const PEBBLES = (() => { const r = seed(23); return Array.from({ length: 9 }, (_, n) => ({ u: (n + .2 + r() * .6) / 9, rx: 3 + r() * 4, ry: 2 + r() * 1.6, dy: r() * 6 })); })();
   // Sigh in the Tide: Strand line (chosen 2026-12-05 from the "Hush · Calm sigh cue" canvas over Second wave and Sandpiper; shells and a
   // dotted line were tried in the page first). During the sighs the beach is damp sand up to a faint broken strand line and paler dry sand
   // beyond it. The water comes up in two pushes, to the strand line, then the small sip more onto the dry sand up to the pebbles; it slows
   // there without stopping dead, the boundary is feathered, and the line fades as the water covers it, so the crossing stays soft.
-  const SIGH_M = .7; let strandA = 0, strandT = 0;
+  const SIGH_M = .7; let strandA = 0, strandT = 0, wetT = 0;
   const FIZZ = (() => { const r = seed(29); return Array.from({ length: 26 }, () => ({ u: r(), dy: 3 + r() * 10, ph: r() * 7 })); })();
   function tide(c, w, h, H0, t, B) {
     const k = ease3(tideK), band = h - H0, top = H0 + band * .36, rest = top + band * .05, peak = h - Math.max(52, band * .15);
@@ -3226,9 +3251,14 @@ const Pull = (() => {
       c.setLineDash([16, 3, 3, 5, 9, 4]); c.lineCap = 'round'; c.strokeStyle = `rgba(143,117,83,${(.42 * strandA * (1 - .85 * cover)).toFixed(3)})`; c.lineWidth = 1.2;
       c.beginPath(); for (let x = -6; x <= w + 6; x += 6) (x < 0 ? c.moveTo(x, sy(x)) : c.lineTo(x, sy(x))); c.stroke(); c.setLineDash([]);
     }
-    if (out && B.f < 1) { // wet sand where the water reached, drying as it slides back
-      c.fillStyle = `rgba(168,139,98,${(.3 * (1 - B.f)).toFixed(3)})`; c.beginPath(); c.moveTo(0, y0);
-      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, wave(x, peak)); c.lineTo(w, y0); c.closePath(); c.fill();
+    if (out && !wetT) wetT = t; else if (!out) wetT = 0; // the moment the water turned back
+    if (out && B.f < 1) { // wet sand where the water reached, held still where it turned (it used to keep moving with the waves), with a soft
+      // edge (Ingrid 2026-12-05: the hard wavy edge on the breath out); it dries from its far edge back, as the water slides away
+      const reach = (x) => peak + 5 * Math.sin(x / 40 + wetT * 1.1) + 3 * Math.sin(x / 17 - wetT * 1.6), dry = Spa.ease(B.f);
+      for (let n = 0; n < 5; n++) {
+        const d = -14 * dry - n * 2.6; c.fillStyle = `rgba(168,139,98,${(.06 * (1 - dry)).toFixed(3)})`; c.beginPath(); c.moveTo(-6, y0);
+        for (let x = -6; x <= w + 10; x += 10) c.lineTo(x, Math.max(y0, reach(x) + d)); c.lineTo(w + 10, y0); c.closePath(); c.fill();
+      }
     }
     c.fillStyle = '#9c8462'; PEBBLES.forEach((q) => { c.beginPath(); c.ellipse(q.u * w, peak + 12 + q.dy, q.rx, q.ry, 0, 0, 7); c.fill(); });
     const wash = c.createLinearGradient(0, top - 8, 0, y0 + 4); // deep by the sea, shallow and see-through near the edge, so the sand shows
