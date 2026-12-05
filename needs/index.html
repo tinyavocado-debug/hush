@@ -259,6 +259,21 @@
   .sess.tide .s-dots, .sess.tide .s-time { display: none; }
   .sess.tide .s-ctl { margin-top: auto; }
   .sess.sunrise .s-time { display: none; }
+  /* How the step and its lines are shown, trial 2026-12-05: Now (as before), Eyebrow, Title, Glass. ?steps= or the letters at the bottom left in a session */
+  .sess.st-eyebrow .s-step, .sess.st-glass .s-step { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
+  .sess.st-eyebrow .s-name, .sess.st-glass .s-name { font-weight: 500; }
+  .sess.st-eyebrow .s-how { margin-top: 10px; max-width: 26ch; font: italic 300 20px/1.35 var(--serif); letter-spacing: 0; text-transform: none; color: rgba(255,250,240,.94); }
+  .sess.st-title .s-step { min-height: 84px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .sess.st-title .s-sep { display: none; }
+  .sess.st-title .s-name { display: block; font: 300 44px/1.05 var(--serif); color: #fffaf0; letter-spacing: 0; }
+  .sess.st-title .s-c { display: block; margin-top: 8px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+  .sess.st-title .s-how { margin: 0; max-width: 26ch; font: italic 300 21px/1.35 var(--serif); color: rgba(255,250,240,.94); }
+  .sess.st-glass .s-step { padding: 12px 20px 14px; border-radius: 18px; background: rgba(255,250,240,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,250,240,.22); box-shadow: 0 8px 30px rgba(20,16,30,.12); text-shadow: 0 1px 6px rgba(10,10,20,.25); }
+  .sess.st-glass .s-how { margin-top: 7px; max-width: 30ch; font-size: 15px; letter-spacing: 0; text-transform: none; }
+  .st-try { position: absolute; z-index: 9; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; }
+  .sess[hidden] ~ .st-try { display: none; }
+  .st-try button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; font-size: 11px; color: rgba(255,250,240,.6); background: rgba(18,14,22,.35); }
+  .st-try button[aria-pressed="true"] { color: #1a1420; background: rgba(255,250,240,.85); }
   /* At ease's Sway: the time, dots, step and words up in the sky under the title, so the pines have the lower screen */
   .sess.sway { top: calc(168px + env(safe-area-inset-top, 0px)); }
   .sess.sway .s-time { order: -2; font: 300 44px/1 var(--serif); letter-spacing: 0; color: #fffaf0; }
@@ -338,6 +353,7 @@
     <p class="s-time" id="sTime"></p>
     <div class="s-ctl"><button type="button" class="ghost" id="sPause">Pause</button><button type="button" class="ghost" id="sEnd">End</button></div>
   </div>
+  <div class="st-try" id="stTry" aria-label="Trial: how the step is shown"></div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -2424,16 +2440,31 @@ function veil(o, night = false) {
 }
 veilEl.addEventListener('click', () => { if (veilEl.classList.contains('night')) veil(0); });
 // The step's name and counts, then its `how` lines one after another. -1 is the card's lead-in.
+const STEPS_LOOKS = { now: 'Now', eyebrow: 'Eyebrow', title: 'Title', glass: 'Glass' };
+let STEPS_LOOK = [new URLSearchParams(location.search).get('steps'), localStorage.getItem('hush-steps')].find((k) => k in STEPS_LOOKS) || 'now';
+function stepsLook(k) {
+  STEPS_LOOK = k; localStorage.setItem('hush-steps', k);
+  Object.keys(STEPS_LOOKS).forEach((x) => sess.classList.toggle('st-' + x, x === k));
+  [...stTry.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k));
+  if (SESS.on && showStep.n !== undefined) showStep(showStep.n);
+}
+const stTry = $('#stTry');
+stTry.innerHTML = Object.entries(STEPS_LOOKS).map(([k, w]) => `<button type="button" data-k="${k}" title="${w}">${w[0]}</button>`).join('');
+stTry.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (b) stepsLook(b.dataset.k); });
+stepsLook(STEPS_LOOK);
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
-  const put = (q) => { sStep.innerHTML = `<b>${s.w}</b> · ${s.c}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
-  clearTimeout(showStep.t); put(0);
-  let q = 0;
+  showStep.n = n;
+  const T = STEPS_LOOK === 'title'; // Title: the step's name alone first, then each line alone
+  const head = `<b class="s-name">${s.w}</b>${s.c ? `<span class="s-sep"> · </span><span class="s-c">${s.c}</span>` : ''}`;
+  const put = (q) => { sStep.innerHTML = `${T && q >= 0 ? '' : head}${lines[q] ? `<span class="s-how">${lines[q]}</span>` : ''}`; sStep.classList.add('on'); };
+  clearTimeout(showStep.t);
+  let q = T ? -1 : 0; put(q);
   const next = () => {
     sStep.classList.remove('on');
     if (++q < lines.length) showStep.t = setTimeout(() => { put(q); showStep.t = setTimeout(next, 9000); }, 900);
   };
-  showStep.t = setTimeout(next, lines.length ? 9000 : 8000);
+  showStep.t = setTimeout(next, T && lines.length ? 5000 : lines.length ? 9000 : 8000);
   const at = Math.max(0, n);
   [...sDots.children].forEach((d, q2) => { d.className = q2 < at ? 'done' : q2 === at ? 'now' : ''; });
 }
