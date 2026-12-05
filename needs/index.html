@@ -2736,7 +2736,7 @@ const PULL = new URLSearchParams(location.search).get('pull') !== '0';
 const SLEEP_GUIDE = ['bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'dance'; // Sleepy's trial (Dance chosen 2026-12-05)
 const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null };
 let SLEEPY_RIB = null;
-const FOCUS_GUIDE = ['flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'flight'; // Focused's trial
+const FOCUS_GUIDE = ['trace', 'horizon', 'glow', 'flight', 'globe', 'cloud'].includes(new URLSearchParams(location.search).get('focusguide')) ? new URLSearchParams(location.search).get('focusguide') : 'trace'; // Focused's trial (round 2: trace, horizon, glow)
 const FOCUS_FX = { trail: [], sw: 0, lastOut: 0 }; // Sleepy's lilac ribbon, drawn between the first two hills
 // Sleepy's Dance: which way each of the four curtains flows on a breath (1 one way, -1 the other), from the breath's number, never the same as the breath before
 const DANCE_DIRS = [[1, 1, 1, 1], [-1, -1, -1, -1], [1, -1, 1, -1], [-1, 1, -1, 1], [1, 1, -1, -1], [-1, -1, 1, 1]];
@@ -2986,6 +2986,12 @@ const Pull = (() => {
       W.wins.forEach((wn) => { const a = 1 - smooth(wn.th, wn.th + .05, p); if (a <= 0) return; c.fillStyle = `rgba(255,211,145,${a})`; c.fillRect(wn.x, wn.y, 2.4, 3); });
     }
     if (i === 5) { c.fillStyle = mix('#141a3a', '#4c6272', kc); W.pines.forEach((pn) => { const bs = H[1](pn.x) + 1.5; c.beginPath(); c.moveTo(pn.x - pn.h * .28, bs); c.lineTo(pn.x, bs - pn.h); c.lineTo(pn.x + pn.h * .28, bs); c.closePath(); c.fill(); }); }
+    if (i === 5 && FOCUS_GUIDE === 'horizon' && GUIDE[5].k > 0) { // Horizon: a thread of light runs out along the line of far pines as you breathe in, rests on a hold, draws back as you breathe out
+      const kH = ease3(GUIDE[5].k), half = (x1 - x0) / 2 * .92 * B.k, mid = (x0 + x1) / 2;
+      if (half > .5) { c.save(); c.lineCap = 'round'; c.lineWidth = 2.2 / s; c.shadowColor = 'rgba(255,226,170,.95)'; c.shadowBlur = 10;
+        const g = c.createLinearGradient(mid - half, 0, mid + half, 0); g.addColorStop(0, 'rgba(255,226,170,0)'); g.addColorStop(.2, `rgba(255,232,180,${kH})`); g.addColorStop(.8, `rgba(255,232,180,${kH})`); g.addColorStop(1, 'rgba(255,226,170,0)');
+        c.strokeStyle = g; c.beginPath(); for (let x = mid - half; x <= mid + half; x += 2 / s) (x === mid - half ? c.moveTo(x, H[1](x) - .6 / s) : c.lineTo(x, H[1](x) - .6 / s)); c.stroke(); c.restore(); }
+    }
     if (i === 0) { sea(c, cd, x0, x1, p, t, b, kc, ks, cx + 390 - 262.5 * es, cd.sun[1] - 34 * ks); screen(); if (tideK > 0) tide(c, w, h, h / 2 + (SEA - cy) * s, t, B); return; } // Calm looks out over the sea
     band(c, H[2], x0, x1, col(4));
     const lean = (b - .5) * .05 * settle;
@@ -3001,6 +3007,11 @@ const Pull = (() => {
       world();
     }
     band(c, H[3], x0, x1, col(5));
+    if (i === 5 && FOCUS_GUIDE === 'glow' && GUIDE[5].k > 0) { // Glow: the sun's light spreads across the snow as you breathe in and fades back as you breathe out
+      const kW2 = ease3(GUIDE[5].k), sunX = cx + 390 - 262.5 * es, rx = (70 + 260 * B.k) / s, ry = rx * .22, g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(255,246,226,${(.15 + .5 * B.k) * kW2})`); g.addColorStop(.5, `rgba(255,244,222,${(.06 + .22 * B.k) * kW2})`); g.addColorStop(1, 'rgba(255,244,222,0)');
+      c.save(); c.translate(sunX - 60 / s, 676); c.scale(rx, ry); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+    }
     if (W.near) {
       if (kW > 0) { c.save(); c.setLineDash([2 / s, 4 / s]); c.strokeStyle = `rgba(255,248,230,${.4 * kW})`; c.lineWidth = 1 / s; // how far the tallest pines lean
         W.near.filter((tr) => tr.h > 180).forEach((tr) => { const base = H[3](tr.x) + 6; c.beginPath(); for (let q = 0; q <= 10; q++) { const u = q / 10; c.lineTo(tr.x + .2 * tr.h * Math.pow(u, 1.6), base - tr.h * u); } c.stroke(); });
@@ -3009,7 +3020,7 @@ const Pull = (() => {
     }
     band(c, (x) => 806 + 10 * Math.sin(x / 70), x0, x1, mix(cd.dusk[6], cd.day[i === 5 ? 4 : 6], kc * .85));
     if (kW > 0) { screen(); c.fillStyle = `rgba(28,36,64,${.3 * GUIDE[2].prog * kW})`; c.fillRect(0, 0, w, h); world(); } // the evening comes on through the session
-    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight') focusGuide(c, w, h, t, dt, B); }
+    if (i === 5) { screen(); weather(c, 5, W, w, h, p, t, dt); if (FOCUS_GUIDE !== 'flight' && FOCUS_GUIDE !== 'horizon') focusGuide(c, w, h, t, dt, B, { sx: w / 2 + (cx + 390 - 262.5 * es - cx) * s, sy: h / 2 + (cd.sun[1] - 34 * ks - cy) * s, snowY: h / 2 + (590 - cy) * s }); }
     screen();
   }
   // Calm (2026-12-03): the rolling hills are a far coastline, and the sea opens out in front of them as the view pulls back.
@@ -3052,10 +3063,21 @@ const Pull = (() => {
   // Cloud: your own breath in the cold: a soft cloud of breath drifts up from the bottom of the screen as you breathe out, a faint light
   // gathers in as you breathe in, and on a hold it stays still.
   const FLAKES = Array.from({ length: 150 }, () => ({ u: Math.random(), v: .06 + Math.random() * .8, z: Math.random() ** 1.5, ph: Math.random() * 7 }));
-  function focusGuide(c, w, h, t, dt, B) {
+  function focusGuide(c, w, h, t, dt, B, S) {
     const kG = ease3(guideStep(5)); if (kG <= 0) return;
     const F = FOCUS_FX, hold = B.ph === 1 || B.ph === 3, u = Math.min(1.4, Math.max(.9, h / 844)); F.sw += (dt || .016) * (hold ? .04 : 1);
-    if (FOCUS_GUIDE === 'globe') {
+    if (FOCUS_GUIDE === 'trace') { // Trace: a fine circle of light draws itself round the sun as you breathe in, rests whole on a hold, and un-draws as you breathe out
+      const R = 46 * u, a0 = -Math.PI / 2, inn = B.ph === 0, full = B.ph === 1, from = inn || full ? 0 : B.ph === 2 ? Spa.ease(B.f) : 1, to = inn ? Spa.ease(B.f) : 1;
+      c.save(); c.lineCap = 'round';
+      c.strokeStyle = `rgba(255,250,240,${.18 * kG})`; c.lineWidth = 1 * u; c.beginPath(); c.arc(S.sx, S.sy, R, 0, 7); c.stroke(); // the whole circle, faintly
+      if (to - from > .002) { c.shadowColor = 'rgba(255,244,220,.9)'; c.shadowBlur = 6; c.strokeStyle = `rgba(255,250,240,${(full ? .8 + .2 * Math.sin(t * 3) : .9) * kG})`; c.lineWidth = 1.6 * u;
+        c.beginPath(); c.arc(S.sx, S.sy, R, a0 + from * Math.PI * 2, a0 + to * Math.PI * 2); c.stroke();
+        const ae = a0 + (inn ? to : from) * Math.PI * 2; c.fillStyle = `rgba(255,252,244,${kG})`; c.beginPath(); c.arc(S.sx + R * Math.cos(ae), S.sy + R * Math.sin(ae), 2.2 * u, 0, 7); c.fill(); }
+      c.restore();
+    } else if (FOCUS_GUIDE === 'glow') { // Glow: the sun's light spreads across the snow as you breathe in and fades back as you breathe out
+      const sg = (30 + 30 * B.k) * u, g2 = c.createRadialGradient(S.sx, S.sy, 0, S.sx, S.sy, sg); g2.addColorStop(0, `rgba(255,248,230,${.35 * B.k * kG})`); g2.addColorStop(1, 'rgba(255,248,230,0)');
+      c.fillStyle = g2; c.fillRect(S.sx - sg, S.sy - sg, sg * 2, sg * 2);
+    } else if (FOCUS_GUIDE === 'globe') {
       const spr = flakeSprite(), n = Math.round(FLAKES.length * (1 - .65 * GUIDE[5].prog));
       for (let q = 0; q < n; q++) { const f = FLAKES[q], x = f.u * w + 16 * f.z * Math.sin(F.sw * .6 + f.ph) * u, y = f.v * h - (30 + 70 * f.z) * u * B.k + 6 * Math.sin(F.sw * .9 + f.ph * 2);
         const r = (.55 + 2.1 * f.z * f.z) * 2.4 * u; c.globalAlpha = (.35 + .65 * f.z) * .9 * kG; c.drawImage(spr, x - r, y - r, r * 2, r * 2); }
