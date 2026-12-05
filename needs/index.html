@@ -279,13 +279,6 @@
   .pal-try { position: fixed; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 50; display: flex; gap: 4px; }
   .pal-try button { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; color: var(--faint); background: rgba(10,10,16,.6); border: 1px solid var(--line); }
   .stage:has(.float) ~ .pal-try { display: none; }
-  .bub-try { position: fixed; right: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 65; display: none; flex-direction: column; align-items: flex-end; gap: 4px; }
-  .bub-try.show { display: flex; }
-  .bub-try .row { display: flex; gap: 4px; }
-  @media (max-width: 520px) { .bub-try { gap: 3px; } .bub-try .row { gap: 3px; } .bub-try .row button { padding: 2px 7px; font-size: 10.5px; } }
-  .bub-try .row.tul { display: none; } .bub-try.tulips .row.tul { display: flex; }
-  .bub-try button { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; color: rgba(246,234,214,.7); background: rgba(10,10,16,.45); border: 1px solid rgba(246,234,214,.2); }
-  .bub-try button.on { color: #f6ead6; border-color: rgba(246,234,214,.6); }
   .pal-try button.on { color: var(--ink); border-color: rgba(246,234,214,.5); }
 
   /* ---------- Cards at rest, round 13 (2026-12-03): each card its own landscape, one palette per look. Prints, Afterglow, Evening; Before is round 12. ---------- */
@@ -776,7 +769,6 @@ function breathV(t, p) {
   if (x < p[0]) return ease(x / p[0]); x -= p[0]; if (x < p[1]) return 1; x -= p[1]; if (x < p[2]) return 1 - ease(x / p[2]); return 0;
 }
 function clearLook() {
-  document.querySelector('.bub-try')?.classList.remove('show');
   if (floating) floating.querySelectorAll('.hills').forEach((n) => (n.style.opacity = ''));
   cancelAnimationFrame(lookRaf); lookRaf = 0; cancelAnimationFrame(birdRaf); birdRaf = 0;
   if (floating) floating.querySelectorAll('.lk').forEach((n) => n.remove());
@@ -1454,19 +1446,15 @@ const LIFT = [4, 0, 3, 0], LIFT_C = LIFT[0] + LIFT[2];
 const LIGHT_PAL = { '--ca': '#7fb6e6', '--cb': '#fff0c8', '--cs': '#8fbf74', '--h1c': '#c8d89a', '--h2c': '#9cc27a', '--h3c': '#6e9a5a' };
 // The bubbles themselves (trial 2026-12-05, Ingrid: the first ones look too fake): First (as they were), Film (a soap film: colours
 // swirling over a clear skin, strongest at the rim, a soft window of light, pops as a spray of drops), Depth (Film, with far bubbles
-// small and faint and a few near ones big and out of focus). ?bub=first|film|depth, or the buttons at the bottom left while Lighter is open.
+// small and faint and a few near ones big and out of focus). ?bub=first|film|depth. Film and Rolling tulips were chosen 2026-12-05 and are
+// the Lighter card on the main page (in Pull); at ?pull=0 they are the defaults and the other tries are reachable with ?land=, ?tul=, ?bub=.
 let bubLook = ['first', 'film', 'depth'].includes(new URLSearchParams(location.search).get('bub')) ? new URLSearchParams(location.search).get('bub') : 'film';
-const bubTry = document.createElement('div'); bubTry.className = 'bub-try';
-bubTry.innerHTML = '<span class="row">' + ['first', 'film', 'depth'].map((k) => `<button data-b="${k}" class="${k === bubLook ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('') + '</span>';
-bubTry.addEventListener('click', (ev) => { const bt = ev.target.closest('[data-b]'); if (!bt) return; ev.stopPropagation(); bubLook = bt.dataset.b;
-  bubTry.querySelectorAll('[data-b]').forEach((x) => x.classList.toggle('on', x === bt)); const q = new URLSearchParams(location.search); q.set('bub', bubLook); history.replaceState(null, '', `?${q}${location.hash}`); });
-document.body.appendChild(bubTry);
 let lightLook = new URLSearchParams(location.search).get('light') || 'bubbles'; // Bubbles is chosen (2026-12-03); ?light=blossom or ?light=clouds shows the others
 // ---------- Lighter's landscape (trial 2026-12-05): the first Bubbles card's hills, or one of three new places for the bubbles ----------
 // Islands: the land itself has floated up. Grassy islands with dangling roots drift over a sea of cloud and rise a little on each breath in.
 // Tulips: striped tulip fields run off to the horizon; a windmill's sails turn faster on each breath in.
 // Lake: a still lake mirrors the far shore, the sun and the bubbles; a breeze ruffles it on each breath in. A jetty and a small boat.
-// ?land=hills|islands|tulips|lake, or the buttons at the bottom left while Lighter is open.
+// ?land=hills|islands|tulips|lake.
 const LAND_KEYS = ['hills', 'islands', 'tulips', 'lake'];
 // The tulips, calmer (2026-12-05, Ingrid: Bold was a little too intense): Pastel (the same fields in soft colours), Meadow (a few narrow
 // stripes of muted flowers between wide green meadows), Wash (soft bands of colour, no single flowers). ?tul=bold|pastel|meadow|wash
@@ -1477,10 +1465,56 @@ const TUL = {
   wash: { cols: ['#f1bcb6', '#f5e3a6', '#f2c8d8', '#d5c4e8', '#f7f1e6'], field: [150, 120], gap: [22, 0], path: ['#a8cd8c'], leaf: .1, wash: true, canal: '#a6cbe6', veil: .12, mill: ['#8a7a78', '#6a5c5c'] },
 };
 const TUL_KEYS = ['bold', 'close', 'rolling', 'paper']; // the buttons; pastel, meadow and wash (colour only) are still at ?tul=
-let tulLook = [...TUL_KEYS, 'pastel', 'meadow', 'wash'].includes(new URLSearchParams(location.search).get('tul')) ? new URLSearchParams(location.search).get('tul') : 'close';
-let landLook = LAND_KEYS.includes(new URLSearchParams(location.search).get('land')) ? new URLSearchParams(location.search).get('land') : 'islands';
+let tulLook = [...TUL_KEYS, 'pastel', 'meadow', 'wash'].includes(new URLSearchParams(location.search).get('tul')) ? new URLSearchParams(location.search).get('tul') : 'rolling';
+let landLook = LAND_KEYS.includes(new URLSearchParams(location.search).get('land')) ? new URLSearchParams(location.search).get('land') : 'tulips';
 function landCanvas(W, H, fn) { const cv = document.createElement('canvas'); cv.width = Math.ceil(W * DPR); cv.height = Math.ceil(H * DPR); const g = cv.getContext('2d'); g.scale(DPR, DPR); fn(g); return cv; }
 function softCrown(g, x, y, R, light, dark) { const gr = g.createRadialGradient(x + R * .35, y - R * .4, R * .1, x, y, R * 1.1); gr.addColorStop(0, light); gr.addColorStop(1, dark); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
+// ---------- Lighter's bubbles: Film (chosen 2026-12-05 over First, the first prototype's bubbles, and Depth) ----------
+// A soap film: colours swirl over a clear skin, strongest at the rim, the land below and the sky above caught faintly, a soft window of light.
+// A pop is a spray of tiny drops that flies out and falls. tmp/tg: a scratch canvas for the film's colours.
+function soapFilm(c, tg, tmp, b, x, y, r, t, a) { // a soap film: colours swirl over a clear skin, strongest at the rim, the land below and the sky above caught faintly, a soft window of light
+      const S = r + 3; tg.setTransform(DPR, 0, 0, DPR, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, S * 2 + 2, S * 2 + 2);
+      const rot = t * b.spin + b.hue, cg = tg.createConicGradient(rot, S, S);
+      [[0, '255,80,190'], [.17, '255,200,80'], [.34, '110,225,150'], [.5, '80,190,255'], [.67, '170,110,255'], [.84, '255,120,150'], [1, '255,80,190']].forEach(([k, col]) => cg.addColorStop(k, `rgb(${col})`));
+      tg.fillStyle = cg; tg.beginPath(); tg.arc(S, S, r, 0, 7); tg.fill();
+      const cg2 = tg.createConicGradient(-rot * 1.7 + 2, S + r * .2, S + r * .25); // a second swirl turning the other way, so the colours marble
+      [[0, 'rgba(90,220,255,.8)'], [.3, 'rgba(255,90,200,0)'], [.55, 'rgba(255,220,90,.8)'], [.8, 'rgba(120,255,160,0)'], [1, 'rgba(90,220,255,.8)']].forEach(([k, col]) => cg2.addColorStop(k, col));
+      tg.fillStyle = cg2; tg.beginPath(); tg.arc(S, S, r, 0, 7); tg.fill();
+      tg.globalCompositeOperation = 'destination-in'; const m = tg.createRadialGradient(S, S - r * .1, 0, S, S, r);
+      m.addColorStop(0, 'rgba(0,0,0,.06)'); m.addColorStop(.6, 'rgba(0,0,0,.12)'); m.addColorStop(.88, 'rgba(0,0,0,.55)'); m.addColorStop(.97, 'rgba(0,0,0,.95)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+      tg.fillStyle = m; tg.fillRect(0, 0, S * 2, S * 2);
+      const wob = 1 + .03 * Math.sin(t * 2.2 + b.ph);
+      c.save(); c.translate(x, y); c.scale(wob, 2 - wob);
+      c.globalAlpha = .6 * a; c.drawImage(tmp, 0, 0, S * 2 * DPR, S * 2 * DPR, -S, -S, S * 2, S * 2);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
+      if (r > 9) { c.save(); c.beginPath(); c.arc(0, 0, r * .97, 0, 7); c.clip();
+        const lg = c.createLinearGradient(0, r * .25, 0, r); lg.addColorStop(0, 'rgba(80,130,70,0)'); lg.addColorStop(1, 'rgba(80,130,70,.13)'); c.fillStyle = lg; c.fillRect(-r, r * .25, r * 2, r);
+        const sg = c.createLinearGradient(0, -r, 0, -r * .4); sg.addColorStop(0, 'rgba(255,255,255,.12)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(-r, -r, r * 2, r * .6); c.restore(); }
+      c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .6; c.beginPath(); c.arc(0, 0, r - .3, 0, 7); c.stroke(); // the edge, faint all round
+      c.strokeStyle = 'rgba(255,252,240,.5)'; c.lineWidth = Math.max(.7, r * .05); c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, r * .9, -1.35, -.1); c.stroke(); // brighter on the side facing the sun
+      c.save(); c.translate(r * .4, -r * .42); c.rotate(.75); c.scale(1, .5); // the window of light, soft edged
+      const hg = c.createRadialGradient(0, 0, 0, 0, 0, r * .24); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.5, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * .24, 0, 7); c.fill(); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-r * .5, r * .52, r * .08, r * .04, .75, 0, 7); c.fill();
+      c.restore(); c.globalAlpha = 1;
+}
+function makeBubbles(W, H, spawnY) { // bubbles rising from the land, faster on each breath in; draw(c, t, dt, breath 0..1, alpha)
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = Math.ceil(140 * DPR); const tg = tmp.getContext('2d');
+  const nb = (fresh) => { const x = rnd(.04, .96) * W; return { x, y: fresh ? rnd(H * .25, H * .7) : spawnY(x), r: rnd(6, 17), ph: rnd(0, 6), sp: rnd(.8, 1.2), life: rnd(.18, .4) * H, born: 0, hue: rnd(0, 6), spin: rnd(.12, .3) * (Math.random() < .5 ? -1 : 1) }; };
+  const list = Array.from({ length: Math.min(26, Math.round(10 + W / 80)) }, () => nb(true)), pops = [];
+  return {
+    draw(c, t, dt, v, al) {
+      list.forEach((b, n) => {
+        const sp = (10 + 34 * v) * b.sp; b.y -= sp * dt; b.x += Math.sin(t * .9 + b.ph) * 9 * dt; b.born += sp * dt;
+        if (b.y < -b.r || (b.born > b.life && Math.random() < dt * .25)) { if (b.y > 0) pops.push({ x: b.x, y: b.y, r: b.r, t: 0, drops: Array.from({ length: 8 + Math.round(b.r / 3) }, () => { const an = rnd(0, 6.28), s2 = rnd(.6, 1.6); return { an, vx: Math.cos(an) * b.r * 3 * s2, vy: Math.sin(an) * b.r * 3 * s2 - b.r, s: rnd(.5, 1.1) }; }) }); list[n] = nb(false); return; }
+        soapFilm(c, tg, tmp, b, b.x, b.y, b.r, t, al * Math.min(1, b.born / 25));
+      });
+      for (let n = pops.length - 1; n >= 0; n--) { const q = pops[n]; q.t += dt; const k = q.t / .5; if (k >= 1) { pops.splice(n, 1); continue; }
+        c.fillStyle = `rgba(255,255,255,${.7 * (1 - k) * al})`;
+        q.drops.forEach((d) => { const x = q.x + Math.cos(d.an) * q.r * .9 + d.vx * q.t * .4, y = q.y + Math.sin(d.an) * q.r * .9 + d.vy * q.t * .4 + 160 * q.t * q.t; c.beginPath(); c.arc(x, y, d.s, 0, 7); c.fill(); }); }
+    },
+  };
+}
 // The tulips drawn three other ways (2026-12-05, Ingrid: not just the colours, the design). Bold is the first try.
 // Close: a low view along a grassy bank, a handful of tall tulips against the sky, swaying with the breath; far fields in the haze.
 // Rolling: soft rolling hills, the tulip rows curving along each hill instead of running to the horizon; a windmill on a far hill.
@@ -1556,10 +1590,12 @@ const TULIP_STYLES = {
       g.fillStyle = '#6a5c5c'; g.beginPath(); g.moveTo(mx - 5 * u, mb - mh); g.quadraticCurveTo(mx, mb - mh - 7 * u, mx + 5 * u, mb - mh); g.closePath(); g.fill();
     });
     let ang = 0, last = 0;
+    const mill = (c, t, v) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v); // the sails turn faster on each breath in
+      windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); };
     return {
+      land, mill, u,
       spawn: () => H * .74 + r() * 30 * u,
-      draw(c, t, v) { c.drawImage(land, 0, 0, W, H); const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v);
-        windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); },
+      draw(c, t, v) { c.drawImage(land, 0, 0, W, H); mill(c, t, v); },
     };
   },
   paper(W, H) {
@@ -1745,13 +1781,6 @@ const LANDS = {
     };
   },
 };
-bubTry.insertAdjacentHTML('beforeend', `<span class="row tul">${TUL_KEYS.map((k) => `<button data-t="${k}" class="${k === tulLook ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span>`);
-bubTry.classList.toggle('tulips', landLook === 'tulips');
-bubTry.addEventListener('click', (ev) => { const bt = ev.target.closest('[data-t]'); if (!bt) return; ev.stopPropagation(); tulLook = bt.dataset.t;
-  bubTry.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === bt)); const q = new URLSearchParams(location.search); q.set('tul', tulLook); history.replaceState(null, '', `?${q}${location.hash}`); applyLighter(); });
-bubTry.insertAdjacentHTML('afterbegin', `<span class="row">${LAND_KEYS.map((k) => `<button data-l="${k}" class="${k === landLook ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span>`);
-bubTry.addEventListener('click', (ev) => { const bt = ev.target.closest('[data-l]'); if (!bt) return; ev.stopPropagation(); landLook = bt.dataset.l;
-  bubTry.querySelectorAll('[data-l]').forEach((x) => x.classList.toggle('on', x === bt)); bubTry.classList.toggle('tulips', landLook === 'tulips'); const q = new URLSearchParams(location.search); q.set('land', landLook); history.replaceState(null, '', `?${q}${location.hash}`); applyLighter(); });
 function applyLighter() {
   const el = floating; if (!el || open !== 3) return;
   cancelAnimationFrame(lookRaf); el.querySelectorAll('.lk:not(.birdc)').forEach((n) => n.remove());
@@ -1775,32 +1804,7 @@ function applyLighter() {
     const size = (b) => (bubLook !== 'depth' ? b.r : b.z < .72 ? 3 + b.z * 12 : 22 + (b.z - .72) * 110), pace = (b) => (bubLook !== 'depth' ? 1 : .45 + b.z * .9);
     const fog = (b) => (bubLook !== 'depth' ? 1 : b.z < .72 ? .55 + .6 * b.z : .85);
     const tmp = document.createElement('canvas'); tmp.width = tmp.height = Math.ceil(140 * DPR); const tg = tmp.getContext('2d');
-    const film = (b, x, y, r, t, a) => { // a soap film: colours swirl over a clear skin, strongest at the rim, the land below and the sky above caught faintly, a soft window of light
-      const S = r + 3; tg.setTransform(DPR, 0, 0, DPR, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, S * 2 + 2, S * 2 + 2);
-      const rot = t * b.spin + b.hue, cg = tg.createConicGradient(rot, S, S);
-      [[0, '255,80,190'], [.17, '255,200,80'], [.34, '110,225,150'], [.5, '80,190,255'], [.67, '170,110,255'], [.84, '255,120,150'], [1, '255,80,190']].forEach(([k, col]) => cg.addColorStop(k, `rgb(${col})`));
-      tg.fillStyle = cg; tg.beginPath(); tg.arc(S, S, r, 0, 7); tg.fill();
-      const cg2 = tg.createConicGradient(-rot * 1.7 + 2, S + r * .2, S + r * .25); // a second swirl turning the other way, so the colours marble
-      [[0, 'rgba(90,220,255,.8)'], [.3, 'rgba(255,90,200,0)'], [.55, 'rgba(255,220,90,.8)'], [.8, 'rgba(120,255,160,0)'], [1, 'rgba(90,220,255,.8)']].forEach(([k, col]) => cg2.addColorStop(k, col));
-      tg.fillStyle = cg2; tg.beginPath(); tg.arc(S, S, r, 0, 7); tg.fill();
-      tg.globalCompositeOperation = 'destination-in'; const m = tg.createRadialGradient(S, S - r * .1, 0, S, S, r);
-      m.addColorStop(0, 'rgba(0,0,0,.06)'); m.addColorStop(.6, 'rgba(0,0,0,.12)'); m.addColorStop(.88, 'rgba(0,0,0,.55)'); m.addColorStop(.97, 'rgba(0,0,0,.95)'); m.addColorStop(1, 'rgba(0,0,0,0)');
-      tg.fillStyle = m; tg.fillRect(0, 0, S * 2, S * 2);
-      const wob = 1 + .03 * Math.sin(t * 2.2 + b.ph);
-      c.save(); c.translate(x, y); c.scale(wob, 2 - wob);
-      c.globalAlpha = .6 * a; c.globalCompositeOperation = 'screen'; c.drawImage(tmp, 0, 0, S * 2 * DPR, S * 2 * DPR, -S, -S, S * 2, S * 2);
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
-      if (r > 9) { c.save(); c.beginPath(); c.arc(0, 0, r * .97, 0, 7); c.clip();
-        const lg = c.createLinearGradient(0, r * .25, 0, r); lg.addColorStop(0, 'rgba(80,130,70,0)'); lg.addColorStop(1, 'rgba(80,130,70,.13)'); c.fillStyle = lg; c.fillRect(-r, r * .25, r * 2, r);
-        const sg = c.createLinearGradient(0, -r, 0, -r * .4); sg.addColorStop(0, 'rgba(255,255,255,.12)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(-r, -r, r * 2, r * .6); c.restore(); }
-      c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .6; c.beginPath(); c.arc(0, 0, r - .3, 0, 7); c.stroke(); // the edge, faint all round
-      c.strokeStyle = 'rgba(255,252,240,.5)'; c.lineWidth = Math.max(.7, r * .05); c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, r * .9, -1.35, -.1); c.stroke(); // brighter on the side facing the sun
-      c.save(); c.translate(r * .4, -r * .42); c.rotate(.75); c.scale(1, .5); // the window of light, soft edged
-      const hg = c.createRadialGradient(0, 0, 0, 0, 0, r * .24); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.5, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * .24, 0, 7); c.fill(); c.restore();
-      c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-r * .5, r * .52, r * .08, r * .04, .75, 0, 7); c.fill();
-      c.restore(); c.globalAlpha = 1;
-    };
+    const film = (b, x, y, r, t, a) => soapFilm(c, tg, tmp, b, x, y, r, t, a);
     draw = (t, dt) => {
       const v = breathV(t, LIFT), real = bubLook !== 'first';
       if (land) land.draw(c, t, v);
@@ -1902,7 +1906,6 @@ function applyLighter() {
     const t = (now - lookT0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
     draw(t, dt);
-    const sh = open === 3 && lightLook === 'bubbles'; if (bubTry.classList.contains('show') !== sh) bubTry.classList.toggle('show', sh);
     lookRaf = requestAnimationFrame(loop);
   };
   lookRaf = requestAnimationFrame(loop);
@@ -2843,7 +2846,7 @@ const Pull = (() => {
     const screen = () => c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const x0 = cx - w / s / 2 - 30, x1 = cx + w / s / 2 + 30;
     if (i === 1) { backlit(c, w, h, p, t, since, B, settle, world, screen, x0, x1, s, cy); return; } // Ready: the desert at sunrise, backlit
-    if (i === 3) { breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy); return; } // Lighter: a spring meadow in a breeze
+    if (i === 3) { if (LIGHTER_BREEZE) breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy); else tulipHills(c, w, h, p, t, dt, B, settle); return; } // Lighter: rolling tulip hills with soap bubbles
     screen();
     const hy = h / 2 + (H[0](cx) - cy) * s, sky = c.createLinearGradient(0, 0, 0, Math.max(10, hy));
     sky.addColorStop(0, col(0)); sky.addColorStop(1, col(1)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
@@ -3127,6 +3130,34 @@ const Pull = (() => {
     W.flowers = Array.from({ length: 70 }, () => ({ x: r() * 420 - 10, v: r(), c: r() < .6 ? '#fffbe8' : '#ffe48a' }));
     return W;
   })();
+  // Lighter (Rolling with Film bubbles, chosen 2026-12-05 from trials at ?pull=0&land=&tul=&bub=; it replaced Breeze, still at ?lighter=breeze):
+  // soft rolling hills whose tulip rows curve along each hill, poplars, and a windmill on the far hill whose sails turn faster on each breath in.
+  // Soap bubbles rise from the hills, faster on each breath in. At rest the hills are close up at dusk under a low cloud; opening, the view
+  // pulls back while the cloud lifts into a spring morning and the sun comes in from the right. No birds. Drawn for the open size, the screen.
+  const LIGHTER_BREEZE = new URLSearchParams(location.search).get('lighter') === 'breeze';
+  let TH = null;
+  function tulipHills(c, w, h, p, t, dt, B, settle) {
+    const Wf = innerWidth, Hf = innerHeight;
+    if (!TH || TH.W !== Wf || TH.H !== Hf) { const R = TULIP_STYLES.rolling(Wf, Hf), uu = R.u, rb = seed(41);
+      TH = { W: Wf, H: Hf, R, u: uu, bub: makeBubbles(Wf, Hf, () => Hf * .74 + Math.random() * 30 * uu),
+        dusk: landCanvas(Wf, Hf, (g) => { g.drawImage(R.land, 0, 0, Wf, Hf); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,36,68,.72)'; g.fillRect(0, 0, Wf, Hf); }),
+        blobs: Array.from({ length: Math.ceil(Wf / (34 * uu)) + 8 }, (_, k) => ({ x: (k - 4) * 34 * uu, dy: (rb() - .5) * 16 * uu, r: (50 + rb() * 30) * uu })) }; }
+    const kc = smooth(.3, 1, p), kz = ease3((p - .06) / .88), S = Math.max(w / Wf, h / Hf) * lerp(1.54, 1, kz), fa = lerp(.5, .6, kz), ox = w / 2 - Wf / 2 * S, oy = h * fa - Hf * fa * S; // at rest framed on the far ridge and the windmill
+    const b = B.k * settle + .5 * (1 - settle), u = TH.u;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); // the sky, dusk to a spring morning
+    const sky = c.createLinearGradient(0, 0, 0, Math.max(10, oy + Hf * .53 * S)); sky.addColorStop(0, mixA(LD.sky[0], '#7fb6e6', kc)); sky.addColorStop(1, mixA(LD.sky[1], '#fff0c8', kc)); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    c.setTransform(DPR * S, 0, 0, DPR * S, DPR * ox, DPR * oy);
+    const ks = smooth(.45, 1, p), es = ease3((p - .14) / .86), sx = Wf * .64 + (1 - es) * Wf * .6, sy = Hf * .4 + (1 - ks) * Hf * .06; // the sun comes in from the right and rises
+    if (ks > 0) { const gl = (60 + 6 * b * settle) * u, hg = c.createRadialGradient(sx, sy, 0, sx, sy, gl); hg.addColorStop(0, `rgba(255,240,205,${.8 * ks})`); hg.addColorStop(.3, `rgba(255,232,190,${.3 * ks})`); hg.addColorStop(1, 'rgba(255,230,190,0)');
+      c.fillStyle = hg; c.fillRect(sx - gl, sy - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,228,170,${ks})`; c.beginPath(); c.arc(sx, sy, 14 * u, 0, 7); c.fill(); }
+    c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
+    c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
+    const kl = smooth(.06, .75, p); // the low cloud lifts and clears
+    if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
+      cg.addColorStop(0, `rgba(66,60,92,${a})`); cg.addColorStop(.5, `rgba(66,60,92,${a * .55})`); cg.addColorStop(1, 'rgba(66,60,92,0)'); c.fillStyle = cg; c.fillRect(bl.x - bl.r, y - bl.r, bl.r * 2, bl.r * 2); });
+    const kr = smooth(.55, 1, p); if (kr > 0) TH.bub.draw(c, t, dt, b, kr);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
   function breeze(c, w, h, p, t, B, settle, world, screen, x0, x1, s, cx, cy) {
     const kc = smooth(.3, 1, p), b = B.k * settle + .5 * (1 - settle), W = LW;
     const lc = (n, k, al) => mixA(LD.land[n][k], LB.land[n][k], kc, al), tc = (k, al) => mixA(LD.tree[k], LB.tree[k], kc, al);
