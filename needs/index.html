@@ -3388,9 +3388,9 @@ const Pull = (() => {
   function caravan(c, since, y, p, kC = 0, x0 = 0, x1 = 0, s = 1) { // three camels and a rider in silhouette, their shadows falling towards us
     const kv = smooth(.6, 1, p); if (kv <= 0) return;
     // Caravan (2026-12-05 trial, like Calm's boat): in a Ready session the caravan crosses the dunes over the session, passing a palm where each step is due
-    const L = x0 + (x1 - x0) * .1, R = x0 + (x1 - x0) * .9, lead = lerp(L, R, GUIDE[1].prog);
+    const L = x0 + (x1 - x0) * .06 + 24, R = x0 + (x1 - x0) * .92, lead = lerp(L, R, GUIDE[1].prog);
     if (kC > 0) { let acc = 0; (SESS.share || []).forEach((f, n) => { if (n === 0) { acc += f; return; } const px = lerp(L, R, acc); acc += f;
-      palm(c, px, y, 1, kC); const done = SESS.step >= n;
+      palm(c, px, y, 1.25, kC); const done = SESS.step >= n;
       c.fillStyle = `rgba(255,236,206,${(done ? .95 : .65) * kC})`; c.font = `400 ${11.5 / s}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
       c.fillText(ST[SESS.j.steps[n]].w, px, y + 15 / s); c.textAlign = 'start'; }); }
     for (let n = 0; n < 3; n++) {
