@@ -1620,7 +1620,7 @@ const TULIP_STYLES = {
       g.fillStyle = '#6a5c5c'; g.beginPath(); g.moveTo(mx - 5 * u, mb - mh); g.quadraticCurveTo(mx, mb - mh - 7 * u, mx + 5 * u, mb - mh); g.closePath(); g.fill();
     });
     let ang = 0, last = 0;
-    const mill = (c, t, v, go = 1) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v) * go; // the sails turn faster on each breath in (go: 0 holds them still, Freewheel's mill ahead)
+    const mill = (c, t, v) => { const dt = last ? Math.min(.05, t - last) : 0; last = t; ang += dt * (.25 + 1.3 * v); // the sails turn faster on each breath in
       windmill(c, W * .72, top(0, W * .72) + 2 * u - 32 * u, 22 * u, ang, '#6a5c5c', 'rgba(250,244,232,.92)'); };
     return {
       land, mill, u, top,
@@ -3450,9 +3450,8 @@ const Pull = (() => {
     if (ks > 0) { const gl = (60 + 6 * b * settle) * u, hg = c.createRadialGradient(sx, sy, 0, sx, sy, gl); hg.addColorStop(0, `rgba(255,240,205,${.8 * ks})`); hg.addColorStop(.3, `rgba(255,232,190,${.3 * ks})`); hg.addColorStop(1, 'rgba(255,230,190,0)');
       c.fillStyle = hg; c.fillRect(sx - gl, sy - gl, gl * 2, gl * 2); c.fillStyle = `rgba(255,228,170,${ks})`; c.beginPath(); c.arc(sx, sy, 14 * u, 0, 7); c.fill(); }
     c.drawImage(TH.dusk, 0, 0, Wf, Hf); if (kc > 0) { c.globalAlpha = kc; c.drawImage(TH.R.land, 0, 0, Wf, Hf); }
-    const fw = kF > 0 && LIGHT_STEPS === 'freewheel';
-    c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b, fw ? FWH.far : 1); c.globalAlpha = 1;
-    if (fw) freewheel(c, t, kF, Wf, u, TH.R.top, B);
+    c.globalAlpha = .35 + .65 * kc; TH.R.mill(c, t, b); c.globalAlpha = 1;
+    if (kF > 0 && LIGHT_STEPS === 'freewheel') freewheel(c, t, kF, Wf, u, TH.R.top, B);
     if (kF > 0 && LIGHT_STEPS === 'bike') bikeRide(c, t, kF, Wf, u, TH.R.top);
     const kl = smooth(.06, .75, p); // the low cloud lifts and clears
     if (kl < 1) TH.blobs.forEach((bl) => { const y = Hf * .57 + bl.dy - kl * Hf * .45, a = .8 * (1 - kl), cg = c.createRadialGradient(bl.x, y, 0, bl.x, y, bl.r);
@@ -3484,10 +3483,9 @@ const Pull = (() => {
   }
   // Freewheel (chosen 2026-12-05 from the "Hush · Lighter steps" canvas, from Bike; like Calm's boat): a cyclist on an upright Dutch bike rides a road
   // along the far ridge, in from the left edge, pedalling as you breathe in and freewheeling as you breathe out, with a basket of tulips on the front
-  // and a pink scarf that lifts on the breath in. Windmills of slightly different sizes stand evenly across the screen where each step starts, the
-  // step's name under each (the scene's own windmill is the last one); each stands still until the rider has passed it, then turns.
+  // and a pink scarf that lifts on the breath in. Evenly across the screen, where each step starts, a small ring on the road with the step's name
+  // under it; the ring fills once the rider has passed. (Windmills as the checkpoints were tried the same day and dropped: one mill only.)
   // The rider reaches each mill as its step is due and waits there, if need be, until the step really starts (stepT), so it never jumps.
-  const FWH = { mills: [], far: 1, last: 0 }, MILL_SZ = [.88, .78];
   const FW_BIKE = (() => {
     const fxy = (x, y) => x.toFixed(2) + ' ' + y.toFixed(2), circ = (x, y, r) => 'M' + fxy(x - r, y) + ' a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0 a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0 ';
     const knee = (hx, hy, px, py) => { const L1 = 7.2, L2 = 7.6, dx = px - hx, dy = py - hy, d = Math.min(L1 + L2 - .05, Math.hypot(dx, dy)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -3507,30 +3505,15 @@ const Pull = (() => {
         tulips: [circ(tx + 2, ty - 2.2, 1.4), circ(tx + 3.5, ty - 3.4, 1.4), circ(tx + 5, ty - 2.2, 1.4)] };
     };
   })();
-  function millAt(c, x, base, S, ang) { // a windmill like the scene's own (the land's mill), S its size; the sails keep to the fading alpha
-    const a0 = c.globalAlpha, hy = base - 32 * S, L = 22 * S;
-    c.fillStyle = '#8a7a78'; c.beginPath(); c.moveTo(x - 6 * S, base); c.lineTo(x - 3.5 * S, base - 30 * S); c.lineTo(x + 3.5 * S, base - 30 * S); c.lineTo(x + 6 * S, base); c.closePath(); c.fill();
-    c.fillStyle = '#6a5c5c'; c.beginPath(); c.moveTo(x - 5 * S, base - 30 * S); c.quadraticCurveTo(x, base - 37 * S, x + 5 * S, base - 30 * S); c.closePath(); c.fill();
-    c.save(); c.translate(x, hy);
-    for (let q = 0; q < 4; q++) { c.save(); c.rotate(ang + q * Math.PI / 2);
-      c.strokeStyle = '#6a5c5c'; c.lineWidth = L * .04; c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.stroke();
-      c.fillStyle = 'rgba(250,244,232,.92)'; c.fillRect(L * .2, L * .025, L * .8, L * .19);
-      c.globalAlpha = a0 * .45; c.lineWidth = L * .015; for (let k = 1; k < 6; k++) { c.beginPath(); c.moveTo(L * (.2 + k * .8 / 6), L * .025); c.lineTo(L * (.2 + k * .8 / 6), L * .215); c.stroke(); } c.globalAlpha = a0;
-      c.restore(); }
-    c.fillStyle = '#6a5c5c'; c.beginPath(); c.arc(0, 0, L * .06, 0, 7); c.fill(); c.restore();
-  }
   function freewheel(c, t, kF, W, u, top, B) {
-    const N = SESS.j.steps.length, xAt = (f) => lerp(-.06 * W, .98 * W, f), ry = (x) => top(0, x) + 4 * u, farX = W * .72;
+    const N = SESS.j.steps.length, xAt = (f) => lerp(-.06 * W, .98 * W, f), ry = (x) => top(0, x) + 4 * u;
     const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
     let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
     const pf = SESS.on ? (st + clamp((el - T0) / Math.max(1, end - T0))) / N : 1;
-    const dt = FWH.last ? Math.min(.05, t - FWH.last) : 0; FWH.last = t;
-    c.save(); c.globalAlpha = kF; let mi = 0;
+    c.save(); c.globalAlpha = kF;
     c.strokeStyle = '#fbf3e0'; c.lineWidth = 2.2 * u; c.lineCap = 'round'; c.globalAlpha = .85 * kF; c.beginPath(); for (let x = 0; x <= W; x += 4) (x ? c.lineTo(x, ry(x)) : c.moveTo(x, ry(x))); c.stroke(); c.globalAlpha = kF; // the road
     for (let n = 1; n < N; n++) { const x = xAt(n / N), passed = SESS.step >= n;
-      if (Math.abs(x - farX) < 14 * u) FWH.far += ((passed ? 1 : 1 - kF) - FWH.far) * Math.min(1, dt * 1.5); // the scene's own mill is this one
-      else { const m = FWH.mills[n] || (FWH.mills[n] = { ang: n * .7, go: 0 }); m.go += ((passed ? 1 : 0) - m.go) * Math.min(1, dt * 1.5); m.ang += dt * (.25 + 1.3 * B.k) * m.go;
-        millAt(c, x, top(0, x) + 2 * u, MILL_SZ[mi++ % MILL_SZ.length] * u, m.ang); }
+      c.beginPath(); c.arc(x, ry(x), 3 * u, 0, 7); c.fillStyle = passed ? '#fffaf0' : '#d7e7c4'; c.fill(); c.strokeStyle = '#fffaf0'; c.lineWidth = 1.2 * u; c.stroke();
       c.fillStyle = `rgba(255,255,255,${(passed ? 1 : .8) * kF})`; c.shadowColor = 'rgba(60,80,60,.45)'; c.shadowBlur = 3; c.font = `500 ${11.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center';
       c.fillText(ST[SESS.j.steps[n]].w, x, ry(x) + 14 * u); c.shadowColor = 'transparent'; c.textAlign = 'start'; }
     const X = xAt(pf), sc = .9 * u, cr = 2 * Math.PI * ((SESS.bAll || 0) + (B.ph === 0 ? Spa.ease(B.f) : 1)) + .6, P = FW_BIKE(X / (5.5 * sc), cr, B.k, t);
