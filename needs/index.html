@@ -3694,7 +3694,7 @@ const Pull = (() => {
   // The line reaches each notch as its step is due and waits there until the step really starts (SESS.stepT), so it never jumps.
   function thread(c, t, kF, W, u, top, B) {
     const N = SESS.j.steps.length, XA = .04 * W, XB = .96 * W, ry = (x) => top(0, x) + 4 * u;
-    const marks = [XA]; for (let n = 1; n < N; n++) marks.push(lerp(XA, XB, n / N)); marks[N - 1] = Math.max(marks[N - 1], W * .72 + 30 * u); marks.push(XB);
+    const marks = [XA]; for (let n = 1; n < N; n++) marks.push(lerp(XA, XB, n / N)); marks[N - 1] = Math.max(marks[N - 1], W * .72 + 42 * u); marks.push(XB);
     const el = SESS.on ? elapsedNow() : SESS.total, st = SESS.step || 0, T0 = (SESS.stepT || [])[st] ?? 0;
     let end = 0; for (let n = 0; n <= st; n++) end += SESS.share[n]; end *= SESS.total;
     const x = SESS.on ? lerp(marks[st], marks[st + 1], clamp((el - T0) / Math.max(1, end - T0))) : XB;
@@ -3704,7 +3704,7 @@ const Pull = (() => {
     c.font = `500 ${9.5 * u}px Jost, system-ui, sans-serif`; c.textAlign = 'center'; if ('letterSpacing' in c) c.letterSpacing = `${1.7 * u}px`;
     for (let n = 1; n < N; n++) { const mx = marks[n], my = ry(mx), passed = SESS.step >= n;
       c.strokeStyle = `rgba(255,250,240,${.85 * kF})`; c.lineWidth = u; c.beginPath(); c.moveTo(mx, my - 3 * u); c.lineTo(mx, my + 3 * u); c.stroke();
-      c.fillStyle = `rgba(255,255,255,${(passed ? .95 : .55) * kF})`; c.shadowColor = 'rgba(40,60,80,.45)'; c.shadowBlur = 6 * u;
+      c.fillStyle = `rgba(255,255,255,${(passed ? .95 : .7) * kF})`; c.shadowColor = 'rgba(40,60,80,.45)'; c.shadowBlur = 6 * u;
       c.fillText(ST[SESS.j.steps[n]].w.toUpperCase(), mx, my - 9 * u); c.shadowColor = 'transparent'; }
     if ('letterSpacing' in c) c.letterSpacing = '0px';
     c.fillStyle = `rgba(255,255,255,${kF})`; c.beginPath(); c.arc(x, ry(x), (1.6 + 1.2 * B.k) * u, 0, 7); c.fill(); // the tip, breathing
