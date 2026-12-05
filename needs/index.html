@@ -2791,6 +2791,10 @@ let wxResize; addEventListener('resize', () => { clearTimeout(wxResize); wxResiz
 // The sun comes in from the right and rises as the view settles. In a session the scene follows the session's breath.
 // The old open scenes (Glow, Formation, Meadow, Bubbles, Aurora, One bird) are still at ?pull=0.
 const PULL = new URLSearchParams(location.search).get('pull') !== '0';
+// Calm's sun as a session starts (2026-12-05 trial, Ingrid: change the sun moving to the top right). On a wide screen Tide eases the view down for the
+// beach, which carried the sun up into the corner. Stay (default): the sun keeps its place on the screen; Still: the view doesn't move at all;
+// Sink: the sun keeps its place, then lowers towards the horizon over the session; Now: as before. ?calmsun=stay|still|sink|now
+const CALM_SUN = ['stay', 'still', 'sink', 'now'].includes(new URLSearchParams(location.search).get('calmsun')) ? new URLSearchParams(location.search).get('calmsun') : 'stay';
 const SLEEP_GUIDE = ['glide', 'bloom', 'fan', 'dance'].includes(new URLSearchParams(location.search).get('sleepguide')) ? new URLSearchParams(location.search).get('sleepguide') : 'glide'; // Sleepy's guide: Glide (chosen 2026-12-05 from the "Hush · Sleepy aurora" canvas); Dance, Bloom and Fan before it
 const SLEEP_FX = { p: [0, 0, 0, 0], n: null, dir: null, prevDir: null }, GLIDE_SIP = .75;
 let SLEEPY_RIB = null;
@@ -2928,7 +2932,8 @@ const Pull = (() => {
     if (i === 5 && FOCUS_VIEW !== 'off' && w > h) { fv = FOCUS_VIEWS[FOCUS_VIEW]; const vhT = lerp(h / s, Math.max(h / s, fv.vh), kz); s = h / vhT; }
     const vh = h / s, cx = 200; let cy = Math.min(900 - vh / 2, Math.max(vh / 2, lerp(455, 450, kz)));
     if (fv) cy = Math.min(900 - vh / 2, Math.max(cy, lerp(cy, 462 + (.5 - fv.f) * vh, kz))); // the horizon (y 462) at fv.f of the screen's height
-    if (i === 0) { tideStep(); if (tideK > 0) { const cyT = SEA - (.55 * h - h / 2) / s; if (cyT > cy) cy = lerp(cy, cyT, ease3(tideK)); } } // Tide: on a wide screen the view eases down so the beach has room
+    const cy0 = cy; // before Tide moves the view (Calm's sun can keep its place, ?calmsun=)
+    if (i === 0) { tideStep(); if (tideK > 0 && CALM_SUN !== 'still') { const cyT = SEA - (.55 * h - h / 2) / s; if (cyT > cy) cy = lerp(cy, cyT, ease3(tideK)); } } // Tide: on a wide screen the view eases down so the beach has room
     const settle = smooth(.85, 1, p), B = breathOf(i, t), b = B.k * settle + .5 * (1 - settle);
     const world = () => c.setTransform(DPR * s, 0, 0, DPR * s, DPR * (w / 2 - cx * s), DPR * (h / 2 - cy * s));
     const screen = () => c.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2952,6 +2957,8 @@ const Pull = (() => {
         const g = Spa.ease(clamp(kT * 1.1)); sunR = lerp(13, 30 * u / s, g); glow = lerp(glow, (150 + 20 * b) * u / s, g);
         FOCUS_FX.sun = [w / 2 + (sunX - cx) * s, h / 2 + (sunY - cy) * s, sunR * s, smooth(.55, 1, kT)];
       }
+      if (i === 0 && CALM_SUN !== 'now') { sunY += cy - cy0; // Calm's session: the sun keeps its place on the screen while the view eases down
+        if (CALM_SUN === 'sink') { const pr = SESS.on && SESS.i === 0 ? clamp(elapsedNow() / SESS.total) : 0; sunY = lerp(sunY, SEA - 26, ease3(pr) * ease3(tideK)); } } // and lowers towards the horizon over the session
       if (i === 0 && ks > 0) { // Calm: slow rays turning round the sun, brighter on the breath in
         c.save(); c.translate(sunX, sunY); c.rotate(t * .03);
         for (let ry = 0; ry < 16; ry++) { const a = ry * Math.PI / 8; c.fillStyle = `rgba(255,236,200,${.07 * ks * (.6 + .4 * b)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - .035) * 360, Math.sin(a - .035) * 360); c.lineTo(Math.cos(a + .035) * 360, Math.sin(a + .035) * 360); c.closePath(); c.fill(); }
