@@ -2886,10 +2886,10 @@ const Pull = (() => {
       // up until the whole sky glows, and go out from the top down; Fan, a glow on the horizon opens into a fan of light across the sky and
       // folds back to one quiet thread; Dance, curtains fill the sky and sway tall and lively, then flatten and still to faint bands.
       const kS = ease3(guideStep(4)), bk = B.k;
-      const strips = (rgb3, topF, hhF, alF, al) => { if (al <= .003) return;
-        for (let ax = x0; ax < x1; ax += 3) { const top = topF(ax), hh = hhF(ax), a = Math.min(.8, alF(ax) * al); if (a <= .003) continue;
+      const strips = (rgb3, topF, hhF, alF, al, soft) => { if (al <= .003) return; // soft (the session's lights): each strip overlaps the next at half strength, so no hairline seams between them
+        for (let ax = x0; ax < x1; ax += 3) { const top = topF(ax), hh = hhF(ax), a = Math.min(.8, alF(ax) * al) * (soft ? .52 : 1); if (a <= .003) continue;
           const ag = c.createLinearGradient(0, top, 0, top + hh); ag.addColorStop(0, `rgba(${rgb3},0)`); ag.addColorStop(.25, `rgba(${rgb3},${a})`); ag.addColorStop(1, `rgba(${rgb3},0)`);
-          c.fillStyle = ag; c.fillRect(ax, top, 3.2, hh); } };
+          c.fillStyle = ag; c.fillRect(soft ? ax - 1.5 : ax, top, soft ? 6 : 3.2, hh); } };
       const lumOf = (ax, ph) => .5 + .5 * Math.sin(ax / 23 + t * .5 + ph);
       if (ka > 0 && kS < 1) [['95,208,184', 190, 0], ['180,156,240', 250, 2.1]].forEach(([rgb3, base, ph]) => // the card's own two curtains
         strips(rgb3, (ax) => base + 36 * Math.sin(ax / 80 + t * .18 + ph) + 12 * Math.sin(ax / 31 + t * .4), (ax) => 120 + 30 * Math.sin(ax / 47 + ph), (ax) => .22 * ka * lumOf(ax, ph), 1 - kS));
@@ -2917,7 +2917,7 @@ const Pull = (() => {
           [[110, 0], [190, 1.4], [270, 2.8], [350, 4.1]].forEach(([base, ph], q) => { const y0 = top0 + 40 + (base - 110) * (440 - top0 - 60) / 240;
             const d = SLEEP_FX.prevDir[q] + (SLEEP_FX.dir[q] - SLEEP_FX.prevDir[q]) * mixK; SLEEP_FX.p[q] += (dt || .016) * sp * d; const T = SLEEP_FX.p[q];
             strips(COLS[q], (ax) => y0 + amp * Math.sin(ax / 70 + T * .5 + ph) + amp * .35 * Math.sin(ax / 27 + T * 1.1 + ph), () => tall,
-              (ax) => (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + T * .9 + ph)), kS); });
+              (ax) => (.08 + .22 * bk) * (.5 + .5 * Math.sin(ax / 23 + T * .9 + ph)), kS, true); });
         }
       }
       const my = cd.moon[1] - 34 * ks, mx = cd.moon[0] + 20 * es, mg = 26 + 10 * b * settle;
