@@ -238,10 +238,10 @@
   .s-word { margin: 0; min-height: 1.3em; font: italic 300 30px/1.2 var(--serif); color: #fffaf0; text-shadow: 0 1px 14px rgba(10,10,20,.55); transition: opacity .45s; }
   .s-word.off { opacity: 0; }
   .s-word .more { opacity: 0; transition: opacity .45s; } .s-word .more.on { opacity: 1; } /* the Sigh's 'a little more' follows 'breathe in', its place kept so 'breathe in' doesn't move */
-  .s-step { margin: 0; font-size: 13px; letter-spacing: .04em; color: var(--soft); text-shadow: 0 1px 10px rgba(10,10,20,.6); opacity: 0; transition: opacity .8s; }
+  .s-step { margin: 0; font-size: 13px; letter-spacing: .04em; color: rgba(255,250,240,.82); text-shadow: 0 0 1px rgba(10,12,24,.55), 0 1px 3px rgba(10,12,24,.5), 0 0 14px rgba(10,12,24,.45), 0 0 34px rgba(10,12,24,.3); /* a dark halo so the lines read over a pale sun or sky (2026-12-06) */ opacity: 0; transition: opacity .8s; }
   .s-step.on { opacity: 1; }
   .s-step b { font-weight: 400; color: #fffaf0; }
-  .s-how { display: block; max-width: 32ch; margin: 5px auto 0; font-size: 14px; line-height: 1.35; letter-spacing: 0; color: rgba(255,250,240,.88); text-wrap: balance; }
+  .s-how { display: block; max-width: 32ch; margin: 5px auto 0; font-size: 14px; line-height: 1.35; letter-spacing: 0; color: #fffaf0; text-wrap: balance; }
   .s-dots { display: flex; gap: 7px; }
   .s-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgba(255,250,240,.55); }
   .s-dots i.done { background: rgba(255,250,240,.55); }
@@ -278,13 +278,14 @@
   .sess.st-title .s-how { margin: 0; max-width: 26ch; font: italic 300 21px/1.35 var(--serif); color: rgba(255,250,240,.94); }
   .sess.st-glass .s-step { padding: 12px 20px 14px; border-radius: 18px; background: rgba(255,250,240,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,250,240,.22); box-shadow: 0 8px 30px rgba(20,16,30,.12); text-shadow: 0 1px 6px rgba(10,10,20,.25); }
   .sess.st-glass .s-how { margin-top: 7px; max-width: 30ch; font-size: 15px; letter-spacing: 0; text-transform: none; }
-  /* On a wide screen the step and its lines sit at the top right, level with the card's name and its line (2026-12-05); --tt and --th come from where the title is */
+  /* The step and its lines stay centred with the words on every screen (back to that 2026-12-06: at the top right they ran over Calm's sun).
+     ?steppos=right brings back the wide-screen place tried 2026-12-05: top right, level with the card's name; --tt and --th come from where the title is */
   @media (min-width: 760px) {
-    .sess .s-step { position: fixed; top: var(--tt, 28px); right: max(64px, 5vw); min-height: var(--th, 110px); max-width: min(360px, calc(50vw - 110px)); display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; }
-    .sess .s-step > * { flex: none; display: block; }
-    .sess .s-how { margin-left: auto; margin-right: 0; }
-    .sess.st-title .s-step { justify-content: center; align-items: flex-end; }
-    .sess.st-glass .s-step { align-items: flex-end; min-height: 0; top: calc(var(--tt, 28px) + var(--th, 110px) / 2); transform: translateY(-50%); }
+    .sess.sp-right .s-step { position: fixed; top: var(--tt, 28px); right: max(64px, 5vw); min-height: var(--th, 110px); max-width: min(360px, calc(50vw - 110px)); display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; }
+    .sess.sp-right .s-step > * { flex: none; display: block; }
+    .sess.sp-right .s-how { margin-left: auto; margin-right: 0; }
+    .sess.sp-right.st-title .s-step { justify-content: center; align-items: flex-end; }
+    .sess.sp-right.st-glass .s-step { align-items: flex-end; min-height: 0; top: calc(var(--tt, 28px) + var(--th, 110px) / 2); transform: translateY(-50%); }
   }
   /* At ease's Sway: the time, dots, step and words up in the sky under the title, so the pines have the lower screen */
   .sess.sway { top: calc(168px + env(safe-area-inset-top, 0px)); }
@@ -2638,6 +2639,7 @@ function stepsLook(k) {
   if (SESS.on && showStep.n !== undefined) showStep(showStep.n);
 }
 stepsLook(STEPS_LOOK);
+sess.classList.toggle('sp-right', new URLSearchParams(location.search).get('steppos') === 'right'); // centred is the default (2026-12-06)
 function showStep(n) {
   const s = n < 0 ? SESS.j.lead : ST[SESS.j.steps[n]], lines = (n >= 0 && ((['tide', 'sunrise', 'sway', 'budding', 'trace', 'fmist'].some((g) => sess.classList.contains(g)) && SESS.j.hereHow?.[SESS.j.steps[n]]) || SESS.j.how?.[SESS.j.steps[n]])) || s.how || []; // a card can give a step its own lines (Ready), and its own again for its guide here (hereHow: Calm's Tide, Ready's Sunrise)
   showStep.n = n;
