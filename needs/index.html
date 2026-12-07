@@ -237,7 +237,7 @@
   .sess[hidden] { display: none; }
   .s-word { margin: 0; min-height: 1.3em; font: italic 300 30px/1.2 var(--serif); color: #fffaf0; text-shadow: 0 1px 14px rgba(10,10,20,.55); transition: opacity .45s; }
   .s-word.off { opacity: 0; }
-  .s-word .more { opacity: 0; transition: opacity .45s; } .s-word .more.on { opacity: 1; } /* the Sigh's 'a little more' follows 'breathe in', its place kept so 'breathe in' doesn't move */
+  .s-word .more { display: inline-block; vertical-align: top; overflow: hidden; white-space: nowrap; max-width: 0; padding-right: .12em; opacity: 0; transition: max-width .8s cubic-bezier(.4,0,.2,1), opacity .5s; } .s-word .more.on { opacity: 1; } /* the Sigh's 'a little more': as it opens out the line stays centred, so 'breathe in' moves left and the words appear from the middle to the right */
   .s-step { margin: 0; font-size: 13px; letter-spacing: .04em; color: rgba(255,250,240,.82); text-shadow: 0 0 1px rgba(10,12,24,.55), 0 1px 3px rgba(10,12,24,.5), 0 0 14px rgba(10,12,24,.45), 0 0 34px rgba(10,12,24,.3); /* a dark halo so the lines read over a pale sun or sky (2026-12-06) */ opacity: 0; transition: opacity .8s; }
   .s-step.on { opacity: 1; }
   .s-step b { font-weight: 400; color: #fffaf0; }
@@ -2697,8 +2697,8 @@ function sessFrame() {
     else soon = b.cycle + 1 < SESS.wordsUntil ? wordFor({ stage: 'in', f: 0, k: 0 }, SESS.cur) : ''; }
   // The Sigh's breath in (2026-12-06): 'a little more' comes in after 'breathe in' instead of replacing it.
   const MORE = 'a little more', cont = (a, z) => a === 'breathe in' && z === MORE;
-  const put = (x) => { if (x === 'breathe in' && SESS.cur.split || x === MORE) sWord.innerHTML = `breathe in<span class="more${x === MORE ? ' on' : ''}">, ${MORE}</span>`; else sWord.textContent = x; };
-  if (word !== SESS.word && cont(SESS.word, word) && !sWord.classList.contains('off')) { SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; const m = sWord.querySelector('.more'); if (m) m.classList.add('on'); else put(word); }
+  const put = (x) => { if (x === 'breathe in' && SESS.cur.split || x === MORE) sWord.innerHTML = `breathe in<span class="more${x === MORE ? ' on' : ''}"${x === MORE ? ' style="max-width:none"' : ''}>, ${MORE}</span>`; else sWord.textContent = x; };
+  if (word !== SESS.word && cont(SESS.word, word) && !sWord.classList.contains('off')) { SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; const m = sWord.querySelector('.more'); if (m) { m.style.maxWidth = `${m.scrollWidth + 4}px`; m.classList.add('on'); } else put(word); }
   else if (word !== SESS.word) {
     SESS.word = word; clearTimeout(sessFrame.t);
     if (sWord.classList.contains('off')) { put(word); sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
