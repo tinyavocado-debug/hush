@@ -237,6 +237,7 @@
   .sess[hidden] { display: none; }
   .s-word { margin: 0; min-height: 1.3em; font: italic 300 30px/1.2 var(--serif); color: #fffaf0; text-shadow: 0 1px 14px rgba(10,10,20,.55); transition: opacity .45s; }
   .s-word.off { opacity: 0; }
+  .s-word .more { opacity: 0; transition: opacity .45s; } .s-word .more.on { opacity: 1; } /* the Sigh's 'a little more' follows 'breathe in', its place kept so 'breathe in' doesn't move */
   .s-step { margin: 0; font-size: 13px; letter-spacing: .04em; color: var(--soft); text-shadow: 0 1px 10px rgba(10,10,20,.6); opacity: 0; transition: opacity .8s; }
   .s-step.on { opacity: 1; }
   .s-step b { font-weight: 400; color: #fffaf0; }
@@ -2692,11 +2693,15 @@ function sessFrame() {
   if (!SESS.paused) { const ms = into - SESS.bStart + WORD_LEAD;
     if (into < 0 || ms < SESS.cur.cycle) { if (ms >= 0) { const a = Spa.breathAt(ms, SESS.cur); soon = (b.cycle < SESS.wordsUntil || (b.cycle === SESS.cueBreath && a.stage === 'out')) ? wordFor(a, SESS.cur) : ''; } }
     else soon = b.cycle + 1 < SESS.wordsUntil ? wordFor({ stage: 'in', f: 0, k: 0 }, SESS.cur) : ''; }
-  if (word !== SESS.word) {
+  // The Sigh's breath in (2026-12-06): 'a little more' comes in after 'breathe in' instead of replacing it.
+  const MORE = 'a little more', cont = (a, z) => a === 'breathe in' && z === MORE;
+  const put = (x) => { if (x === 'breathe in' && SESS.cur.split || x === MORE) sWord.innerHTML = `breathe in<span class="more${x === MORE ? ' on' : ''}">, ${MORE}</span>`; else sWord.textContent = x; };
+  if (word !== SESS.word && cont(SESS.word, word) && !sWord.classList.contains('off')) { SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; const m = sWord.querySelector('.more'); if (m) m.classList.add('on'); else put(word); }
+  else if (word !== SESS.word) {
     SESS.word = word; clearTimeout(sessFrame.t);
-    if (sWord.classList.contains('off')) { sWord.textContent = word; sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
-    else { sWord.classList.add('off'); sessFrame.t = setTimeout(() => { sWord.textContent = word; sWord.classList.toggle('off', !word); }, 300); } // a change it didn't see coming
-  } else if (soon !== word && word && !SESS.pre) { SESS.pre = true; sWord.classList.add('off'); }
+    if (sWord.classList.contains('off')) { put(word); sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
+    else { sWord.classList.add('off'); sessFrame.t = setTimeout(() => { put(word); sWord.classList.toggle('off', !word); }, 300); } // a change it didn't see coming
+  } else if (soon !== word && word && !SESS.pre && !cont(word, soon)) { SESS.pre = true; sWord.classList.add('off'); }
   else if (soon === word && SESS.pre) { SESS.pre = false; sWord.classList.toggle('off', !word); } // the guess was wrong: the word stays
   const secs = Math.ceil(left / 1000);
   if (secs !== SESS.lastSecs) { SESS.lastSecs = secs; sTime.textContent = Spa.fmtClock(secs); document.title = `${Spa.fmtClock(secs)} · ${SESS.j.name}`; }
