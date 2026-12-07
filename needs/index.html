@@ -243,8 +243,9 @@
   .s-word .more { display: inline-block; vertical-align: top; overflow: hidden; white-space: nowrap; max-width: 0; padding-right: .12em; opacity: 0; transition: max-width .8s cubic-bezier(.4,0,.2,1), opacity .5s; } .s-word .more.on { opacity: 1; }
   .sess.more-early .s-word .more { transition: max-width 1.1s cubic-bezier(.45,0,.35,1), opacity 1.1s; }
   .s-word { position: relative; }
-  .sess.more-below .s-word .more { position: absolute; left: 0; right: 0; top: 100%; display: block; max-width: none; padding: 0; font-size: .8em; transform: translateY(-.15em); transition: opacity .45s, transform .7s cubic-bezier(.2,.7,.3,1); }
+  .sess.more-below .s-word .more { position: absolute; left: 0; right: 0; top: 100%; display: block; text-align: center; max-width: none; padding: 0; font-size: .8em; transform: translateY(-.15em); transition: opacity .7s, transform .9s cubic-bezier(.2,.7,.3,1); }
   .sess.more-below .s-word .more.on { transform: none; }
+  .s-word .top { transition: opacity .45s; } .s-word .top.off { opacity: 0; }
   .sess.more-dim .s-word .more { max-width: none; opacity: .28; transition: opacity .6s; } .sess.more-dim .s-word .more.on { opacity: 1; }
   .s-step { margin: 0; font-size: 13px; letter-spacing: .04em; color: rgba(255,250,240,.82); text-shadow: 0 0 1px rgba(10,12,24,.55), 0 1px 3px rgba(10,12,24,.5), 0 0 14px rgba(10,12,24,.45), 0 0 34px rgba(10,12,24,.3); /* a dark halo so the lines read over a pale sun or sky (2026-12-06) */ opacity: 0; transition: opacity .8s; }
   .s-step.on { opacity: 1; }
@@ -2471,6 +2472,7 @@ const SESS = { on: false };
 const MORE_LOOK = ['slide', 'early', 'below', 'dim'].find((k) => k === new URLSearchParams(location.search).get('more')) || 'below'; // the Sigh's 'a little more': Below chosen 2026-12-06; ?more=slide|early|dim shows the others
 const sess = $('#sess'), sWord = $('#sWord'), sStep = $('#sStep'), sTime = $('#sTime'), sDots = $('#sDots'), sPause = $('#sPause');
 sess.classList.add(`more-${MORE_LOOK}`);
+const MORE_STAY = 700; // Below: how long 'a little more' stays on into the breath out before it fades
 const track = (name) => window.hushTrack?.(name);
 
 // ---------- About this breathing (2026-12-05) ----------
@@ -2707,18 +2709,22 @@ function sessFrame() {
     else soon = b.cycle + 1 < SESS.wordsUntil ? wordFor({ stage: 'in', f: 0, k: 0 }, SESS.cur) : ''; }
   // The Sigh's breath in (2026-12-06): 'a little more' comes in after 'breathe in' instead of replacing it.
   const MORE = 'a little more', cont = (a, z) => a === 'breathe in' && z === MORE;
-  const put = (x) => { if (x === 'breathe in' && SESS.cur.split || x === MORE) sWord.innerHTML = `breathe in<span class="more${x === MORE ? ' on' : ''}"${x === MORE ? ' style="max-width:none"' : ''}>${MORE_LOOK === 'below' ? '' : ', '}${MORE}</span>`; else sWord.textContent = x; };
-  const openMore = (m) => { if (!m || m.classList.contains('on')) return; m.style.maxWidth = `${m.scrollWidth + 4}px`; m.classList.add('on'); };
-  const AHEAD = { early: 1100, below: 800 }[MORE_LOOK]; // early starts opening out 1.1s before the sip, Below comes in 0.8s before it (Ingrid: a little earlier, and on screen a little longer)
+  const put = (x) => { if (x === 'breathe in' && SESS.cur.split || x === MORE) sWord.innerHTML = `<span class="top">breathe in</span><span class="more${x === MORE ? ' on' : ''}"${x === MORE ? ' style="max-width:none"' : ''}>${MORE_LOOK === 'below' ? '' : ', '}${MORE}</span>`; else sWord.textContent = x; };
+  const openMore = (m) => { if (!m || m.classList.contains('on')) return; if (MORE_LOOK !== 'below') m.style.maxWidth = `${m.scrollWidth + 4}px`; m.classList.add('on'); };
+  const AHEAD = { early: 1100 }[MORE_LOOK]; // early starts opening out 1.1s before the sip; Below comes in on the sip
   if (AHEAD && SESS.word === 'breathe in' && SESS.cur.split && b.stage === 'in' && !SESS.paused
     && b.f >= SESS.cur.split - AHEAD / SESS.cur.inhale) openMore(sWord.querySelector('.more'));
   if (word !== SESS.word && cont(SESS.word, word) && !sWord.classList.contains('off')) { SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; const m = sWord.querySelector('.more'); if (m) openMore(m); else put(word); }
+  else if (word !== SESS.word && MORE_LOOK === 'below' && SESS.word === MORE && word && sWord.querySelector('.more.on')) { // Below: 'a little more' stays on a moment into the breath out, under the new word
+    SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; sWord.classList.remove('off');
+    const top = sWord.querySelector('.top'), m = sWord.querySelector('.more'); top.textContent = word; top.classList.remove('off');
+    sessFrame.t = setTimeout(() => m.classList.remove('on'), MORE_STAY); }
   else if (word !== SESS.word) {
     SESS.word = word; clearTimeout(sessFrame.t);
     if (sWord.classList.contains('off')) { put(word); sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
     else { sWord.classList.add('off'); sessFrame.t = setTimeout(() => { put(word); sWord.classList.toggle('off', !word); }, 300); } // a change it didn't see coming
-  } else if (soon !== word && word && !SESS.pre && !cont(word, soon)) { SESS.pre = true; sWord.classList.add('off'); }
-  else if (soon === word && SESS.pre) { SESS.pre = false; sWord.classList.toggle('off', !word); } // the guess was wrong: the word stays
+  } else if (soon !== word && word && !SESS.pre && !cont(word, soon)) { SESS.pre = true; (MORE_LOOK === 'below' && word === MORE && soon ? sWord.querySelector('.top') : sWord).classList.add('off'); } // Below: only 'breathe in' fades ahead of the turn
+  else if (soon === word && SESS.pre) { SESS.pre = false; sWord.querySelector('.top')?.classList.remove('off'); sWord.classList.toggle('off', !word); } // the guess was wrong: the word stays
   const secs = Math.ceil(left / 1000);
   if (secs !== SESS.lastSecs) { SESS.lastSecs = secs; sTime.textContent = Spa.fmtClock(secs); document.title = `${Spa.fmtClock(secs)} · ${SESS.j.name}`; }
   if (left <= 0 && !SESS.paused) finishSession(false);
