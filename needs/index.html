@@ -2715,10 +2715,10 @@ function sessFrame() {
   if (AHEAD && SESS.word === 'breathe in' && SESS.cur.split && b.stage === 'in' && !SESS.paused
     && b.f >= SESS.cur.split - AHEAD / SESS.cur.inhale) openMore(sWord.querySelector('.more'));
   if (word !== SESS.word && cont(SESS.word, word) && !sWord.classList.contains('off')) { SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; const m = sWord.querySelector('.more'); if (m) openMore(m); else put(word); }
-  else if (word !== SESS.word && MORE_LOOK === 'below' && SESS.word === MORE && word && sWord.querySelector('.more.on')) { // Below: 'a little more' stays on a moment into the breath out, under the new word
+  else if (word !== SESS.word && MORE_LOOK === 'below' && SESS.word === MORE && word && sWord.querySelector('.more.on')) { // Below: 'a little more' stays on a moment into the breath out, then hands over to the new word
     SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; sWord.classList.remove('off');
-    const top = sWord.querySelector('.top'), m = sWord.querySelector('.more'); top.textContent = word; top.classList.remove('off');
-    sessFrame.t = setTimeout(() => m.classList.remove('on'), MORE_STAY); }
+    const top = sWord.querySelector('.top'), m = sWord.querySelector('.more'); top.classList.add('off'); // never both at once: the new word comes in as 'a little more' goes
+    sessFrame.t = setTimeout(() => { m.classList.remove('on'); top.textContent = word; top.classList.remove('off'); }, MORE_STAY); }
   else if (word !== SESS.word) {
     SESS.word = word; clearTimeout(sessFrame.t);
     if (sWord.classList.contains('off')) { put(word); sWord.classList.toggle('off', !word); SESS.pre = false; } // faded out already: in it comes, on the turn
