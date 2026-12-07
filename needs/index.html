@@ -2468,7 +2468,7 @@ const stepMinutes = (j, m, up) => { const stops = (j.lens || []).filter((x) => x
   return m - 5; };
 let minutes = loadMinutes(J[0]);
 const SESS = { on: false };
-const MORE_LOOK = ['slide', 'early', 'below', 'dim'].find((k) => k === new URLSearchParams(location.search).get('more')) || 'slide'; // the Sigh's 'a little more' (trial 2026-12-06)
+const MORE_LOOK = ['slide', 'early', 'below', 'dim'].find((k) => k === new URLSearchParams(location.search).get('more')) || 'below'; // the Sigh's 'a little more': Below chosen 2026-12-06; ?more=slide|early|dim shows the others
 const sess = $('#sess'), sWord = $('#sWord'), sStep = $('#sStep'), sTime = $('#sTime'), sDots = $('#sDots'), sPause = $('#sPause');
 sess.classList.add(`more-${MORE_LOOK}`);
 const track = (name) => window.hushTrack?.(name);
@@ -2709,8 +2709,9 @@ function sessFrame() {
   const MORE = 'a little more', cont = (a, z) => a === 'breathe in' && z === MORE;
   const put = (x) => { if (x === 'breathe in' && SESS.cur.split || x === MORE) sWord.innerHTML = `breathe in<span class="more${x === MORE ? ' on' : ''}"${x === MORE ? ' style="max-width:none"' : ''}>${MORE_LOOK === 'below' ? '' : ', '}${MORE}</span>`; else sWord.textContent = x; };
   const openMore = (m) => { if (!m || m.classList.contains('on')) return; m.style.maxWidth = `${m.scrollWidth + 4}px`; m.classList.add('on'); };
-  if (MORE_LOOK === 'early' && SESS.word === 'breathe in' && SESS.cur.split && b.stage === 'in' && !SESS.paused // early: start opening out 1.1s before the sip
-    && b.f >= SESS.cur.split - 1100 / SESS.cur.inhale) openMore(sWord.querySelector('.more'));
+  const AHEAD = { early: 1100, below: 400 }[MORE_LOOK]; // early starts opening out 1.1s before the sip, Below comes in 0.4s before it (Ingrid: a little earlier)
+  if (AHEAD && SESS.word === 'breathe in' && SESS.cur.split && b.stage === 'in' && !SESS.paused
+    && b.f >= SESS.cur.split - AHEAD / SESS.cur.inhale) openMore(sWord.querySelector('.more'));
   if (word !== SESS.word && cont(SESS.word, word) && !sWord.classList.contains('off')) { SESS.word = word; clearTimeout(sessFrame.t); SESS.pre = false; const m = sWord.querySelector('.more'); if (m) openMore(m); else put(word); }
   else if (word !== SESS.word) {
     SESS.word = word; clearTimeout(sessFrame.t);
