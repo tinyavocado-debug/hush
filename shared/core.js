@@ -297,6 +297,18 @@
       breathCurve(param, p, (b) => (log ? lo * Math.pow(hi / lo, b.k) : lo + (hi - lo) * b.k));
     }
     const sweep = (lo, hi, k) => lo * Math.pow(hi / lo, k);
+    // Wind and waves that answer the breath at once (2026-12-06): Drone, Hearth, Garden and Rain moved on the visuals'
+    // slow-in, slow-out curve, so over their steady floor the swell was only heard late in the breath in and peaked
+    // after the turn. Now they move most the moment the breath turns and settle towards its end, and gains rise
+    // evenly in loudness. ?breathsound=old plays them as before.
+    const OLD_SWELL = /[?&]breathsound=old\b/.test(location.search);
+    const quickK = (b) => (OLD_SWELL ? b.k
+      : b.stage === 'in' ? Math.sin((b.f * Math.PI) / 2)
+      : b.stage === 'out' ? 1 - Math.sin((b.f * Math.PI) / 2) : b.k);
+    function quickShape(param, p, hi, lo, log = !OLD_SWELL) {
+      hi = log ? lo * Math.pow(hi / lo, BREATH_DEPTH) : lo + (hi - lo) * BREATH_DEPTH;
+      breathCurve(param, p, (b) => { const k = quickK(b); return log ? lo * Math.pow(hi / lo, k) : lo + (hi - lo) * k; });
+    }
 
     function chime(dest, delay, f) {
       const t = ctx.currentTime + 0.02 + delay;
@@ -567,8 +579,8 @@
         src(c, buf('white')).connect(filt('highpass', 900)).connect(hissTone).connect(hiss).connect(c.bed);
         src(c, buf('brown'), 1.1).connect(filt('lowpass', 500)).connect(gain(0.45)).connect(c.bed);
         c.breathe = (p) => {
-          breathShape(hissTone.frequency, p, 8000, 3200, true);
-          breathShape(hiss.gain, p, 0.22, 0.09);
+          quickShape(hissTone.frequency, p, 8000, 3200, true);
+          quickShape(hiss.gain, p, 0.22, 0.09);
         };
         chain(c, () => (90 + Math.random() * Math.random() * 900) / (0.5 + 4 * now(hiss.gain)), () => {
           const t = ctx.currentTime + 0.01, f = 900 + Math.random() * 2600;
@@ -589,18 +601,20 @@
         // the in-breath. A high note marks the start of each in-breath, a low one each out-breath.
         const high = gain(0.35); // the low hum (98, 147 Hz) half its old level, a little quieter (2026-11-27)
         high.connect(c.bed);
-        [[98, 0.08, c.bed], [98.35, 0.015, c.bed], [147, 0.04, c.bed], [196.2, 0.09, high], [293.7, 0.05, high], [392.4, 0.03, high]].forEach(([f, a, out], i) => {
+        // The second fundamental (98.35 Hz) beat against the first every 3 s, a throb out of step with the breath:
+        // now it drifts once in about 20 s.
+        [[98, 0.08, c.bed], [OLD_SWELL ? 98.35 : 98.05, 0.015, c.bed], [147, 0.04, c.bed], [196.2, 0.09, high], [293.7, 0.05, high], [392.4, 0.03, high]].forEach(([f, a, out], i) => {
           const g = gain(a);
           osc(c, 'sine', f).connect(g).connect(out);
-          lfo(c, 0.035 + i * 0.021, a * 0.15, g.gain); // slow shimmer only, so the breath leads
+          lfo(c, 0.035 + i * 0.021, a * (OLD_SWELL ? 0.15 : 0.05), g.gain); // slow shimmer only, so the breath leads
         });
         const airTone = filt('bandpass', 600, 1), air = gain(0);
         src(c, buf('white')).connect(airTone).connect(air).connect(c.bed);
         c.breathe = (p, cycle) => {
           const P = breathPattern;
-          breathCurve(high.gain, p, (b) => 0.35 + 0.81 * b.k);
-          breathCurve(air.gain, p, (b) => 0.12 * b.k);
-          breathCurve(airTone.frequency, p, (b) => sweep(600, 1300, b.k));
+          breathCurve(high.gain, p, (b) => (OLD_SWELL ? 0.35 + 0.81 * b.k : sweep(0.35, 1.16, quickK(b))));
+          breathCurve(air.gain, p, (b) => 0.12 * quickK(b));
+          breathCurve(airTone.frequency, p, (b) => sweep(600, 1300, quickK(b)));
           clearTimeout(c.cueT);
           // No high note on the opening breath in: the bowl has just rung. It first sounds on the second.
           if (p < 300 && cycle > 0) chime(c.bed, 0, 784);
@@ -614,10 +628,10 @@
         src(c, buf('brown'), 0.8).connect(rumble).connect(gain(0.48)).connect(c.bed);
         const roar = gain(0.04); // roar and rumble 0.8x, a little quieter (2026-11-27)
         src(c, buf('white')).connect(filt('bandpass', 900, 0.5)).connect(roar).connect(c.bed);
-        lfo(c, 0.13, 0.005, roar.gain); // a faint flicker, small next to the breath
+        if (OLD_SWELL) lfo(c, 0.13, 0.005, roar.gain); // a faint flicker; taken out 2026-12-06, it made waves of its own every 8 s
         c.breathe = (p) => {
-          breathShape(roar.gain, p, 0.088, 0.028);
-          breathShape(rumble.frequency, p, 560, 240, true);
+          quickShape(roar.gain, p, 0.088, 0.028);
+          quickShape(rumble.frequency, p, 560, 240, true);
         };
         chain(c, () => (25 + Math.random() ** 2 * 520) / (0.5 + 12.5 * now(roar.gain)), () => {
           const t = ctx.currentTime + 0.005, s = ctx.createBufferSource();
@@ -633,13 +647,16 @@
         // A breeze through the leaves on each in-breath; the chimes ring more while it blows.
         const breeze = gain(1);
         breeze.connect(c.bed);
-        c.breathe = (p) => breathShape(breeze.gain, p, 1.7, 0.6);
+        c.breathe = (p) => quickShape(breeze.gain, p, 1.7, 0.6);
         src(c, buf('brown'), 1.2).connect(filt('lowpass', 400)).connect(gain(0.22)).connect(c.bed);
         [[700, 1.2, 0.07, 250, 0.31], [1700, 0.9, 0.05, 500, 0.53], [3200, 0.7, 0.022, 900, 0.71]].forEach(([f, q, a, dep, rate]) => {
           const b = filt('bandpass', f, q);
           src(c, buf('white')).connect(b).connect(gain(a)).connect(breeze);
-          lfo(c, rate, dep, b.frequency);
-          lfo(c, rate * 1.7, dep * 0.6, b.frequency);
+          // The leaves' sweeps (every 1 to 3 s) sounded like gusts out of step with the breath: now they drift
+          // four times slower and half as far, so the breath brings the gusts.
+          const r = OLD_SWELL ? rate : rate / 4, d = OLD_SWELL ? dep : dep / 2;
+          lfo(c, r, d, b.frequency);
+          lfo(c, r * 1.7, d * 0.6, b.frequency);
         });
         const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
         chain(c, () => (2500 + Math.random() * 7000) / now(breeze.gain), () => {
