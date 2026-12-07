@@ -51,6 +51,7 @@
     if (b.stage === 'out' && P.count) return NUMS[P.up ? P.n % P.count : P.count - 1 - (P.n % P.count)];
     if (b.stage === 'in' && P.parts) return P.parts[Math.min(P.parts.length - 1, Math.floor(b.f * P.parts.length))];
     if (b.stage === 'in' && P.split) return b.f < P.split ? 'breathe in' : 'a little more';
+    if (b.stage === 'out' && P.split) return 'breathe out or sigh'; // the Sigh step's breath out (2026-12-06, Ingrid: the info sheets talk about sighs)
     if (b.stage === 'in' && P.inw) return P.inw;
     if (b.stage === 'out') return P.out || 'breathe out';
     return b.stage === 'in' ? 'breathe in' : 'hold';
