@@ -355,7 +355,9 @@
 
   function mount(host, onPick, opt = {}) {
     const go = goChoice();
-    if (go !== 'program') return mountGo(host, go);
+    // Since 2026-12-13 the rooms show both: the Window pill to What do you need? and, under it, the dots pill that opens the
+    // breathing exercises. ?go=strip|words still shows only that pill; ?go=program only the dots.
+    if (go !== 'program' && go !== 'window') return mountGo(host, go);
     const fromUrl = new URLSearchParams(location.search).get('look');
     let look = LOOKS[fromUrl] ? fromUrl : LOOKS[looks.get('look')] ? looks.get('look') : 'hairline';
     let active = false, shown = s.sel, closeT = 0;
@@ -407,7 +409,7 @@
         sheet.innerHTML = '';
       } else if (look === 'hairline') {
         const chev = (d) => `<svg class="hl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="${d}"/></svg>`;
-        box.innerHTML = `<button type="button" class="prog-face hl-face face-capsule" aria-expanded="false" aria-label="Program, show all twelve stars">
+        box.innerHTML = `<button type="button" class="prog-face hl-face face-capsule" aria-expanded="false" aria-label="Breathing exercises, show all twelve">
           <span class="hl-row"><svg class="hl" viewBox="0 0 150 16" aria-hidden="true"></svg>${chev('M4.5 2.5 8 6l-3.5 3.5')}</span></button>`;
         sheet.innerHTML = `<div class="sh-in${sheetKind === 'list' ? ' sh-as-list' : ''}"><p class="sh-k">${sheetKind === 'list' ? 'Breathing exercises' : 'The program'}</p>
           ${sheetKind === 'list'
@@ -507,7 +509,7 @@
 
     function render(a) {
       active = a;
-      const S = star(), n = now();
+      const S = star(), n = sheetKind === 'list' ? s.sel : now(); // the list has no progress: the bright dot is the chosen breath
       box.classList.toggle('on', active);
       if (look === 'pip') {
         const face = box.querySelector('.prog-face');
@@ -554,6 +556,7 @@
     }
 
     build();
+    if (go === 'window') mountGo(host, go); // prepended, so it sits above the dots
     return { render };
   }
 
