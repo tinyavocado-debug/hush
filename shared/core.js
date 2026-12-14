@@ -1110,23 +1110,7 @@
       if (!persist && !st.paused) showControls.t = setTimeout(() => main.classList.remove('show-controls'), 4500);
     }
 
-    // After a session from the program: "How was that?" on the complete screen.
-    const ask = document.createElement('div');
-    ask.className = 'prog-ask';
-    ask.innerHTML = `<p class="prog-q">How was that?</p>
-      <div class="prog-row"><button type="button" data-f="easy">Easy</button><button type="button" data-f="right">About right</button><button type="button" data-f="hard">Hard</button></div>
-      <p class="prog-said" aria-live="polite"></p>`;
-    $('#again')?.before(ask);
-    ask.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
-      if (st.progStar == null) return;
-      const said = PROG.answer(st.progStar, b.dataset.f);
-      track(`program/${PROG.LADDER[st.progStar].id}/${b.dataset.f}`);
-      st.progStar = null;
-      ask.querySelector('.prog-said').textContent = said;
-      ask.classList.add('answered');
-      audio.tick(1.3);
-      if (mode === 'program') setBreath(...modePattern());
-    }));
+    // "How was that?" after a program session was taken out 2026-12-13: any breath can be picked, so there is no progress to keep.
 
     function begin() {
       audio.ensure();
@@ -1204,9 +1188,6 @@
       const m = Math.round(rested / 60000);
       // Ask only when the program's session ran at least a minute.
       if (st.progStar != null && rested < 60000) st.progStar = null;
-      ask.classList.toggle('on', st.progStar != null);
-      ask.classList.remove('answered');
-      ask.querySelector('.prog-said').textContent = '';
       el.rested.textContent = m < 1 ? 'You took a quiet moment.' : `You rested for ${Spa.fmtDuration(m)}.`;
       el.aftercare.textContent = (JR && JR.after) || Spa.AFTERCARE[Math.floor(Math.random() * Spa.AFTERCARE.length)];
       stepEl.classList.remove('on'); run = null;

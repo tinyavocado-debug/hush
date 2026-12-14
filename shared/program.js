@@ -51,10 +51,11 @@
   function star(i = s.sel) {
     const L = LADDER[i], T = Spa.technique(L.id);
     return { i, id: L.id, T, lvl: L.lvl, level: LEVELS[L.lvl], eased: s.eased[i], done: s.done[i], lit: s.lit[i], open: isOpen(i),
-      counts: s.eased[i] ? easeT(T.t) : null };
+      counts: null }; // always the full counts since the eased version went with How was that? (2026-12-13)
   }
 
-  function select(i) { if (!isOpen(i)) return false; s.sel = i; save(); return true; }
+  // Any breath can be picked (2026-12-13: the list lets visitors choose whichever one they want).
+  function select(i) { if (!Number.isInteger(i) || i < 0 || i >= N) return false; s.sel = i; save(); return true; }
 
   // Record a finished session on star i and return a line saying what changed.
   function answer(i, f) {
@@ -241,6 +242,19 @@
     return `<text class="climb-name" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}">${w}</text>`;
   }
 
+  /* The sheet as a list of buttons (2026-12-13): one breath per line, Beginner at the top and Expert at the bottom,
+     and any of them can be picked (no locks, no progress). The trail of stars is still at ?sheet=trail. */
+  const SHEETS = { list: 'List', trail: 'Trail' };
+  const countsText = (t) => [[t[0], 'in'], [t[1], 'hold'], [t[2], 'out'], [t[3], 'hold']].filter(([v]) => v).map(([v, w]) => `${v} ${w}`).join(' · ');
+  function listSky(active) {
+    return LEVELS.map((lv, k) => `<section class="ls-lv"><h3>${lv}</h3><div class="ls-btns">${LADDER.map((L, i) => {
+      if (L.lvl !== k) return '';
+      const T = Spa.technique(L.id), on = active && i === s.sel;
+      return `<button type="button" class="ls-item${on ? ' sel' : ''}" data-i="${i}" role="radio" aria-checked="${on}" style="--d:${i * 40}ms">
+        <b>${T.word}</b><span class="ls-sub">${T.sub || T.name} · ${countsText(T.t)}</span></button>`;
+    }).join('')}</div></section>`).join('');
+  }
+
   // Porthole's ring: the twelve stars round a circle, starting at the top and going clockwise.
   const R = 120, RC = 160;
   const RPOS = LADDER.map((L, i) => { const a = -Math.PI / 2 + (i + 0.5) * (Math.PI * 2 / N); return [RC + R * Math.cos(a), RC + R * Math.sin(a), a]; });
@@ -347,6 +361,8 @@
     let active = false, shown = s.sel, closeT = 0;
     const trailUrl = new URLSearchParams(location.search).get('trail');
     let trailKind = TRAILS[trailUrl] ? trailUrl : 'line';
+    const sheetUrl = new URLSearchParams(location.search).get('sheet');
+    const sheetKind = SHEETS[sheetUrl] ? sheetUrl : 'list';
 
     const box = document.createElement('div');
     host.prepend(box);
@@ -393,8 +409,10 @@
         const chev = (d) => `<svg class="hl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="${d}"/></svg>`;
         box.innerHTML = `<button type="button" class="prog-face hl-face face-capsule" aria-expanded="false" aria-label="Program, show all twelve stars">
           <span class="hl-row"><svg class="hl" viewBox="0 0 150 16" aria-hidden="true"></svg>${chev('M4.5 2.5 8 6l-3.5 3.5')}</span></button>`;
-        sheet.innerHTML = `<div class="sh-in"><p class="sh-k">The program</p>
-          <svg class="prog-sky" viewBox="0 0 ${CW} ${CH}" role="radiogroup" aria-label="Program"></svg>
+        sheet.innerHTML = `<div class="sh-in${sheetKind === 'list' ? ' sh-as-list' : ''}"><p class="sh-k">${sheetKind === 'list' ? 'Breathing exercises' : 'The program'}</p>
+          ${sheetKind === 'list'
+            ? `<div class="ls-scroll"><div class="ls-col"><div class="ls-items" role="radiogroup" aria-label="Breathing exercises"></div></div></div>`
+            : `<svg class="prog-sky" viewBox="0 0 ${CW} ${CH}" role="radiogroup" aria-label="Program"></svg>`}
           <div class="sh-go"><p class="sh-pick"></p>
             <div class="sh-len"><button type="button" data-len="minus" aria-label="Five minutes less">&minus;</button><span class="sh-min" aria-live="polite"></span><button type="button" data-len="plus" aria-label="Five minutes more">+</button></div>
             <button type="button" class="begin sh-begin"></button>
@@ -431,6 +449,7 @@
         sheet.style.setProperty('--oy', `${r.top + r.height / 2}px`);
       }
       render(active);
+      if (look === 'hairline' && sheetKind === 'list') sheet.querySelector('.ls-item.sel')?.scrollIntoView({ block: 'center' });
       setTimeout(() => sheet.classList.remove('rise'), 1400);
       (sheet.querySelector('.sh-x') || box.querySelector('[data-i]'))?.focus({ preventScroll: true });
     }
@@ -512,9 +531,11 @@
         const cur = n < 0 ? null : 8 + n * 11 + LADDER[n].lvl * 6;
         h = g + h + top + (cur == null ? '' : `<circle class="hl-ping" cx="${cur}" cy="8" r="3"/>`);
         box.querySelector('.hl').innerHTML = h;
-        sheet.querySelector('.prog-sky').innerHTML = climbSky(active, trailKind);
+        if (sheetKind === 'list') {
+          sheet.querySelector('.ls-items').innerHTML = listSky(active);
+        } else sheet.querySelector('.prog-sky').innerHTML = climbSky(active, trailKind);
         syncSounds();
-        sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}${S.eased ? ' · eased' : ''}`;
+        sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}`;
         showMin();
         sheet.querySelector('.sh-begin').textContent = document.getElementById('begin')?.textContent || 'Begin';
       } else {

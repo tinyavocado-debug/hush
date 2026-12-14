@@ -606,6 +606,27 @@ body.go-leaving > * { transition: opacity 0.35s ease; opacity: 0; }
 /* Comet */
 .cm { stroke: #ffd9a8; stroke-linecap: round; filter: blur(2px); }
 .cm-core { stroke: #fff6e6; stroke-linecap: round; }
+/* The sheet as a list of buttons (2026-12-13): one breath per line, Beginner at the top, any of them can be picked. */
+.look-hairline .sh-as-list { justify-content: flex-start; }
+.sh-as-list .sh-k { flex: none; margin-top: 18px; }
+.ls-scroll { flex: 1 1 auto; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 28px), transparent); }
+.ls-col { max-width: 420px; margin: 0 auto; padding: 18px 20px 30px; box-sizing: border-box; text-align: left; }
+.ls-lv { margin-top: 26px; }
+.ls-lv:first-child { margin-top: 0; }
+.ls-lv h3 { margin: 0 0 10px 4px; font: 400 10.5px/1.3 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-soft); }
+.ls-btns { display: flex; flex-direction: column; gap: 8px; }
+.ls-item { display: block; width: 100%; padding: 11px 18px 12px; border: 1px solid var(--line); border-radius: 16px; text-align: left; color: inherit; background: transparent;
+  transition: background 0.3s, border-color 0.3s; }
+.ls-item b { display: block; font: italic 400 22px/1.15 var(--serif); color: var(--ink); }
+.ls-sub { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; letter-spacing: 0.02em; color: var(--ink-faint); }
+.ls-item:hover, .ls-item:focus-visible { border-color: var(--ink-faint); }
+.ls-item.sel { background: var(--chip-on); border-color: var(--ink-soft); }
+.ls-item.sel b { color: #fff; } .ls-item.sel .ls-sub { color: var(--ink-soft); }
+.ls-item:active { transform: scale(0.99); }
+.prog-sheet.rise .ls-item { animation: climb-in 0.6s ease both; animation-delay: var(--d); }
+.sh-as-list .sh-go { padding: 8px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .prog-sheet.rise .ls-item { animation: none; } }
 .sh-go { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
 .sh-pick { margin: 0; font-size: 11.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); }
 .sh-begin { position: static; }

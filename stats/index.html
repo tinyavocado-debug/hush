@@ -84,8 +84,18 @@
     .empty { color: var(--ink-faint); font-size: .88rem; margin: 0; }
     .note { color: var(--ink-faint); font-size: .8rem; margin: 0; max-width: 70ch; }
     .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--line); border-radius: 8px; overflow: hidden; }
-    .notes li { background: var(--panel); padding: 10px 0; font-size: .92rem; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .notes li { background: var(--panel); padding: 10px 0; font-size: .92rem; color: var(--ink-soft); display: grid; grid-template-columns: auto 4.2rem 1fr; gap: 12px; align-items: baseline; }
+    .notes .text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
     .notes .where { display: inline-block; margin-right: 10px; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+    .notes time { font-size: .78rem; color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tick { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--ink-faint); background: none; color: transparent; font: 500 .7rem/1 var(--sans); padding: 0; cursor: pointer; align-self: center; display: grid; place-items: center; }
+    .tick:hover { border-color: var(--ink); color: var(--ink-faint); }
+    .tick[aria-pressed="true"] { background: var(--pond); border-color: var(--pond); color: var(--bg); }
+    .notes li.done .text { color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--line); }
+    .done-notes { margin-top: 14px; }
+    .done-notes summary { cursor: pointer; font: 500 .7rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); padding: 6px 0; }
+    .done-notes summary:hover { color: var(--ink-soft); }
+    .done-notes[open] summary { margin-bottom: 6px; }
     code { font-size: .85em; color: var(--ink-soft); }
     .jhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
     .jhead .note { flex: 1 1 260px; }
@@ -272,19 +282,70 @@
         const rest = x.path.replace(/^\/*feedback\//, '');
         if (!x.event || rest === x.path.replace(/^\/+/, '')) continue;
         const m = rest.match(/^(picker|orbit|ember|pond)\//); // "feedback/<where>/<text>"
-        notes.push({ where: m ? m[1] : '', text: x.title || rest.slice(m ? m[0].length : 0) });
+        notes.push({ id: x.id, path: x.path, where: m ? m[1] : '', text: x.title || rest.slice(m ? m[0].length : 0) });
       }
       more = !!r.more && (r.paths || []).length > 0;
       after = (r.paths || []).at(-1)?.id;
     }
-    notesCache = { at: Date.now(), notes: notes.reverse(), cut: more };
+    // The path list has no dates: the first hour a note's path was counted is when it was sent
+    // (hours in the GoatCounter site's time zone). Notes began 2026-11; ask from the start of that month.
+    let dateErr = '';
+    try {
+      const start = new Date(2026, 10, 1).toISOString(), end = range(1).end;
+      for (let i = 0; i < notes.length; i += 100) {
+        const ids = notes.slice(i, i + 100).map((n) => n.id).join(',');
+        const r = await api(token, 'stats/hits', { start, end, limit: 100, include_paths: ids }, myGen);
+        for (const h of r.hits || []) {
+          const n = notes.find((x) => x.id === h.path_id);
+          const first = (h.stats || []).slice().sort((a, b) => a.day.localeCompare(b.day))
+            .find((s) => s.daily > 0 || (s.hourly || []).some((v) => v > 0));
+          if (n && first) n.at = `${first.day} ${String(Math.max(0, (first.hourly || []).findIndex((v) => v > 0))).padStart(2, '0')}`;
+        }
+      }
+    } catch (e) {
+      if (e.superseded) throw e;
+      dateErr = e.message;
+    }
+    // Newest first; a note with no date found goes last.
+    notes.sort((a, b) => (b.at || '').localeCompare(a.at || '') || b.id - a.id);
+    notesCache = { at: Date.now(), notes, cut: more, dateErr };
     return notesCache.notes;
   }
-  function renderNotes(list, cut) {
-    $('notes').innerHTML = list.length
-      ? `<ul class="notes">${list.map((n) => `<li>${n.where ? `<span class="where">${n.where === 'picker' ? 'Picker' : ROOMS[n.where]}</span>` : ''}${esc(n.text)}</li>`).join('')}</ul>` + (cut ? '<p class="note" style="margin-top:10px">Only the first 2,000 paths were checked; older notes may be missing.</p>' : '')
-      : '<p class="empty">No notes yet.</p>';
+
+  // Ticked notes are kept in this browser, by their path.
+  const DONE_KEY = 'hush.stats.notesDone';
+  let notesDone = {};
+  try { notesDone = JSON.parse(store.get(DONE_KEY)) || {}; } catch {}
+  let notesShown = null, doneOpen = false;
+  function noteDay(at) {
+    if (!at) return 'no date';
+    const d = new Date(`${at.slice(0, 10)}T12:00`);
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
   }
+  function noteItem(n) {
+    const done = !!notesDone[n.path];
+    return `<li${done ? ' class="done"' : ''}><button type="button" class="tick" data-note="${esc(n.path)}" aria-pressed="${done}" aria-label="${done ? 'Move back to open notes' : 'Mark as done'}" title="${done ? 'Not done' : 'Done'}">✓</button>`
+      + `<time${n.at ? ` title="${esc(n.at.slice(0, 10))}, ${n.at.slice(11)}:00–${+n.at.slice(11) + 1}:00"` : ''}>${noteDay(n.at)}</time>`
+      + `<span class="text">${n.where ? `<span class="where">${n.where === 'picker' ? 'Picker' : ROOMS[n.where]}</span>` : ''}${esc(n.text)}</span></li>`;
+  }
+  function renderNotes(list, cut, dateErr) {
+    notesShown = { list, cut, dateErr };
+    if (!list.length) { $('notes').innerHTML = '<p class="empty">No notes yet.</p>'; return; }
+    const open = list.filter((n) => !notesDone[n.path]), done = list.filter((n) => notesDone[n.path]);
+    $('notes').innerHTML = (open.length ? `<ul class="notes">${open.map(noteItem).join('')}</ul>` : '<p class="empty">All done.</p>')
+      + (done.length ? `<details class="done-notes"${doneOpen ? ' open' : ''}><summary>Done · ${done.length}</summary><ul class="notes">${done.map(noteItem).join('')}</ul></details>` : '')
+      + (dateErr ? `<p class="notes-err" style="margin-top:10px">Couldn't load the dates, so the order may be off: ${esc(dateErr)}</p>` : '')
+      + (cut ? '<p class="note" style="margin-top:10px">Only the first 2,000 paths were checked; older notes may be missing.</p>' : '');
+  }
+  document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('done-notes')) doneOpen = e.target.open; }, true);
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('.tick');
+    if (!t || !notesShown) return;
+    const p = t.dataset.note;
+    if (notesDone[p]) delete notesDone[p]; else notesDone[p] = Date.now();
+    store.set(DONE_KEY, JSON.stringify(notesDone));
+    renderNotes(notesShown.list, notesShown.cut, notesShown.dateErr);
+  });
 
   /* ───── journeys: GoatCounter's export has an anonymous session ID per visit ───── */
   const J_KEY = 'hush.stats.journeys';
@@ -587,7 +648,10 @@
     if (!token) {
       banner('', `<p><b>Sample data.</b> These numbers are made up to show the layout. Connect GoatCounter to see real usage.</p>${connectForm}`);
       render(sample(days));
-      renderNotes([{ where: 'pond', text: 'Idea: I wish Pond had a night version.' }, { where: 'orbit', text: 'Love it: The Float choir is lovely. Could the session be 45 minutes?' }]);
+      renderNotes([
+        { id: 2, path: 'feedback/pond/sample-1', at: '2026-12-04 21', where: 'pond', text: 'Idea: I wish Pond had a night version.' },
+        { id: 1, path: 'feedback/orbit/sample-2', at: '2026-11-28 08', where: 'orbit', text: 'Love it: The Float choir is lovely. Could the session be 45 minutes?' },
+      ]);
       return;
     }
     const myGen = ++gen; // a newer refresh (range switch) replaces this one
@@ -600,7 +664,7 @@
       $('status').insertAdjacentHTML('beforeend', '<button type="button" class="link" id="forget">Disconnect</button>');
       try {
         const notes = await loadNotes(token, myGen);
-        if (myGen === gen) renderNotes(notes, notesCache.cut);
+        if (myGen === gen) renderNotes(notes, notesCache.cut, notesCache.dateErr);
       } catch (e) {
         if (e.superseded || myGen !== gen) return;
         $('notes').innerHTML = `<p class="notes-err">Couldn't load notes: ${e.status === 401 || e.status === 403 ? 'the token isn\'t allowed to list paths.' : esc(e.message)}</p>`;
