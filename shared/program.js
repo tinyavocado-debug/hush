@@ -241,6 +241,37 @@
     return `<text class="climb-name" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}">${w}</text>`;
   }
 
+  /* The sheet as a list (2026-12-13, like the cards' About this breathing): one breath per line, Beginner at the top and
+     Expert at the bottom, along a line down the left with a dot for each level and a branch to each breath, its star
+     at the branch's end. The trail of stars is still at ?sheet=trail. */
+  const SHEETS = { list: 'List', trail: 'Trail' };
+  const countsText = (t) => [[t[0], 'in'], [t[1], 'hold'], [t[2], 'out'], [t[3], 'hold']].filter(([v]) => v).map(([v, w]) => `${v} ${w}`).join(' · ');
+  function listSky(active) {
+    return LEVELS.map((lv, k) => `<section class="ls-lv"><h3>${lv}</h3><ul>${LADDER.map((L, i) => {
+      if (L.lvl !== k) return '';
+      const T = Spa.technique(L.id), open = isOpen(i), sub = T.sub || T.name;
+      const c = ['ls-item', s.lit[i] && 'lit', i === now() && 'now', active && i === s.sel && 'sel', s.eased[i] && 'eased', !open && 'shut'].filter(Boolean).join(' ');
+      const pipRow = open && !s.lit[i] ? `<span class="ls-pips" aria-label="${s.done[i]} of ${NEED}">${Array.from({ length: NEED }, (_, j) => `<i class="${j < s.done[i] ? 'done' : ''}"></i>`).join('')}</span>` : '';
+      return `<li class="${c}" ${open ? `data-i="${i}" role="radio" tabindex="0" aria-checked="${active && i === s.sel}"` : `aria-disabled="true" aria-label="${T.word}, not open yet"`} style="--d:${i * 45}ms">
+        <span class="ls-star" aria-hidden="true"></span>
+        <span class="ls-top"><b>${T.word}</b>${pipRow}</span>
+        <span class="ls-sub">${sub} · ${countsText(s.eased[i] ? easeT(T.t) : T.t)}${s.eased[i] ? ' · eased' : ''}</span></li>`;
+    }).join('')}</ul></section>`).join('');
+  }
+  // The line down the left: from the first level's dot to the last breath, a branch to each breath.
+  function drawListRoot(col) {
+    const svg = col?.querySelector('.ls-root'); if (!svg) return;
+    const c = col.getBoundingClientRect(), y = (el) => el.getBoundingClientRect().top - c.top;
+    const heads = [...col.querySelectorAll('.ls-lv h3')], stars = [...col.querySelectorAll('.ls-star')];
+    if (!heads.length || !stars.length) return;
+    const x = 36.5, top = y(heads[0]) + 7, ends = stars.map((st) => y(st) + st.getBoundingClientRect().height / 2);
+    const xs = stars[0].getBoundingClientRect().left - c.left + stars[0].getBoundingClientRect().width / 2;
+    const start = (yn) => yn - 24, last = start(ends[ends.length - 1]), H = col.scrollHeight;
+    const branches = ends.map((yn) => `M${x} ${start(yn)}C${x} ${yn - 8} ${x + 8} ${yn} ${xs - 6} ${yn}`).join('');
+    svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${c.width} ${H}`);
+    svg.innerHTML = `<path d="M${x} ${top}V${last}${branches}" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>`;
+  }
+
   // Porthole's ring: the twelve stars round a circle, starting at the top and going clockwise.
   const R = 120, RC = 160;
   const RPOS = LADDER.map((L, i) => { const a = -Math.PI / 2 + (i + 0.5) * (Math.PI * 2 / N); return [RC + R * Math.cos(a), RC + R * Math.sin(a), a]; });
@@ -347,6 +378,8 @@
     let active = false, shown = s.sel, closeT = 0;
     const trailUrl = new URLSearchParams(location.search).get('trail');
     let trailKind = TRAILS[trailUrl] ? trailUrl : 'line';
+    const sheetUrl = new URLSearchParams(location.search).get('sheet');
+    const sheetKind = SHEETS[sheetUrl] ? sheetUrl : 'list';
 
     const box = document.createElement('div');
     host.prepend(box);
@@ -393,8 +426,10 @@
         const chev = (d) => `<svg class="hl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="${d}"/></svg>`;
         box.innerHTML = `<button type="button" class="prog-face hl-face face-capsule" aria-expanded="false" aria-label="Program, show all twelve stars">
           <span class="hl-row"><svg class="hl" viewBox="0 0 150 16" aria-hidden="true"></svg>${chev('M4.5 2.5 8 6l-3.5 3.5')}</span></button>`;
-        sheet.innerHTML = `<div class="sh-in"><p class="sh-k">The program</p>
-          <svg class="prog-sky" viewBox="0 0 ${CW} ${CH}" role="radiogroup" aria-label="Program"></svg>
+        sheet.innerHTML = `<div class="sh-in${sheetKind === 'list' ? ' sh-as-list' : ''}"><p class="sh-k">The program</p>
+          ${sheetKind === 'list'
+            ? `<div class="ls-scroll"><div class="ls-col"><svg class="ls-root" aria-hidden="true"></svg><div class="ls-items" role="radiogroup" aria-label="Program"></div></div></div>`
+            : `<svg class="prog-sky" viewBox="0 0 ${CW} ${CH}" role="radiogroup" aria-label="Program"></svg>`}
           <div class="sh-go"><p class="sh-pick"></p>
             <div class="sh-len"><button type="button" data-len="minus" aria-label="Five minutes less">&minus;</button><span class="sh-min" aria-live="polite"></span><button type="button" data-len="plus" aria-label="Five minutes more">+</button></div>
             <button type="button" class="begin sh-begin"></button>
@@ -431,6 +466,7 @@
         sheet.style.setProperty('--oy', `${r.top + r.height / 2}px`);
       }
       render(active);
+      if (look === 'hairline' && sheetKind === 'list') sheet.querySelector('.ls-item.sel, .ls-item.now')?.scrollIntoView({ block: 'center' });
       setTimeout(() => sheet.classList.remove('rise'), 1400);
       (sheet.querySelector('.sh-x') || box.querySelector('[data-i]'))?.focus({ preventScroll: true });
     }
@@ -484,6 +520,7 @@
     box.addEventListener('keydown', onKey);
     sheet.addEventListener('keydown', onKey);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    addEventListener('resize', () => isOpenNow() && drawListRoot(sheet.querySelector('.ls-col')));
     document.addEventListener('pointerdown', (e) => { if (look === 'pip' && isOpenNow() && !box.contains(e.target)) close(true); });
 
     function render(a) {
@@ -512,7 +549,11 @@
         const cur = n < 0 ? null : 8 + n * 11 + LADDER[n].lvl * 6;
         h = g + h + top + (cur == null ? '' : `<circle class="hl-ping" cx="${cur}" cy="8" r="3"/>`);
         box.querySelector('.hl').innerHTML = h;
-        sheet.querySelector('.prog-sky').innerHTML = climbSky(active, trailKind);
+        if (sheetKind === 'list') {
+          const col = sheet.querySelector('.ls-col');
+          col.querySelector('.ls-items').innerHTML = listSky(active);
+          if (isOpenNow()) { drawListRoot(col); document.fonts?.ready.then(() => drawListRoot(col)); }
+        } else sheet.querySelector('.prog-sky').innerHTML = climbSky(active, trailKind);
         syncSounds();
         sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}${S.eased ? ' · eased' : ''}`;
         showMin();
