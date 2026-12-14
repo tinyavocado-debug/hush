@@ -51,7 +51,7 @@
   function star(i = s.sel) {
     const L = LADDER[i], T = Spa.technique(L.id);
     return { i, id: L.id, T, lvl: L.lvl, level: LEVELS[L.lvl], eased: s.eased[i], done: s.done[i], lit: s.lit[i], open: isOpen(i),
-      counts: s.eased[i] ? easeT(T.t) : null };
+      counts: null }; // always the full counts since the eased version went with How was that? (2026-12-13)
   }
 
   // Any breath can be picked (2026-12-13: the list lets visitors choose whichever one they want).
@@ -251,7 +251,7 @@
       if (L.lvl !== k) return '';
       const T = Spa.technique(L.id), on = active && i === s.sel;
       return `<button type="button" class="ls-item${on ? ' sel' : ''}" data-i="${i}" role="radio" aria-checked="${on}" style="--d:${i * 40}ms">
-        <b>${T.word}</b><span class="ls-sub">${T.sub || T.name} · ${countsText(s.eased[i] ? easeT(T.t) : T.t)}</span></button>`;
+        <b>${T.word}</b><span class="ls-sub">${T.sub || T.name} · ${countsText(T.t)}</span></button>`;
     }).join('')}</div></section>`).join('');
   }
 
@@ -535,7 +535,7 @@
           sheet.querySelector('.ls-items').innerHTML = listSky(active);
         } else sheet.querySelector('.prog-sky').innerHTML = climbSky(active, trailKind);
         syncSounds();
-        sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}${S.eased ? ' · eased' : ''}`;
+        sheet.querySelector('.sh-pick').textContent = `${S.T.word} · ${S.level}`;
         showMin();
         sheet.querySelector('.sh-begin').textContent = document.getElementById('begin')?.textContent || 'Begin';
       } else {
