@@ -355,8 +355,8 @@
 
   function mount(host, onPick, opt = {}) {
     const go = goChoice();
-    // Since 2026-12-13 the rooms show both: the Window pill to What do you need? and, under it, the dots pill that opens the
-    // breathing exercises. ?go=strip|words still shows only that pill; ?go=program only the dots.
+    // Since 2026-12-14 the rooms show only the dots pill that opens the breathing exercises (the Window pill to What do you
+    // need? was taken out). ?go=strip|words still shows only that pill for one visit.
     if (go !== 'program' && go !== 'window') return mountGo(host, go);
     const fromUrl = new URLSearchParams(location.search).get('look');
     let look = LOOKS[fromUrl] ? fromUrl : LOOKS[looks.get('look')] ? looks.get('look') : 'hairline';
@@ -556,7 +556,6 @@
     }
 
     build();
-    if (go === 'window') mountGo(host, go); // prepended, so it sits above the dots
     return { render };
   }
 
